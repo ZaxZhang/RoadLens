@@ -1,0 +1,57 @@
+name: Attach a verified IPA to a prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag for the prerelease
+        type: string
+        required: true
+      run_id:
+        description: Successful iOS build run on main for this exact tag
+        type: string
+        required: true
+      ipa_sha256:
+        description: Expected SHA-256 of the unsigned IPA, after unpacking the artifact
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  attach:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Check build, tag and digest before adding the asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          RUN_ID: ${{ inputs.run_id }}
+          EXPECTED: ${{ inputs.ipa_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          sha=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          [[ "$sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$sha" '
+            .head_sha == $sha and .head_branch == "main" and
+            .path == ".github/workflows/build.yml" and
+            (.event == "push" or .event == "workflow_dispatch") and .conclusion == "success"'
+          gh release view "$TAG" --json isPrerelease,tagName | jq -e --arg tag "$TAG" '
+            .isPrerelease and .tagName == $tag'
+          gh run download "$RUN_ID" --name RoadLens-unsigned --dir package
+          file=package/RoadLens-unsigned.ipa
+          [[ -f "$file" && ! -L "$file" ]]
+          printf '%s  %s\n' "$EXPECTED" "$file" | sha256sum -c -
+          unzip -tq "$file"
+          final="RoadLens-${TAG#v}-unsigned.ipa"
+          mv "$file" "$final"
+          gh release upload "$TAG" "$final"
