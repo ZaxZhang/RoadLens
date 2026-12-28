@@ -10,6 +10,12 @@
 > [!WARNING]
 > Use only while parked or in a controlled test area. RoadLens has no vehicle controls and has not been validated for road safety. Detections can be wrong or missing. Never use the app to decide whether to proceed or brake.
 
+## Download
+
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.1.0-alpha.2/RoadLens-0.1.0-alpha.2-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2)
+
+The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The package has passed build and model checks. Compatibility on a physical iPhone SE (3rd generation) running iOS 27 has not been tested.
+
 ## Try the demo
 
 Download the [source archive](https://github.com/ZaxZhang/RoadLens/archive/refs/heads/main.zip) or clone with a recent Git version that supports SHA-256 repositories. The project includes the Core ML model and requires no external runtime packages or inference keys.

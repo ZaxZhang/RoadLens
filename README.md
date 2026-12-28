@@ -20,6 +20,12 @@
 > [!WARNING]
 > 仅用于停车或封闭场地测试。项目未经道路安全验证，可能误报或漏报，无法控制转向、油门或制动。不要依据识别结果判断能否通行或何时制动。
 
+## 下载 iPhone 预览版
+
+**[下载未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.1.0-alpha.2/RoadLens-0.1.0-alpha.2-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2) · [SE 3 签名、安装和支架校准](Guide/SE3.md)
+
+适用于 ARM64 iPhone，最低系统 iOS 17。请先使用自己的开发者身份签名，再安装到手机。构建与模型检查已经通过，尚未在 iPhone SE 3 和 iOS 27 上实机验证。
+
 ## 图里的 24 米和 60 米有什么区别？
 
 图中模拟车速为 72 km/h，换算为每秒 20 米。选择 3 秒参考时距，仪表就会显示 **60 米**。场景把前车距离设成 **24 米**，因此触发提醒。
