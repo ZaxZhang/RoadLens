@@ -2,6 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
+# plist parsers may silently accept two objects with the same Xcode identifier.
+awk '
+  /=[[:space:]]*\{[[:space:]]*isa[[:space:]]*=/ && length($1) == 24 {
+    if (seen[$1]++) { print "Duplicate Xcode object: " $1 > "/dev/stderr"; bad = 1 }
+  }
+  END { exit bad }
+' RoadLens.xcodeproj/project.pbxproj
 swiftc -frontend -parse RoadLens/*.swift RoadLens/{Core,Services,Views}/*.swift
 swiftc -swift-version 5 -O RoadLens/Core/*.swift Tests/main.swift -o .build/road-tests
 .build/road-tests

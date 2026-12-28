@@ -38,7 +38,7 @@
 
 ## 在 Xcode 中启动
 
-使用支持目标设备的 Xcode 16 或更高版本。可[下载源码 ZIP](https://github.com/ZaxZhang/RoadLens/archive/refs/heads/main.zip)，或用支持 SHA-256 仓库的 Git 克隆。
+小屏机型可先查看 [iPhone SE 3 安装与调试](Guide/SE3.md)。使用支持目标设备的 Xcode 16 或更高版本。可[下载源码 ZIP](https://github.com/ZaxZhang/RoadLens/archive/refs/heads/main.zip)，或用支持 SHA-256 仓库的 Git 克隆。
 
 ```sh
 git clone https://github.com/ZaxZhang/RoadLens.git
