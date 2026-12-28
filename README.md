@@ -61,6 +61,7 @@ open RoadLens.xcodeproj
 ## 参与开发
 
 - [代码结构和模型转换](Guide/Engineering.md)说明了如何从相机帧得到提醒。
+- 用 iPhone 试过了？欢迎提交[真机测试记录](https://github.com/ZaxZhang/RoadLens/issues/new?template=device-test.md)，说明机型、iOS 版本和复现条件。
 - [贡献指南](CONTRIBUTING.md)列出了适合首次参与的任务和测试要求。
 - [反馈问题](https://github.com/ZaxZhang/RoadLens/issues/new/choose)前请移除私人录像和位置信息。涉及隐私或安全漏洞，请先看[安全报告说明](SECURITY.md)。
 
