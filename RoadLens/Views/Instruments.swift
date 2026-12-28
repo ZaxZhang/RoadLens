@@ -29,7 +29,7 @@ struct Instruments: View {
     }
     var body: some View {
         GeometryReader { geo in
-            let small = geo.size.height < 347
+            let small = geo.size.height < 347 || geo.size.width <= 190
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     Image("Mark").resizable().frame(width: 30, height: 30)

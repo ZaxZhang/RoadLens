@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // Normalized camera coordinates, top left origin. All distances are metres.
 enum ObjectKind: Int { case car, bus, truck, signal }

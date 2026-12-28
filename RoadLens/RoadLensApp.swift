@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import Combine
 
 @main
 struct RoadLensApp: App {
@@ -8,7 +9,7 @@ struct RoadLensApp: App {
         WindowGroup {
             Dashboard()
                 .environmentObject(drive)
-                .tint(.aqua)
+                .tint(Color.aqua)
                 .preferredColorScheme(.dark)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
         }
@@ -72,7 +73,7 @@ struct Dashboard: View {
                     ToolbarItem(placement: .confirmationAction) { Button("完成") { drive.sheet = nil } }
                 }
             }
-            .tint(.aqua)
+            .tint(Color.aqua)
             .modifier(ProblemNotice())
         }
         .modifier(ProblemNotice(inSheet: false))

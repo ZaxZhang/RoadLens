@@ -4,19 +4,20 @@ struct AlignmentScreen: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
         GeometryReader { geo in
-            let width = min(290, geo.size.width * 0.37)
+            let compact = geo.size.height <= 380
+            let width = min(290, geo.size.width * (compact ? 0.39 : 0.37))
             HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: compact ? 4 : 8) {
                     HStack {
                         Text("停车校准").font(.system(size: 21, weight: .bold))
                         Spacer()
                         Button("返回") { drive.finish() }
                     }
-                    Text("横屏固定在车内正中，镜头朝正前方。将竖线对准车道中心，横线对准平直车道线的交点。")
+                    Text("将后摄镜头对准车道中心，横线对准两条平直车道线的延长线交点。")
                         .font(.system(size: 13)).foregroundStyle(Color.mist)
                     Spacer(minLength: 0)
                     HStack {
-                        Text("镜头离地")
+                        Text("后摄镜头离地")
                         Spacer()
                         Text(String(format: "%.2f m", drive.settings.height)).foregroundStyle(Color.aqua).monospacedDigit()
                     }.font(.system(size: 14, weight: .medium))
@@ -28,13 +29,16 @@ struct AlignmentScreen: View {
                     }.font(.system(size: 14, weight: .medium))
                     Slider(value: $drive.settings.horizon, in: 0.32...0.59, step: 0.005)
                     Spacer(minLength: 0)
-                    Text("可能误报或漏报，不能控制车辆。\n请自行观察信号灯、车距和车道。")
+                    Text("仅供测试，可能误判，不能控制车辆。")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(Color.caution)
                     Button(drive.ready ? "已校准，开始监测" : "正在打开相机") { drive.startLive() }
                         .buttonStyle(PrimaryStyle()).disabled(!drive.ready)
                 }
                 .padding(.vertical, 8).padding(.leading, 10).frame(width: width)
                 VStack(spacing: 8) {
+                    Text("横屏固定 · 镜头朝正前方 · 保持画面水平")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color.mist)
                     CameraSurface(session: drive.camera.session)
                         .aspectRatio(16/9, contentMode: .fit)
                         .overlay {

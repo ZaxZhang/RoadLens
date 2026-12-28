@@ -24,7 +24,7 @@ permissions:
 jobs:
   ios:
     name: Core checks and unsigned iPhone build
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +37,7 @@ jobs:
       - name: Check Swift logic and Core ML model
         run: bash Scripts/check.sh
       - name: Build the iPhone application
+        if: ${{ !cancelled() }}
         run: bash Scripts/unsigned-ipa.sh
       - name: Save unsigned IPA
         if: github.event_name != 'pull_request'

@@ -135,7 +135,7 @@
 		1BA2A0D92BE8C4CB7BC99606 /* target Debug */ = {isa = XCBuildConfiguration; buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
                 DEVELOPMENT_TEAM = "";
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = RoadLens/Info.plist;
@@ -152,7 +152,7 @@
 		60BA48D99B3C23F8993C3458 /* target Release */ = {isa = XCBuildConfiguration; buildSettings = {
                 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
                 CODE_SIGN_STYLE = Automatic;
-                CURRENT_PROJECT_VERSION = 1;
+                CURRENT_PROJECT_VERSION = 2;
                 DEVELOPMENT_TEAM = "";
                 GENERATE_INFOPLIST_FILE = NO;
                 INFOPLIST_FILE = RoadLens/Info.plist;

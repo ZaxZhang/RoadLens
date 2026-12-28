@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // Borrowed BGRA bytes. Callers keep the pixel buffer locked for the whole analysis.
 struct Pixels {
