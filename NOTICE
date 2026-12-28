@@ -1,0 +1,11 @@
+RoadLens
+Copyright 2026 RoadLens contributors
+https://github.com/ZaxZhang/RoadLens
+
+The on-device detector in RoadLens/Resources/RoadObjects.mlmodel is
+derived from YOLOX Tiny by Megvii, https://github.com/Megvii-BaseDetection/YOLOX.
+Copyright (c) 2021-2022 Megvii Inc. All rights reserved.
+The original Apache 2.0 license is in RoadLens/Resources/YOLOX-LICENSE.txt.
+
+Changes by the RoadLens contributors include conversion to Core ML, a fixed
+640 x 352 BGR input, 16-bit weights and raw box outputs with four class scores.

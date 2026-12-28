@@ -1,0 +1,103 @@
+import SwiftUI
+
+struct AlignmentScreen: View {
+    @EnvironmentObject var drive: Drive
+    var body: some View {
+        GeometryReader { geo in
+            let width = min(290, geo.size.width * 0.37)
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("停车校准").font(.system(size: 21, weight: .bold))
+                        Spacer()
+                        Button("返回") { drive.finish() }
+                    }
+                    Text("横屏固定在车内正中，镜头朝正前方。将竖线对准车道中心，横线对准平直车道线的交点。")
+                        .font(.system(size: 13)).foregroundStyle(Color.mist)
+                    Spacer(minLength: 0)
+                    HStack {
+                        Text("镜头离地")
+                        Spacer()
+                        Text(String(format: "%.2f m", drive.settings.height)).foregroundStyle(Color.aqua).monospacedDigit()
+                    }.font(.system(size: 14, weight: .medium))
+                    Slider(value: $drive.settings.height, in: 0.8...2.4, step: 0.05)
+                    HStack {
+                        Text("地平线位置")
+                        Spacer()
+                        Text("\(Int((drive.settings.horizon * 100).rounded()))%").foregroundStyle(Color.aqua).monospacedDigit()
+                    }.font(.system(size: 14, weight: .medium))
+                    Slider(value: $drive.settings.horizon, in: 0.32...0.59, step: 0.005)
+                    Spacer(minLength: 0)
+                    Text("可能误报或漏报，不能控制车辆。\n请自行观察信号灯、车距和车道。")
+                        .font(.system(size: 12, weight: .medium)).foregroundStyle(Color.caution)
+                    Button(drive.ready ? "已校准，开始监测" : "正在打开相机") { drive.startLive() }
+                        .buttonStyle(PrimaryStyle()).disabled(!drive.ready)
+                }
+                .padding(.vertical, 8).padding(.leading, 10).frame(width: width)
+                VStack(spacing: 8) {
+                    CameraSurface(session: drive.camera.session)
+                        .aspectRatio(16/9, contentMode: .fit)
+                        .overlay {
+                            GeometryReader { frame in
+                                let w = frame.size.width, h = frame.size.height
+                                Path { path in
+                                    let y = h * drive.settings.horizon
+                                    path.move(to: CGPoint(x: 0, y: y))
+                                    path.addLine(to: CGPoint(x: w, y: y))
+                                    path.move(to: CGPoint(x: w / 2, y: 0))
+                                    path.addLine(to: CGPoint(x: w / 2, y: h))
+                                }.stroke(Color.aqua, style: StrokeStyle(lineWidth: 2, dash: [7, 3]))
+                                Circle().stroke(.white, lineWidth: 2).frame(width: 17, height: 17)
+                                    .position(x: w / 2, y: h * drive.settings.horizon)
+                            }
+                        }
+                        .background(.black)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                    Text(drive.denied ? "无定位权限，车速和语音提醒将停用" :
+                            (drive.settings.autoRecord ? "开始后自动循环录像 · 仅保存到本机" : "自动录像关闭 · 可在行程中手动开启"))
+                        .font(.system(size: 12)).foregroundStyle(Color.mist)
+                }.padding(.trailing, 10)
+            }
+        }
+    }
+}
+
+struct RoadOverlay: View {
+    @EnvironmentObject var drive: Drive
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            if let lanes = drive.road.lanes {
+                let top = max(0.54, lanes.vanishingY + 0.06)
+                let bottom = 0.945
+                Path { path in
+                    path.move(to: CGPoint(x: lanes.left.x(top) * w, y: top * h))
+                    path.addLine(to: CGPoint(x: lanes.right.x(top) * w, y: top * h))
+                    path.addLine(to: CGPoint(x: lanes.right.x(bottom) * w, y: bottom * h))
+                    path.addLine(to: CGPoint(x: lanes.left.x(bottom) * w, y: bottom * h))
+                    path.closeSubpath()
+                }.fill(Color.aqua.opacity(0.10))
+                ForEach(0..<2, id: \.self) { i in
+                    let line = i == 0 ? lanes.left : lanes.right
+                    let warn = drive.road.edge == (i == 0 ? RoadAlert.left : RoadAlert.right)
+                    Path { path in
+                        path.move(to: CGPoint(x: line.x(top) * w, y: top * h))
+                        path.addLine(to: CGPoint(x: line.x(bottom) * w, y: bottom * h))
+                    }.stroke(warn ? Color.caution : Color.aqua, lineWidth: 3)
+                }
+            }
+            if let box = drive.road.vehicle, let distance = drive.road.distance {
+                let color = drive.alert == .near ? Color.caution : Color.aqua
+                RoundedRectangle(cornerRadius: 5)
+                    .stroke(color, lineWidth: 2)
+                    .frame(width: box.width * w, height: box.height * h)
+                    .position(x: box.midX * w, y: box.midY * h)
+                Text("约 \(Int(distance.rounded())) m")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(Color.ink)
+                    .padding(4).background(color, in: Capsule())
+                    .position(x: box.midX * w, y: max(12, box.minY * h - 13))
+            }
+        }.clipped().allowsHitTesting(false)
+    }
+}

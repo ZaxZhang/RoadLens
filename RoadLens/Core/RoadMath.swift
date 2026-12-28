@@ -1,0 +1,144 @@
+import Foundation
+
+// Normalized camera coordinates, top left origin. All distances are metres.
+enum ObjectKind: Int { case car, bus, truck, signal }
+enum Lamp: String, CaseIterable { case red = "红", amber = "黄", green = "绿" }
+enum Arrow: String, CaseIterable {
+    case left = "左转", straight = "直行", right = "右转"
+    var icon: String {
+        switch self {
+        case .left: return "arrow.turn.up.left"
+        case .straight: return "arrow.up"
+        case .right: return "arrow.turn.up.right"
+        }
+    }
+}
+struct Detection {
+    let rect: CGRect
+    let kind: ObjectKind
+    let score: Double
+}
+struct Boundary {
+    let slope: Double
+    let intercept: Double
+    func x(_ y: Double) -> Double { slope * y + intercept }
+}
+struct Lanes {
+    let left, right: Boundary
+    var vanishingY: Double { (left.intercept - right.intercept) / (right.slope - left.slope) }
+    func width(_ y: Double) -> Double { right.x(y) - left.x(y) }
+    var offset: Double { (0.5 - (left.x(1) + right.x(1)) / 2) / width(1) }
+}
+struct Mount: Equatable {
+    var height = 1.3
+    var horizon = 0.46
+    var fieldOfView = 68.0
+    var calibrated = false
+
+    func range(to rect: CGRect, lanes: Lanes) -> Double? {
+        let bottom = rect.maxY
+        guard calibrated, (35...100).contains(fieldOfView),
+              abs(lanes.vanishingY - horizon) < 0.045, bottom > horizon + 0.028,
+              bottom < 0.98, rect.minX > 0.01, rect.maxX < 0.99,
+              lanes.width(bottom) > 0.036 else { return nil }
+        let laneCenter = (lanes.left.x(bottom) + lanes.right.x(bottom)) / 2
+        guard abs(rect.midX - laneCenter) < 0.42 * lanes.width(bottom) else { return nil }
+        // Ground-plane ray intersection with pitch compensation. No slope correction.
+        let focal = 0.5 / tan(fieldOfView * .pi / 360)
+        let fy = focal * 16 / 9
+        let pitchTangent = (0.5 - horizon) / fy
+        let distance = height * (fy - (bottom - 0.5) * pitchTangent) / (bottom - horizon)
+        let impliedWidth = distance * rect.width / focal
+        guard (3...80).contains(distance), (1.05...3.5).contains(impliedWidth) else { return nil }
+        return distance
+    }
+}
+enum RoadAlert: String, Equatable {
+    case near = "注意前车距离", left = "接近左侧车道线", right = "接近右侧车道线"
+    case speed = "超过设定速度", light = "前方疑似红灯"
+}
+
+struct RoadState {
+    var lanes: Lanes?
+    var vehicle: CGRect?
+    var distance: Double?
+    var lamp: Lamp?
+    var arrow: Arrow?
+    var edge: RoadAlert?
+    var hasModel = true
+}
+struct Settings: Codable, Equatable {
+    var seconds = 3.0
+    var laneWarning = true
+    var gapWarning = true
+    var redWarning = true
+    var speak = true
+    var speedLimit = 0
+    var autoRecord = true
+    var quotaGB = 4
+    var height = 1.3
+    var horizon = 0.46
+}
+
+enum Driving {
+    static func speed(mps: Double, accuracy: Double, age: Double) -> Double? {
+        guard (0...100).contains(mps), (0...3).contains(accuracy),
+              (-1...3).contains(age) else { return nil }
+        return mps < 0.7 ? 0 : mps * 3.6
+    }
+    static func reference(kmh: Double?, seconds: Double) -> Int? {
+        guard let kmh, (3...360).contains(kmh), (2...6).contains(seconds) else { return nil }
+        return Int(ceil(kmh * seconds / 3.6))
+    }
+    static func alert(_ state: RoadState, kmh: Double?, settings: Settings) -> RoadAlert? {
+        guard let kmh else { return nil }
+        if settings.gapWarning, kmh >= 15, let distance = state.distance,
+           distance < kmh / 3.6 * settings.seconds { return .near }
+        if settings.laneWarning, kmh >= 50, let edge = state.edge { return edge }
+        if settings.redWarning, kmh >= 5, state.lamp == .red { return .light }
+        if settings.speedLimit > 0, kmh > Double(settings.speedLimit) { return .speed }
+        return nil
+    }
+}
+
+// Input is the raw [1,4620,8] output of the bundled YOLOX Tiny model.
+enum Decoder {
+    static let rows = 4620
+    static func decode(_ value: (Int, Int) -> Double) -> [Detection] {
+        var candidates = [Detection]()
+        var row = 0
+        for stride in [8, 16, 32] {
+            let w = 640 / stride, h = 352 / stride
+            for i in 0..<(w * h) {
+                defer { row += 1 }
+                var best = 0.0, label = 0
+                for col in 0..<4 {
+                    let score = value(row, col + 4)
+                    if score > best { label = col; best = score }
+                }
+                guard let kind = ObjectKind(rawValue: label), best <= 1,
+                      best >= (kind == .signal ? 0.32 : 0.42) else { continue }
+                let x = (Double(i % w) + value(row, 0)) / Double(w)
+                let y = (Double(i / w) + value(row, 1)) / Double(h)
+                let width = exp(value(row, 2)) / Double(w), height = exp(value(row, 3)) / Double(h)
+                guard (0...1).contains(x), (0...1).contains(y),
+                      (0.006...1).contains(width), (0.012...1).contains(height) else { continue }
+                let box = CGRect(x: x - width / 2, y: y - height / 2, width: width, height: height)
+                candidates.append(Detection(rect: box, kind: kind, score: best))
+            }
+        }
+        var kept = [Detection]()
+        for d in candidates.sorted(by: { $0.score > $1.score }) {
+            if kept.contains(where: { ($0.kind == .signal) == (d.kind == .signal) && iou($0.rect, d.rect) > 0.45 }) { continue }
+            kept.append(d)
+            if kept.count == 24 { break }
+        }
+        return kept
+    }
+    static func iou(_ a: CGRect, _ b: CGRect) -> Double {
+        let overlap = a.intersection(b)
+        guard !overlap.isNull else { return 0 }
+        let area = overlap.width * overlap.height
+        return area / max(0.000001, a.width * a.height + b.width * b.height - area)
+    }
+}

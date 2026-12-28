@@ -1,0 +1,17 @@
+name: 功能建议 · Feature request
+description: 描述想解决的使用问题和可以验证的结果
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景和问题 / Use case
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望行为与验证方法 / Expected result and verification
+      description: 可用模拟数据说明。请考虑误报、隐私和行车分心风险。
+    validations:
+      required: true

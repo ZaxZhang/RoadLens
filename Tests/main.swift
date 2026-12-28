@@ -1,0 +1,132 @@
+import Foundation
+
+var count = 0
+var failures = 0
+func expect(_ condition: @autoclosure () -> Bool, _ name: String) {
+    count += 1
+    if condition() { print("PASS \(name)") }
+    else { print("FAIL \(name)"); failures += 1 }
+}
+func close(_ x: Double?, _ y: Double, tolerance: Double = 0.01) -> Bool { abs((x ?? -.infinity) - y) < tolerance }
+expect(close(Driving.speed(mps: 25, accuracy: 1, age: 1), 90), "GPS converts speed")
+expect(Driving.speed(mps: -1, accuracy: 0, age: 0) == nil, "invalid speed")
+expect(Driving.speed(mps: 18, accuracy: -1, age: 0) == nil, "unavailable accuracy")
+expect(Driving.speed(mps: 18, accuracy: 4, age: 0) == nil, "poor accuracy")
+expect(Driving.speed(mps: 18, accuracy: 2, age: 5) == nil, "expired GPS")
+expect(Driving.speed(mps: .nan, accuracy: 1, age: 0) == nil, "invalid float")
+expect(Driving.reference(kmh: 72, seconds: 3) == 60, "reference distance at 72 km/h")
+expect(Driving.reference(kmh: 0, seconds: 3) == nil, "no reference at standstill")
+var prefs = Settings()
+var scenario = RoadState(distance: 12, lamp: .red, edge: .left)
+expect(Driving.alert(scenario, kmh: 60, settings: prefs) == .near, "gap warning takes priority")
+expect(Driving.alert(scenario, kmh: nil, settings: prefs) == nil, "invalid speed suppresses warnings")
+prefs.gapWarning = false
+expect(Driving.alert(scenario, kmh: 55, settings: prefs) == .left, "lane warning")
+expect(Driving.alert(scenario, kmh: 49, settings: prefs) == .light, "low speed lane suppression")
+expect(Driving.alert(scenario, kmh: 0, settings: prefs) == nil, "stopped suppression")
+prefs.speedLimit = 80
+expect(Driving.alert(RoadState(), kmh: 81, settings: prefs) == .speed, "speed reminder")
+
+let sample = [3709: [1.28473, 0.69721, 2.4513, 1.3275, 0.8483, 0.0, 0.0, 0.0],
+              3750: [0.21284, -0.3028, 2.4224, 1.31869, 0.8533, 0.0, 0.0, 0.0]]
+let results = Decoder.decode { row,col in sample[row]?[col] ?? 0 }
+expect(results.count == 1 && results.first?.kind == .car, "NMS merges detections from YOLOX sample photo")
+expect(close(results.first.map { Double($0.rect.midX) }, 0.7553), "raw box position decoded")
+expect(Decoder.decode { _,_ in 0 }.isEmpty, "empty model prediction")
+let mount = Mount(calibrated: true)
+let lines = Lanes(left: Boundary(slope: -0.7, intercept: 0.822), right: Boundary(slope: 0.7, intercept: 0.178))
+let rect = CGRect(x: 0.466, y: 0.45, width: 0.068, height: 0.096)
+expect(close(mount.range(to: rect, lanes: lines), 19.9, tolerance: 0.1), "ground plane range")
+expect(Mount().range(to: rect, lanes: lines) == nil, "calibration required")
+expect(mount.range(to: rect.offsetBy(dx: 0.14, dy: 0), lanes: lines) == nil, "adjacent lane ignored")
+expect(mount.range(to: rect.offsetBy(dx: 0, dy: -0.07), lanes: lines) == nil, "near-horizon range rejected")
+expect(Mount(horizon: 0.39, calibrated: true).range(to: rect, lanes: lines) == nil, "pitch mismatch rejected")
+expect(mount.range(to: CGRect(x: 0.35,y: 0.3,width: 0.3,height: 0.246), lanes: lines) == nil, "implausible car width ignored")
+
+func road(_ left: Double = -0.7, _ right: Double = 0.7, withLamp: Bool = true) -> [UInt8] {
+    var frame = [UInt8](repeating: 45, count: 640 * 352 * 4)
+    for y in 185...337 {
+        for slope in [left,right] {
+            let center = Int((0.5 + slope * (Double(y) / 352 - 0.46)) * 640)
+            for x in center-2...center+2 where x >= 0 && x < 640 {
+                let p = (y * 640 + x) * 4
+                for c in 0...2 { frame[p+c] = 250 }
+            }
+        }
+    }
+    if withLamp {
+        for y in 72...78 {
+            for x in 318...324 { frame[(y * 640 + x) * 4 + 2] = 238 }
+        }
+    }
+    return frame
+}
+var tracker = RoadTracker()
+let detection = Detection(rect: rect, kind: .car, score: 0.8)
+let lamp = Detection(rect: CGRect(x: 0.48, y: 0.19, width: 0.04, height: 0.08), kind: .signal, score: 0.7)
+func process(_ frame: [UInt8], _ timestamp: Double, _ objects: [Detection]? = [detection,lamp]) -> RoadState {
+    frame.withUnsafeBufferPointer { buffer in
+        let p = Pixels(data: buffer.baseAddress!, stride: 2560, width: 640, height: 352)
+        return tracker.analyze(p, objects: objects, mount: mount, now: timestamp)
+    }
+}
+let clear = road()
+let one = process(clear, 0)
+expect(close(one.lanes?.offset, 0, tolerance: 0.015), "lane paint recovered from BGRA bytes")
+expect(one.lamp == nil && one.distance == nil, "single-frame detection suppressed")
+_ = process(clear, 0.2)
+let three = process(clear, 0.4)
+expect(three.lamp == .red, "stable red in signal ROI")
+expect(close(three.distance, 19.9, tolerance: 0.1), "three-frame gap confirmed")
+expect(process(clear, 0.6, []).distance == nil, "immediate loss of target")
+expect(process(clear, 0.8, nil).hasModel == false, "model failure visible")
+let shifted = road(-1.15,0.33,withLamp: false)
+_ = process(shifted, 1)
+_ = process(shifted, 1.2)
+expect(process(shifted, 1.4).edge == .right, "departure toward right boundary")
+expect(process(shifted, 3.4).edge == nil, "stale tracker resets")
+expect(process([UInt8](repeating: 0, count: clear.count), 3.6).lanes == nil, "blank image rejects lane")
+func paint(_ arrow: Arrow) -> [Bool] {
+    var mask = [Bool](repeating: false, count: 48 * 144)
+    for y in 30...85 {
+        for x in 22...26 { mask[y * 48 + x] = true }
+        for x in 7...41 {
+            let hit: Bool
+            switch arrow {
+            case .straight: hit = y < 50 && abs(x-24) < (y-29)/2
+            case .left: hit = (x <= 18 && abs(y-42) < x-7) || (x <= 25 && x > 15 && abs(y-42) < 3)
+            case .right: hit = (x >= 30 && abs(y-42) < 41-x) || (x >= 23 && x < 32 && abs(y-42) < 3)
+            }
+            if hit { mask[y * 48 + x] = true }
+        }
+    }
+    return mask
+}
+for direction in Arrow.allCases { expect(Paint.classify(paint(direction), width: 48) == direction, "paint \(direction.rawValue)") }
+expect(Paint.classify(Array(repeating: false, count: 6912), width: 48) == nil, "no arrow false positive on blank frame")
+
+let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+let store = ClipStore(directory: folder)
+try store.prepare()
+let url = folder.appendingPathComponent("a.mov")
+try Data([1,2,3]).write(to: url)
+try Data([4]).write(to: folder.appendingPathComponent("Writing-unfinished.mov"))
+let files = try store.list()
+expect(files.count == 1 && files[0].bytes == 3, "index stored clips")
+expect(!files.contains { $0.url.lastPathComponent.hasPrefix("Writing-") }, "unfinished movie excluded from deletion policy")
+try store.toggleProtection(files[0])
+let locked = try store.list()
+expect(locked.first?.pinned == true, "lock stored clips")
+try FileManager.default.removeItem(at: folder)
+func clip(_ n: Int, _ pinned: Bool = false) -> Clip {
+    Clip(url: folder.appendingPathComponent((pinned ? "Keep-" : "") + "\(n).mov"),date: Date(timeIntervalSince1970: Double(n)), bytes: 50_000_000)
+}
+let clips = [clip(3), clip(1,true), clip(2)]
+let evict = try ClipStore.removals(clips, limit: 200_000_000, free: 1_000_000_000)
+expect(evict == [clip(2)], "oldest unprotected segment selected")
+let shortage = try? ClipStore.removals(clips, limit: 120_000_000, free: 1_000_000_000)
+expect(shortage == nil, "cannot remove protected segment")
+let lowDisk = try? ClipStore.removals(clips, limit: 8_000_000_000, free: 100_000_000)
+expect(lowDisk == nil, "disk reserve enforced before deleting clips")
+print("\(count - failures)/\(count) checks passed")
+if failures > 0 { exit(1) }

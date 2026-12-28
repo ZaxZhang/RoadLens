@@ -1,0 +1,74 @@
+# 从相机帧到仪表
+
+[项目首页](../README.md) · [测试记录](Checks.txt) · [自签和校准](GettingStarted.md)
+
+```mermaid
+flowchart LR
+    A[后置广角相机] --> B[视频帧队列]
+    B --> C[AVAssetWriter 分段录像]
+    B --> D[限频取样]
+    D --> E[Core ML 目标框]
+    D --> F[车道线与地面箭头]
+    E --> G[连续帧确认与距离估算]
+    F --> G
+    H[GPS 速度] --> I[提醒规则]
+    G --> I
+    I --> J[SwiftUI 仪表与中文语音]
+```
+
+## 从哪里开始读代码
+
+| 要查看的行为 | 入口 |
+| --- | --- |
+| 预览方向、采集画质、发热降频 | [Camera.swift](../RoadLens/Services/Camera.swift) |
+| 录像写入、锁定、分段 | [Recorder.swift](../RoadLens/Services/Recorder.swift) 和 [Storage.swift](../RoadLens/Core/Storage.swift) |
+| 图像缩放、模型加载及输出检查 | [Detector.swift](../RoadLens/Services/Detector.swift) |
+| 候选框、车距、GPS 和提醒优先级 | [RoadMath.swift](../RoadLens/Core/RoadMath.swift) |
+| 车道线、箭头、信号灯颜色与时序 | [RoadVision.swift](../RoadLens/Core/RoadVision.swift) |
+| 模拟数据、实测状态、中文语音 | [Drive.swift](../RoadLens/Services/Drive.swift) |
+| 目的地搜索、路线与剩余里程 | [Route.swift](../RoadLens/Services/Route.swift) |
+| 合成像素、模型输出样本、临时文件测试 | [Tests/main.swift](../Tests/main.swift) |
+
+录像使用原始相机帧。检测队列一次只处理一帧。忙碌时跳过新的分析请求，避免累积旧图像。模型不可用时可以保留车道线识别，仪表会提示车辆和信号灯检测不可用。
+
+## 三个容易混淆的数值
+
+1. **前车估距**。以车框下边缘为接地点，根据镜头高度、地平线位置和水平视场角求地面交点。先用车道线排除邻道目标和明显不合理的宽度，再对同一候选的连续三帧取中位数。目标消失时清空估距。坡道、颠簸和镜头移动会破坏假设。
+2. **参考间距**。将 km/h 除以 3.6 得到 m/s，再乘以所选时距。显示值向上取整，跟车提醒使用取整前的阈值。系统不估计相对速度或制动性能。
+3. **车道偏移**。在归一化画面底部计算镜头中心到车道中心的水平差，再除以车道宽度。左侧为负，右侧为正。三帧同向达到阈值后才产生候选提醒。相机必须靠近车辆中心。
+
+模型不直接判断信号灯颜色。程序统计灯框内符合条件的彩色像素，若多个灯框结果冲突或有框无法判定，则隐藏灯色。即使颜色一致，也无法确定该灯是否适用于本车道。
+
+## 模型来源与复现
+
+[RoadObjects.mlmodel](../RoadLens/Resources/RoadObjects.mlmodel) 来自 Megvii 的 [YOLOX 0.3.0](https://github.com/Megvii-BaseDetection/YOLOX/tree/0.3.0) 和官方 [YOLOX Tiny 权重](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.pth)。RoadLens 没有重新训练模型。转换保留四个框参数与小汽车、公交车、卡车、信号灯四类分数，权重以半精度存储。请保留 [NOTICE](../NOTICE) 和[原始许可证](../RoadLens/Resources/YOLOX-LICENSE.txt)。
+
+| 接口 | 格式 |
+| --- | --- |
+| 输入 `image` | 640 × 352，BGR，通道值 0 至 255 |
+| 输出 `predictions` | Float32，形状 1 × 4620 × 8 |
+| 解码 | 步幅 8、16、32，非极大值抑制的 IoU 阈值为 0.45 |
+
+仅在需要复现转换时准备以下文件。将上游源码解压为 `YOLOX-0.3.0/`，把权重改名为 `model.pth`，再将 [export.py](../Scripts/export.py) 和 [verify_model.py](../Scripts/verify_model.py) 放到同一工作目录。先核对权重摘要，勿加载来历不明的文件。
+
+```text
+model.pth              9de513de589ac98bb92d3bca53b5af7b9acfa9b0bacb831f7999d0f7afaee8f0
+RoadObjects.mlmodel    7dce04a17519e8f5566a20f086fed81b7118246d835ecca9328da20a592f42f8
+```
+
+在 Linux 上使用 Python 3.12 和 CPU 版 PyTorch 的示例环境如下。
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install coremltools==8.3.0 numpy==1.26.4 Pillow
+python export.py
+python verify_model.py RoadObjects.mlmodel
+```
+
+验证脚本读取转换后的模型结构和权重，用 PyTorch 对上游示例图进行一次计算，核对输出形状和样例车辆的峰值分数。它不能代替 Apple 运行时测试。不同转换环境可能产生不同的文件摘要。
+
+## 资源与隐私
+
+原始矢量素材在 [Scripts](../Scripts)。应用直接使用预渲染的 [Assets.xcassets](../RoadLens/Resources/Assets.xcassets)，常规构建无需 Node.js 或 Python。测试和演示均可使用合成数据，请勿在公开仓库中加入真实行车影像、GPS 轨迹、证书或个人签名配置。

@@ -1,0 +1,28 @@
+name: 问题反馈 · Bug report
+description: 报告崩溃、识别偏差、录像或构建问题
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请在停车状态或模拟器中复现。不要上传私人录像、车牌、位置或证书。安全漏洞请参阅 [SECURITY.md](https://github.com/ZaxZhang/RoadLens/blob/main/SECURITY.md)。
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与环境 / Environment
+      description: 提交号或版本、设备型号、iOS 或 Xcode 版本、演示或实测模式
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 期望与实际结果 / Expected and actual behavior
+      description: 如涉及距离、速度或时间，注明单位。可补充去除个人信息后的错误文字。
+    validations:
+      required: true

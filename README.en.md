@@ -1,0 +1,38 @@
+<h1 align="center">RoadLens · 路眸</h1>
+<p align="center">An open source iPhone dashcam with on-device vehicle, lane and signal detection.</p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
+
+<p align="center">
+  <img src="Guide/Dashboard.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap and a 60 metre reference distance">
+  <br><sub>Design illustration using simulated readings. The app interface and speech are in Simplified Chinese.</sub>
+</p>
+
+> [!WARNING]
+> Use only while parked or in a controlled test area. RoadLens has no vehicle controls and has not been validated for road safety. Detections can be wrong or missing. Never use the app to decide whether to proceed or brake.
+
+## Try the demo
+
+Download the [source archive](https://github.com/ZaxZhang/RoadLens/archive/refs/heads/main.zip) or clone with a recent Git version that supports SHA-256 repositories. The project includes the Core ML model and requires no external runtime packages or inference keys.
+
+```sh
+git clone https://github.com/ZaxZhang/RoadLens.git
+cd RoadLens
+open RoadLens.xcodeproj
+```
+
+1. In Xcode 16 or later, select an iPhone simulator with iOS 17 or later. Press **⌘R** and choose **体验演示** to explore the simulated dashboard without granting camera or location access.
+2. For a physical iPhone, select your team under **Signing & Capabilities** and set a unique bundle identifier. Connect and trust the device, enable Developer Mode if prompted and press **⌘R**.
+3. While parked on flat ground with clear, straight lane lines, select **开始行程**. Mount the phone securely in landscape, align the crosshair with the vanishing point and set the measured camera height. Press **已校准，开始监测** only after confirming alignment.
+
+## What to expect
+
+- **Dashcam.** Silent 720p MOV files are split into one-minute segments. Recording is on by default with a 4 GB target. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review or export clips. Backgrounding or locking the phone ends the session.
+- **Speed and distance.** GPS speed and a configurable time gap determine the reference distance. At 72 km/h, three seconds corresponds to 60 metres. Actual distance is a monocular estimate on an assumed flat road. A dash means data is unavailable. Neither number predicts stopping distance.
+- **Road observations.** YOLOX Tiny detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.
+- **Privacy.** Camera analysis and recordings stay on the device unless you share a clip. There is no microphone recording or GPS track log. Optional map, search and route requests use Apple Maps. Routes are ordered by estimated travel time.
+
+## Development
+
+Run `bash Scripts/check.sh` with Swift on Linux or macOS. It checks the core logic using synthetic inputs and temporary files. On macOS it also compiles the model and checks its output on a blank frame. Use `bash Scripts/unsigned-ipa.sh` on a Mac with Xcode to create `.build/RoadLens-unsigned.ipa`. Installation requires your own valid signing credentials.
+
+See the [test record](Guide/Checks.txt), [engineering notes](Guide/Engineering.md), [privacy and security policy](SECURITY.md) and [upstream notices](NOTICE). Please keep personal footage, location data and signing credentials out of issues and pull requests.

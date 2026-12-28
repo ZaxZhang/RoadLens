@@ -1,0 +1,236 @@
+import Foundation
+
+// Borrowed BGRA bytes. Callers keep the pixel buffer locked for the whole analysis.
+struct Pixels {
+    let data: UnsafePointer<UInt8>
+    let stride: Int
+    let width: Int
+    let height: Int
+
+    @inline(__always) func rgb(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+        let p = data + y * stride + x * 4
+        return (Int(p[2]), Int(p[1]), Int(p[0]))
+    }
+    @inline(__always) func light(_ x: Int, _ y: Int) -> Int {
+        let (r, g, b) = rgb(x, y)
+        return (r + 2 * g + b) >> 2
+    }
+
+    func color(in box: CGRect) -> Lamp? {
+        let x0 = max(0, Int(box.minX * Double(width)))
+        let x1 = min(width, Int(box.maxX * Double(width)))
+        let y0 = max(0, Int(box.minY * Double(height)))
+        let y1 = min(height, Int(box.maxY * Double(height)))
+        guard x1 > x0 + 4, y1 > y0 + 6 else { return nil }
+        var votes = [0, 0, 0]
+        for y in y0..<y1 {
+            for x in x0..<x1 {
+                let (r, g, b) = rgb(x, y)
+                if r > 154 && r > g * 3 / 2 && r > b + 55 { votes[0] += 1 }
+                else if r > 165 && g > 108 && g > b + 55 && r > g { votes[1] += 1 }
+                else if g > 135 && g > r + 54 && g > b - 22 { votes[2] += 1 }
+            }
+        }
+        let count = votes.max() ?? 0
+        guard count >= max(5, (x1 - x0) * (y1 - y0) / 60),
+              count * 3 > votes.reduce(0, +) * 2, let i = votes.firstIndex(of: count) else { return nil }
+        return Lamp.allCases[i]
+    }
+
+    // Find bright paint ridges with dark asphalt on both sides. A bounded consensus fit
+    // rejects isolated reflections, vehicle edges and lines outside the driving corridor.
+    func boundaries(horizon: Double, ignoring cars: [CGRect]) -> Lanes? {
+        var left = [[Double]](), right = [[Double]](), ys = [Double]()
+        let start = max(horizon + 0.065, 0.52)
+        for i in 0..<31 {
+            let y = start + (0.94 - start) * Double(i) / 30
+            let py = Int(y * Double(height))
+            let delta = y - horizon
+            let radius = max(4, Int(delta * Double(width) * 0.058))
+            let spread = min(0.49, delta * 1.62 + 0.075)
+            let xMax = min(width - radius - 1, Int((0.5 + spread) * Double(width)))
+            var px = max(radius, Int((0.5 - spread) * Double(width)))
+            var a = [Double](), b = [Double]()
+            while px < xMax {
+                defer { px += 2 }
+                let (r, g, blue) = rgb(px, py)
+                let v = (r + 2 * g + blue) >> 2
+                guard v > 100, min(r, g) > 88, blue > 70 || r > blue + 35,
+                      v - light(px - radius, py) > 37, v - light(px + radius, py) > 37 else { continue }
+                let x = Double(px) / Double(width)
+                guard !cars.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) else { continue }
+                if x < 0.5, a.count < 9 { a.append(x) }
+                if x >= 0.5, b.count < 9 { b.append(x) }
+                px += radius / 2
+            }
+            left.append(a); right.append(b); ys.append(y)
+        }
+        guard let l = fit(left, ys, -1, horizon), let r = fit(right, ys, 1, horizon) else { return nil }
+        let pair = Lanes(left: l, right: r)
+        guard (0.39...1.29).contains(pair.width(1)),
+              abs(pair.vanishingY - horizon) < 0.075,
+              abs(pair.left.x(pair.vanishingY) - 0.5) < 0.09 else { return nil }
+        return pair
+    }
+
+    private func fit(_ rows: [[Double]], _ ys: [Double], _ sign: Double, _ horizon: Double) -> Boundary? {
+        var winner = [CGPoint](), high = 0.0
+        for first in strideFrom(0, to: rows.count - 9, by: 2) {
+            for last in strideFrom(first + 9, to: rows.count, by: 3) {
+                for p in rows[first] {
+                    for q in rows[last] {
+                        let slope = (q - p) / (ys[last] - ys[first])
+                        let line = Boundary(slope: slope, intercept: p - slope * ys[first])
+                        guard (0.13...1.68).contains(slope * sign),
+                              abs(line.x(horizon) - 0.5) < 0.092 else { continue }
+                        var inliers = [CGPoint]()
+                        for (i, y) in ys.enumerated() {
+                            let pred = line.x(y)
+                            let tolerance = 0.006 + (y - horizon) * 0.022
+                            if let x = rows[i].first(where: { abs($0 - pred) < tolerance }) {
+                                inliers.append(CGPoint(x: x, y: y))
+                            }
+                        }
+                        guard inliers.count >= 10, let a = inliers.first, let b = inliers.last, b.y - a.y > 0.15 else { continue }
+                        let score = Double(inliers.count) - 36 * abs(line.x(horizon) - 0.5) - abs(slope)
+                        if score > high { winner = inliers; high = score }
+                    }
+                }
+            }
+        }
+        guard !winner.isEmpty else { return nil }
+        let n = Double(winner.count)
+        let mx = winner.reduce(0) { $0 + $1.x } / n, my = winner.reduce(0) { $0 + $1.y } / n
+        let variance = winner.reduce(0.0) { $0 + ($1.y - my) * ($1.y - my) }
+        guard variance > 0 else { return nil }
+        let covariance = winner.reduce(0.0) { $0 + ($1.y - my) * ($1.x - mx) }
+        let slope = covariance / variance
+        return Boundary(slope: slope, intercept: mx - slope * my)
+    }
+
+    private func strideFrom(_ start: Int, to end: Int, by step: Int) -> StrideTo<Int> {
+        Swift.stride(from: start, to: end, by: step)
+    }
+
+    // Sample the lane in road-plane coordinates, excluding the lane edges and cars.
+    func arrow(in lines: Lanes, cars: [CGRect]) -> Arrow? {
+        let w = 48, h = 144
+        var mask = [Bool](repeating: false, count: w * h)
+        for j in 0..<h {
+            let y = lines.vanishingY + 1.6 / (15.0 - Double(j) * 0.08)
+            guard y < 0.955 else { continue }
+            let py = Int(y * Double(height))
+            var values = [Int]()
+            for i in 0..<w {
+                let x = lines.left.x(y) + (0.1 + 0.8 * Double(i) / Double(w)) * lines.width(y)
+                guard (0..<1).contains(x), !cars.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) else {
+                    values.append(0); continue
+                }
+                let (r, g, b) = rgb(Int(x * Double(width)), py)
+                values.append(min(r, g, b))
+            }
+            let threshold = max(122, values.sorted()[w / 2] + 47)
+            for i in 0..<w { mask[j * w + i] = values[i] > threshold }
+        }
+        return Paint.classify(mask, width: w)
+    }
+}
+
+enum Paint {
+    // Reject clipped, very wide or compound marks. A turn arrow has a long vertical
+    // stem and a wide upper section projecting to one side of it.
+    static func classify(_ input: [Bool], width w: Int) -> Arrow? {
+        var mask = input
+        let h = mask.count / w
+        var result: Arrow?
+        for start in mask.indices where mask[start] {
+            var group = [start], k = 0
+            mask[start] = false
+            while k < group.count {
+                let p = group[k]
+                k += 1
+                for q in [p-1, p+1, p-w, p+w] where q >= 0 && q < mask.count && mask[q] && abs(q % w - p % w) < 2 {
+                    group.append(q); mask[q] = false
+                }
+            }
+            guard group.count >= 68 else { continue }
+            let xs = group.map { $0 % w }, ys = group.map { $0 / w }
+            guard let x0 = xs.min(), let x1 = xs.max(), let y0 = ys.min(), let y1 = ys.max(),
+                  x0 > 0, x1 < w - 1, y0 > 0, y1 < h - 1,
+                  (10...36).contains(x1 - x0), (28...105).contains(y1 - y0) else { continue }
+            let length = y1 - y0
+            let stem = group.filter { $0 / w > y0 + length * 6 / 10 }.map { $0 % w }
+            let head = group.filter { $0 / w < y0 + length * 5 / 10 }.map { $0 % w }
+            guard let a = stem.min(), let b = stem.max(), b - a < 9, stem.count >= length / 2,
+                  let l = head.min(), let r = head.max(), r - l >= 10,
+                  (r - l) > (b - a) * 2 else { continue }
+            let center = (a + b) / 2
+            let direction: Arrow
+            if center - l >= 9 && r - center <= 4 { direction = .left }
+            else if r - center >= 9 && center - l <= 4 { direction = .right }
+            else if abs(l + r - 2 * center) <= 5 { direction = .straight }
+            else { continue }
+            if result != nil { return nil }
+            result = direction
+        }
+        return result
+    }
+}
+
+private struct Stable<T: Equatable> {
+    private var last: T?
+    private var count = 0
+    mutating func update(_ sample: T?, frames: Int = 3) -> T? {
+        count = last == sample ? min(10, count + 1) : 1
+        last = sample
+        return count >= frames ? sample : nil
+    }
+}
+
+struct RoadTracker {
+    private var lastTime = -Double.infinity
+    private var oldMount: Mount?
+    private var oldBox: CGRect?
+    private var ranges = [Double]()
+    private var color = Stable<Lamp>()
+    private var arrow = Stable<Arrow>()
+    private var edge = Stable<RoadAlert>()
+
+    mutating func analyze(_ pixels: Pixels, objects: [Detection]?, mount: Mount, now: Double) -> RoadState {
+        if now - lastTime > 0.85 || mount != oldMount { self = RoadTracker() }
+        lastTime = now; oldMount = mount
+        var result = RoadState()
+        result.hasModel = objects != nil
+        let lights = (objects ?? []).filter { $0.kind == .signal && $0.rect.midY < 0.58 && abs($0.rect.midX - 0.5) < 0.33 }
+        let colors = lights.compactMap { pixels.color(in: $0.rect) }
+        result.lamp = color.update(colors.count == lights.count && colors.allSatisfy({ $0 == colors.first }) ? colors.first : nil)
+        let cars = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
+        let lanes = pixels.boundaries(horizon: mount.horizon, ignoring: cars)
+        result.lanes = lanes
+        var danger: RoadAlert?, paint: Arrow?, target: CGRect?, gap: Double?
+        if let lanes, mount.calibrated {
+            if abs(lanes.offset) >= 0.22 { danger = lanes.offset < 0 ? .left : .right }
+            paint = pixels.arrow(in: lanes, cars: cars)
+            for car in cars {
+                if let d = mount.range(to: car, lanes: lanes), d < (gap ?? .infinity) {
+                    target = car; gap = d
+                }
+            }
+        }
+        result.edge = edge.update(danger)
+        result.arrow = arrow.update(paint, frames: 2)
+        if let gap, let target {
+            if let oldBox, let last = ranges.last, Decoder.iou(target, oldBox) > 0.22,
+               abs(gap - last) < max(3, last * 0.32) {
+                ranges.append(gap)
+            } else { ranges = [gap] }
+            if ranges.count > 3 { ranges.removeFirst() }
+            if ranges.count == 3 {
+                result.distance = ranges.sorted()[1]
+                result.vehicle = target
+            }
+        } else { ranges.removeAll() }
+        oldBox = target
+        return result
+    }
+}

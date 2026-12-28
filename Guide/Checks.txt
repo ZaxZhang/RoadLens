@@ -1,0 +1,49 @@
+PASS GPS converts speed
+PASS invalid speed
+PASS unavailable accuracy
+PASS poor accuracy
+PASS expired GPS
+PASS invalid float
+PASS reference distance at 72 km/h
+PASS no reference at standstill
+PASS gap warning takes priority
+PASS invalid speed suppresses warnings
+PASS lane warning
+PASS low speed lane suppression
+PASS stopped suppression
+PASS speed reminder
+PASS NMS merges detections from YOLOX sample photo
+PASS raw box position decoded
+PASS empty model prediction
+PASS ground plane range
+PASS calibration required
+PASS adjacent lane ignored
+PASS near-horizon range rejected
+PASS pitch mismatch rejected
+PASS implausible car width ignored
+PASS lane paint recovered from BGRA bytes
+PASS single-frame detection suppressed
+PASS stable red in signal ROI
+PASS three-frame gap confirmed
+PASS immediate loss of target
+PASS model failure visible
+PASS departure toward right boundary
+PASS stale tracker resets
+PASS blank image rejects lane
+PASS paint 左转
+PASS paint 直行
+PASS paint 右转
+PASS no arrow false positive on blank frame
+PASS index stored clips
+PASS unfinished movie excluded from deletion policy
+PASS lock stored clips
+PASS oldest unprotected segment selected
+PASS cannot remove protected segment
+PASS disk reserve enforced before deleting clips
+42/42 checks passed
+
+Linux CPU graph sanity check using bundled model weights, not the Apple runtime
+YOLOX Tiny reference sample dog.jpg (car in background)
+Expected [1, 4620, 8], peak car row 3750, score 0.8533
+Observed [1, 4620, 8], peak car row 3750, score 0.85345
+No on-road accuracy measurement was performed.

@@ -1,0 +1,51 @@
+import AVFoundation
+import CoreImage
+import CoreML
+
+/// Used only from the analysis queue. The resize matches the model's BGR image input.
+final class Detector {
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    private var buffer: CVPixelBuffer?
+    private var tracker = RoadTracker()
+    private lazy var model: MLModel? = {
+        guard let url = Bundle.main.url(forResource: "RoadObjects", withExtension: "mlmodelc") else { return nil }
+        let config = MLModelConfiguration()
+        config.computeUnits = .all
+        return try? MLModel(contentsOf: url, configuration: config)
+    }()
+
+    func reset() { tracker = RoadTracker() }
+
+    func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
+        if buffer == nil {
+            let attrs = [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]] as CFDictionary
+            CVPixelBufferCreate(nil, 640, 352, kCVPixelFormatType_32BGRA, attrs, &buffer)
+        }
+        guard let buffer else { return nil }
+        let image = CIImage(cvPixelBuffer: source)
+        let scaled = image.transformed(by: CGAffineTransform(scaleX: 640 / image.extent.width, y: 352 / image.extent.height))
+        context.render(scaled, to: buffer)
+        let objects = try? predict(buffer)
+        guard CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        let frame = Pixels(data: address.assumingMemoryBound(to: UInt8.self),
+                           stride: CVPixelBufferGetBytesPerRow(buffer), width: 640, height: 352)
+        return tracker.analyze(frame, objects: objects, mount: mount, now: now)
+    }
+
+    private enum PredictionError: Error { case unavailable, format }
+    private func predict(_ buffer: CVPixelBuffer) throws -> [Detection] {
+        guard let model else { throw PredictionError.unavailable }
+        let input = try MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: buffer)])
+        let result = try model.prediction(from: input)
+        guard let output = result.featureValue(for: "predictions")?.multiArrayValue,
+              output.count == Decoder.rows * 8, output.shape.count >= 2,
+              output.shape.last?.intValue == 8, output.shape.dropLast().last?.intValue == Decoder.rows,
+              output.dataType == .float32 else { throw PredictionError.format }
+        let rowStep = output.strides[output.strides.count - 2].intValue
+        let colStep = output.strides[output.strides.count - 1].intValue
+        let values = output.dataPointer.assumingMemoryBound(to: Float.self)
+        return Decoder.decode { row, field in Double(values[row * rowStep + field * colStep]) }
+    }
+}

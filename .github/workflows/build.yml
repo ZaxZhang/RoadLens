@@ -1,0 +1,49 @@
+name: iOS build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'RoadLens/**'
+      - 'RoadLens.xcodeproj/**'
+      - 'Scripts/**'
+      - 'Tests/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'RoadLens/**'
+      - 'RoadLens.xcodeproj/**'
+      - 'Scripts/**'
+      - 'Tests/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Core checks and unsigned iPhone build
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Print toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Check Swift logic and Core ML model
+        run: bash Scripts/check.sh
+      - name: Build the iPhone application
+        run: bash Scripts/unsigned-ipa.sh
+      - name: Save unsigned IPA
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RoadLens-unsigned
+          path: .build/RoadLens-unsigned.ipa
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
