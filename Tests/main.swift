@@ -289,10 +289,13 @@ garage.removeVehicle("standard")
 garage.selectVehicle(carID)
 expect(garage.vehicles.selected == Vehicles.standard && garage.speedLimit == 90, "ignore invalid vehicle changes")
 let reportDate = Date(timeIntervalSince1970: 40 * 86400 + 600)
-let days = [0, 6, 7, 29, 30].map { day in
-    Trip(id: UUID(), start: Date(timeIntervalSince1970: Double(40-day)*86400), seconds: 100, meters: 500,
-         sampledSeconds: day == 0 ? 50 : 100, peak: day == 0 ? 45 : 30, reminders: 2)
+func sampleDay(_ day: Int) -> Trip {
+    let start = Date(timeIntervalSince1970: Double(40 - day) * 86400.0)
+    let sampled: Double = day == 0 ? 50 : 100
+    let peak: Double = day == 0 ? 45 : 30
+    return Trip(id: UUID(), start: start, seconds: 100, meters: 500, sampledSeconds: sampled, peak: peak, reminders: 2)
 }
+let days: [Trip] = [0, 6, 7, 29, 30].map(sampleDay)
 let recent = TripPeriod.week.filter(days, now: reportDate, calendar: utc)
 expect(recent.count == 2, "seven local dates including today")
 expect(TripPeriod.today.filter(days, now: reportDate, calendar: utc).count == 1, "today starts at midnight")
