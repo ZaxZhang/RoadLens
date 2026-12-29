@@ -77,7 +77,13 @@ struct FocusView: View {
             HStack(spacing: 9) {
                 Capsule().fill(color.opacity(0.8)).frame(width: 31, height: 2)
                 Text(drive.visualOnly ? "视觉估算 km/h" : "km/h").font(.system(size: 14, weight: .semibold))
-                Capsule().fill(color.opacity(0.8)).frame(width: 31, height: 2)
+                if let speed = drive.speed, speed >= 15, let gap = drive.road.distance, !drive.stale || demo {
+                    let seconds = gap * 3.6 / speed
+                    Text(String(format: "时距 %.1f s", seconds)).font(.system(size: 14, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(drive.alert == .near ? Color.caution : Color.primary)
+                } else {
+                    Capsule().fill(color.opacity(0.8)).frame(width: 31, height: 2)
+                }
             }.foregroundStyle(color)
         }.padding(.horizontal, 12).padding(.vertical, 3).background(Color.ink.opacity(0.91), in: RoundedRectangle(cornerRadius: 19))
     }
@@ -119,8 +125,8 @@ struct FocusView: View {
             if demo {
                 Menu {
                     Button("自动轮播") { drive.chooseScene(nil) }
-                    ForEach(0..<4, id: \.self) { i in
-                        Button(["巡航", "跟车", "偏离", "路口"][i]) { drive.chooseScene(i) }
+                    ForEach(0..<5, id: \.self) { i in
+                        Button(["巡航", "跟车", "偏离", "路口", "排队"][i]) { drive.chooseScene(i) }
                     }
                 } label: { control("rectangle.stack", "场景") }
             } else if drive.allowRecording {

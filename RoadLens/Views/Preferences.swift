@@ -72,6 +72,8 @@ struct Preferences: View {
                 Text("监测时根据 GPS 急剧降速标记疑似急刹。强冲击使用加速度计，颠簸或移动手机也可能触发。自动保护仅锁定正在录制的急刹或冲击片段，距分段点 12 秒内也尝试保护相邻片段。不会启动录像、确认事故或呼叫救援。")
             }
             Section {
+                Toggle("排队前车移动提醒（实验）", isOn: $drive.queueEnabled)
+                Text("本车静止且前车稳定后，尝试提醒前车移动。识别到信号灯时暂停。可能误报，请自行确认路况和信号。").font(.caption).foregroundStyle(.secondary)
                 Toggle("中文语音提醒", isOn: $drive.settings.speak)
                 Toggle("接近车道线提醒", isOn: $drive.settings.laneWarning)
                 Toggle("跟车过近提醒", isOn: $drive.settings.gapWarning)

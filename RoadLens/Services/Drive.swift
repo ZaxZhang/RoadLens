@@ -124,11 +124,41 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     var prefersAmap: Bool { UserDefaults.standard.bool(forKey: "preferAmap") }
     var reference: Int? { Driving.reference(kmh: speed, seconds: settings.seconds) }
     var alert: RoadAlert? { Driving.alert(road, kmh: speed, settings: settings) }
-    var demoStep: Int { demoScene ?? (elapsed / 5) % 4 }
+    @Published var queueEnabled = UserDefaults.standard.bool(forKey: "queueEnabled") {
+        didSet { UserDefaults.standard.set(queueEnabled, forKey: "queueEnabled") }
+    }
+    private var queueWatch = QueueWatch()
+    private var queueUntil = 0.0
+    private var sceneStart = 0
+    var demoStep: Int { demoScene ?? (elapsed / 5) % 5 }
+    private var queuePhase: Int { demoScene == nil ? elapsed % 5 : (elapsed - sceneStart) % 7 }
+    var queueMessage: String? {
+        if mode == .demo && demoStep == 4 {
+            return queuePhase < 3 ? "模拟排队 · 本车静止" : "前车疑似移动 · 请观察"
+        }
+        guard mode == .live, queueEnabled, now < queueUntil, stoppedForQueue,
+              !stale, road.vehicle != nil, road.condition == .normal, road.lamp == nil else { return nil }
+        return "前车疑似移动 · 请观察"
+    }
+    private var stoppedForQueue: Bool {
+        guard let fix = location, speed == 0, fix.timestamp >= began else { return false }
+        return (0...0.3).contains(fix.speed) && (0...1).contains(fix.speedAccuracy)
+            && abs(fix.timestamp.timeIntervalSinceNow) <= 1.6
+    }
+    private func checkQueue(at time: Double) {
+        guard queueEnabled else { return }
+        let stopped = stoppedForQueue && now - time < 0.5
+        if !stopped || road.lamp != nil || road.vehicle == nil || road.condition != .normal { queueUntil = 0 }
+        guard queueWatch.observe(road, stopped: stopped, at: time) else { return }
+        queueUntil = now + 2.5
+        addEvent("前车疑似移动")
+        if settings.speak && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察") }
+    }
 
     func chooseScene(_ value: Int?) {
         guard mode == .demo else { return }
-        demoScene = value.map { min(3, max(0, $0)) }
+        sceneStart = elapsed
+        demoScene = value.map { min(4, max(0, $0)) }
         simulate()
     }
     func removeTrips(_ ids: Set<UUID>) {
@@ -173,6 +203,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     let error = state.lanes.map { $0.vanishingY - self.settings.horizon }
                     let reason = self.watch.observe(attitude, horizonError: error, time: time)
                     self.road = reason.map { state.suppressingVision($0) } ?? state
+                    self.checkQueue(at: time)
                     self.announce()
                 }
             }
@@ -275,14 +306,15 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     private func simulate() {
         let step = demoStep
-        speed = [68, 72, 66, 31][step]
-        road = RoadState(distance: [64.0, 24, 63, 32][step],
+        speed = [68, 72, 66, 31, 0][step]
+        road = RoadState(distance: [64.0, 24, 63, 32, 8 + Double(max(0, queuePhase - 2)) * 3][step],
                          lamp: step == 3 ? .red : nil, arrow: step == 3 ? .left : .straight,
                          edge: step == 2 ? .right : nil)
     }
     func finish(showSummary: Bool = false) {
         if motion.isAccelerometerActive { motion.stopAccelerometerUpdates() }
         if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
+        queueWatch = QueueWatch(); queueUntil = 0
         incidentBanner = nil; segment = nil
         watch = MountWatch(origin: nil)
         tilt = nil; powerSaving = false

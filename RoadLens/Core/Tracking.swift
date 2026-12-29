@@ -79,3 +79,45 @@ struct RangeHistory {
         return Approach(closing: v, ttc: seconds <= 12 ? seconds : nil, moved: moved)
     }
 }
+
+/// One informational cue per stop. Require both increasing ground range and a shrinking box.
+struct QueueWatch {
+    private var anchor: (time: Double, gap: Double, width: CGFloat)?
+    private var previous: (time: Double, box: CGRect, gap: Double)?
+    private var armed = false
+    private var movingSince: Double?
+    private var fired = false
+    private var lastCue = -Double.infinity
+
+    mutating func observe(_ road: RoadState, stopped: Bool, at time: Double) -> Bool {
+        guard stopped, time.isFinite else {
+            anchor = nil; previous = nil; fired = false
+            return false
+        }
+        guard !fired, road.condition == .normal, road.hasModel, road.lamp == nil,
+              let box = road.vehicle, box.width > 0, let gap = road.distance,
+              (3...22).contains(gap) else {
+            anchor = nil; previous = nil
+            return false
+        }
+        defer { previous = (time, box, gap) }
+        guard let base = anchor, let last = previous, time > last.time,
+              time - last.time <= 0.55, Decoder.iou(last.box, box) >= 0.60,
+              abs(gap - last.gap) <= 1.2, gap >= base.gap - 0.6,
+              armed || abs(gap - base.gap) <= 0.6 else {
+            anchor = gap <= 16 ? (time, gap, box.width) : nil
+            armed = false; movingSince = nil
+            return false
+        }
+        if time - base.time >= 3 { armed = true }
+        guard armed, gap >= base.gap + max(2, base.gap * 0.2),
+              box.width <= base.width * 0.9 else {
+            movingSince = nil
+            return false
+        }
+        if movingSince == nil { movingSince = time }
+        guard let since = movingSince, time - since >= 0.5, time - lastCue >= 20 else { return false }
+        lastCue = time; fired = true
+        return true
+    }
+}

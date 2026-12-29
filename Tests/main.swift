@@ -451,5 +451,28 @@ expect(savedExample.events?.filter(\.mechanical).count == 2, "event report survi
 let oldData = try JSONEncoder().encode(days[0])
 let oldTrip = try JSONDecoder().decode(Trip.self, from: oldData)
 expect(oldTrip.events == nil && oldTrip == days[0], "old trips without events decode")
+
+func queueTrial(_ variant: String) -> [Int] {
+    var watch = QueueWatch()
+    var cues = [Int]()
+    for i in 0...80 {
+        let change = min(3, max(0, Double(i - (variant == "early" ? 12 : 32)) * 0.3))
+        let width = variant == "fixed" ? 0.3 : 2.4 / (8 + change)
+        let x = variant == "swap" && i >= 35 ? 0.7 : 0.5
+        let box = CGRect(x: x - width/2, y: 0.45, width: width, height: width)
+        var road = RoadState(vehicle: box, distance: 8 + change)
+        if variant == "red" { road.lamp = .red }
+        if variant == "dark" { road.condition = .dim }
+        if variant == "loss" && i == 36 { road.vehicle = nil }
+        let t = Double(i) * 0.1 + (variant == "delay" && i > 35 ? 1 : 0)
+        if watch.observe(road, stopped: variant != "moving", at: t) { cues.append(i) }
+    }
+    return cues
+}
+let queueCues = queueTrial("normal")
+expect(queueCues.count == 1 && (queueCues.first ?? 0) >= 44, "queue cue once after sustained movement")
+for variant in ["fixed", "early", "swap", "red", "dark", "loss", "delay", "moving"] {
+    expect(queueTrial(variant).isEmpty, "queue suppresses " + variant)
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

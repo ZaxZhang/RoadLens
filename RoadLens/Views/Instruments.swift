@@ -306,12 +306,13 @@ private struct StatusRow: View {
 struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
-        if drive.mode == .demo { return drive.alert?.rawValue ?? "模拟巡航 · 仅供体验" }
+        if drive.mode == .demo { return drive.alert?.rawValue ?? drive.queueMessage ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
         if drive.road.condition.blocksVision { return drive.road.condition.rawValue + " · 视觉暂停" }
         if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
         if let banner = drive.incidentBanner { return banner }
+        if let queue = drive.queueMessage { return queue }
         if drive.warming { return "设备较热 · 已降低检测频率" }
         if drive.showRest { return "请在合适地点停车休息" }
         if drive.visualOnly { return "仅视觉估算 · 行车预警暂停" }
@@ -335,7 +336,7 @@ struct EventStrip: View {
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
     @State private var ending = false
-    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口"]
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队"]
     var body: some View {
         HStack(spacing: 6) {
             if drive.mode == .demo {
@@ -344,7 +345,7 @@ private struct ControlBar: View {
                     Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
                         Text(scenes[index]).font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(selected ? Color.white : Color.primary)
-                            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 46)
+                            .frame(minWidth: 34, maxWidth: .infinity, minHeight: 46)
                             .background(selected ? Color.actionBlue : Color.slate, in: Capsule())
                     }.accessibilityAddTraits(selected ? .isSelected : [])
                 }
