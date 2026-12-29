@@ -5,6 +5,17 @@ struct Preferences: View {
     @AppStorage("appearance") private var appearance = 0
     var body: some View {
         Form {
+            Section("我的车辆") {
+                NavigationLink {
+                    VehiclePicker()
+                } label: {
+                    LabeledContent {
+                        Text(drive.settings.vehicles.selected.title).lineLimit(1)
+                    } label: {
+                        Label("车型", systemImage: "car.fill").fixedSize()
+                    }
+                }
+            }
             Section("座舱与外观") {
                 Picker("外观", selection: $appearance) {
                     Text("跟随系统").tag(0)
@@ -70,7 +81,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.4 · 实验版").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.4 · 构建 7").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }
@@ -78,5 +89,81 @@ struct Preferences: View {
         guard let url = Bundle.main.url(forResource: "YOLOX-LICENSE", withExtension: "txt"),
               let content = try? String(contentsOf: url, encoding: .utf8) else { return "YOLOX Tiny · Apache 2.0" }
         return "YOLOX · Copyright (c) Megvii Inc.\nhttps://github.com/Megvii-BaseDetection/YOLOX\n已转换为 Core ML，调整输入尺寸、输出类别与权重精度。\n\n" + content
+    }
+}
+
+private struct VehiclePicker: View {
+    @EnvironmentObject private var drive: Drive
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var removing: Vehicle?
+    @FocusState private var enteringName: Bool
+    private var vehicles: Vehicles { drive.settings.vehicles }
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(vehicles.custom) { car in
+                    row(car)
+                        .swipeActions {
+                            Button("删除", role: .destructive) { removing = car }
+                        }
+                }
+                HStack {
+                    TextField("品牌和车款，如 蔚来 ES6", text: $name)
+                        .focused($enteringName).submitLabel(.done)
+                        .autocorrectionDisabled()
+                        .onSubmit { add() }
+                    Button("添加", action: add)
+                        .buttonStyle(.borderless)
+                        .disabled(vehicles.validName(name) == nil)
+                }
+            } header: { Text("我的车款") }
+            footer: {
+                if !name.isEmpty && vehicles.validName(name) == nil {
+                    Text("请填写 1 至 24 个字符，名称不能重复。").foregroundStyle(Color.caution)
+                } else {
+                    Text("添加后自动选中。左滑可删除自定义车款。")
+                }
+            }
+
+            Section {
+                ForEach(Vehicles.styles) { car in row(car) }
+            } header: { Text("常用车型") }
+            footer: {
+                Text("各车型分别记住镜头高度和地平线。首次使用请实测，换车或调整支架后请停车重新校准。")
+            }
+        }
+        .navigationTitle("选择车型")
+        .scrollDismissesKeyboard(.interactively)
+        .alert("删除车款？", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+               presenting: removing) { car in
+            Button("删除", role: .destructive) { drive.settings.removeVehicle(car.id) }
+            Button("取消", role: .cancel) {}
+        } message: { car in
+            Text("将移除「\(car.title)」和它的校准值。删除当前车款会切回通用。")
+        }
+    }
+
+    private func row(_ car: Vehicle) -> some View {
+        let selected = car.id == vehicles.selected.id
+        return Button {
+            drive.settings.selectVehicle(car.id)
+            dismiss()
+        } label: {
+            HStack {
+                Text(car.title).foregroundStyle(.primary)
+                Spacer()
+                if selected { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.ocean) }
+            }.frame(minHeight: 32).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func add() {
+        guard drive.settings.addVehicle(name) else { return }
+        enteringName = false
+        dismiss()
     }
 }

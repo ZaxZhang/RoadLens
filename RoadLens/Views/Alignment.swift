@@ -10,7 +10,7 @@ struct AlignmentScreen: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: compact ? 4 : 8) {
                     HStack {
-                        Text("停车校准").font(.system(size: 21, weight: .bold))
+                        Text("停车校准").font(.system(size: 21, weight: .bold)).fixedSize()
                         Spacer()
                         Button("返回") { drive.finish() }
                     }
@@ -37,7 +37,11 @@ struct AlignmentScreen: View {
                 }
                 .padding(.vertical, 8).padding(.leading, 10).frame(width: width)
                 VStack(spacing: 8) {
-                    Text("\(drive.captureHeight)p · 镜头朝正前方 · 保持画面水平")
+                    HStack(spacing: 6) {
+                        Label(drive.settings.vehicles.selected.title, systemImage: "car.fill")
+                            .foregroundStyle(Color.ocean).lineLimit(1)
+                        Text("· \(drive.captureHeight)p · 镜头朝正前方并保持水平").fixedSize()
+                    }
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.mist)
                     CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)

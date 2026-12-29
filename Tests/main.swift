@@ -267,5 +267,26 @@ let unsettled = (0..<24).compactMap {
 }
 expect(unsettled.isEmpty, "reject unstable horizon despite consistent lane width")
 
+let legacy = Data(#"{"seconds":4,"laneWarning":true,"gapWarning":false,"redWarning":true,"speak":false,"speedLimit":90,"autoRecord":false,"quotaGB":8,"height":1.51,"horizon":0.43}"#.utf8)
+var garage = try JSONDecoder().decode(Settings.self, from: legacy)
+expect(garage.vehicles.selected == Vehicles.standard && garage.height == 1.51, "legacy vehicle preferences")
+garage.selectVehicle("suv")
+expect(garage.height == Mount().height && garage.seconds == 4 && !garage.speak, "fresh style preserves global preferences")
+garage.height = 1.62
+garage.horizon = 0.42
+expect(garage.addVehicle("  蔚来   ES6 "), "add specific model")
+let carID = garage.vehicles.selected.id
+expect(!garage.addVehicle("蔚来 es6") && !garage.addVehicle("SUV") && !garage.addVehicle("  "), "reject duplicate and empty models")
+garage.height = 1.45
+garage = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(garage))
+expect(garage.vehicles.selected.title == "蔚来 ES6" && garage.height == 1.45, "persist named vehicle")
+garage.selectVehicle("suv")
+expect(garage.height == 1.62 && garage.horizon == 0.42, "restore independent calibration")
+garage.selectVehicle(carID)
+garage.removeVehicle(carID)
+expect(garage.vehicles.custom.isEmpty && garage.height == 1.51 && garage.horizon == 0.43, "remove current car restores legacy calibration")
+garage.removeVehicle("standard")
+garage.selectVehicle(carID)
+expect(garage.vehicles.selected == Vehicles.standard && garage.speedLimit == 90, "ignore invalid vehicle changes")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

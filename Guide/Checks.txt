@@ -85,7 +85,15 @@ PASS recover camera pose from marked road at 1.65 m
 PASS use recovered pose for 36 km/h motion at 1.65 m
 PASS discard motion without vehicle mask at 1.65 m
 PASS reject unstable horizon despite consistent lane width
-87/87 checks passed
+PASS legacy vehicle preferences
+PASS fresh style preserves global preferences
+PASS add specific model
+PASS reject duplicate and empty models
+PASS persist named vehicle
+PASS restore independent calibration
+PASS remove current car restores legacy calibration
+PASS ignore invalid vehicle changes
+95/95 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

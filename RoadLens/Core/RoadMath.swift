@@ -75,6 +75,8 @@ struct RoadState {
     var visualSpeed: Double?
 }
 struct Settings: Codable, Equatable {
+    // Optional so installations from before vehicle selection keep all preferences.
+    var vehicleData: Vehicles?
     var seconds = 3.0
     var laneWarning = true
     var gapWarning = true
