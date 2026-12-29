@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 视觉识别性能优化 |
 | 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。 |
 | 2026-12-29 22:38 | [v1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) | 新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。 |
 | 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。 |
 | 2026-12-29 21:55 | [v0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) | 新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。 |
-| 2026-12-29 21:46 | [v0.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.7.0-alpha.1) | 离线分析新增疑似行人、车辆切入和红圈限速牌识别。可点事件卡片回看前一秒，3D 距离标签自动避让。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
