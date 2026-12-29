@@ -31,11 +31,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-29 19:47 | [v0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) | 车型选择与独立校准 |
 | 2026-12-29 16:36 | [v0.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) | 首页改为 Apple 地图和当前位置，演示移入「…」。新增日夜主题、镜头高度校准建议和实验性视觉估速。 |
 | 2026-12-29 15:11 | [v0.3.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2) | 新增手机座舱和专注车速显示，支持高德搜索与网易云歌单。录像默认关闭，开启后视频带时间戳。 |
 | 2026-12-29 08:44 | [v0.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1) | 适配 iPhone 17 和左右横装，新增 1080p 录像、行程报告、CSV 导出与休息提醒。 |
 | 2026-12-29 01:38 | [v0.1.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2) | 首次提供可自签的 IPA，优化 SE 3 小屏仪表和校准界面，修复 Xcode 构建问题。 |
-| 2026-12-29 00:43 | [v0.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.1) | 首次开源，支持 GPS 车速、前车估距、车道与信号灯提醒、循环录像和 Apple 地图路线比较。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
