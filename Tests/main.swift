@@ -510,5 +510,27 @@ expect(closingTrial(10, interrupt: true).isEmpty, "GPS interruption clears appro
 var coloredScene = RoadSpace.project(three, boxes: [rect], mount: mount)
 coloredScene?.highlight(rect)
 expect(coloredScene?.cars.first?.highlighted == true, "3D highlights matched vehicle")
+
+func compareDecode(rowStep: Int, colStep: Int) -> Bool {
+    var data = [Float](repeating: 0, count: Decoder.rows * rowStep + 1)
+    let scores: [Float] = [0.319, 0.32, Float(0.32).nextUp, 0.42, Float(0.42).nextUp, 0.96, .nan, .infinity]
+    for (index,row) in [0,81,160,499,2001,3519,3520,4399,4400,4619].enumerated() {
+        let i = 1 + row * rowStep
+        data[i] = 0.5; data[i+colStep] = 0.5
+        data[i+(4+index%4)*colStep] = scores[index%8]
+        data[i+7*colStep] = scores[(index+2)%8]
+    }
+    return data.withUnsafeBufferPointer { buf in
+        let ptr = buf.baseAddress! + 1
+        let a = Decoder.decode { Double(ptr[$0*rowStep + $1*colStep]) }
+        let b = Decoder.decode(ptr, rowStep: rowStep, colStep: colStep)
+        return !a.isEmpty && a.count == b.count && zip(a,b).allSatisfy {
+            $0.kind == $1.kind && $0.score == $1.score && $0.rect == $1.rect
+        }
+    }
+}
+expect(compareDecode(rowStep: 8, colStep: 1), "unaligned contiguous decode matches scalar")
+expect(compareDecode(rowStep: 11, colStep: 1), "padded row decode matches scalar")
+expect(compareDecode(rowStep: 16, colStep: 2), "strided columns use scalar fallback")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

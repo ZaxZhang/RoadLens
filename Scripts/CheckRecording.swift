@@ -18,6 +18,18 @@ enum CheckRecording {
             let context = CIContext()
             let bounds = CGRect(x: 0, y: 0, width: width, height: height)
             context.render(CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: bounds), to: image)
+            let detector = Detector()
+            for n in 0..<5 {
+                let paused = detector.process(image, mount: Mount(), now: Double(n)/10)
+                precondition(paused?.condition.blocksVision == true && detector.boxes.isEmpty)
+            }
+            precondition(detector.predictionCount == 0)
+            let pattern = CIFilter(name: "CICheckerboardGenerator", parameters: ["inputWidth": 11.0])!.outputImage!.cropped(to: bounds)
+            for n in 5...11 {
+                _ = detector.process(pattern, mount: Mount(), now: Double(n)/10)
+            }
+            precondition(detector.predictionCount == 2)
+            print("PASS blocked frames skip prediction and clear frames resume")
             var format: CMVideoFormatDescription?
             precondition(CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: image, formatDescriptionOut: &format) == noErr)
             recorder.onChange = { _, _, error in if let error { fatalError(error) } }

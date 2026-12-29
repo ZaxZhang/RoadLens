@@ -15,6 +15,7 @@ final class Detector {
         return try? MLModel(contentsOf: url, configuration: config)
     }()
 
+    private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
     func reset() { tracker = RoadTracker(); quality = ImageGate(); boxes = [] }
 
@@ -30,27 +31,34 @@ final class Detector {
         guard let buffer else { return nil }
         let scaled = image.transformed(by: CGAffineTransform(scaleX: 640 / image.extent.width, y: 352 / image.extent.height))
         context.render(scaled, to: buffer)
-        let objects = try? predict(buffer)
-        boxes = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
-        guard CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
-        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
-        guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }
-        let frame = Pixels(data: address.assumingMemoryBound(to: UInt8.self),
-                           stride: CVPixelBufferGetBytesPerRow(buffer), width: 640, height: 352)
-        let condition = quality.check(frame.condition(), time: now)
+        boxes = []
+        guard let qualitySample = read(buffer, { $0.condition() }) else { return nil }
+        let condition = quality.check(qualitySample, time: now)
         if condition.blocksVision {
             tracker = RoadTracker()
-            boxes = []
             var paused = RoadState()
-            paused.hasModel = objects != nil
+            paused.hasModel = model != nil
             paused.condition = condition
             return paused
         }
-        var state = tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        // Release the CPU read lock before handing the buffer to Core ML.
+        predictionCount += 1
+        let objects = try? predict(buffer)
+        guard var state = read(buffer, { frame in
+            tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        }) else { return nil }
         state.condition = condition
-        state.boxes = boxes
+        boxes = state.boxes
         if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
         return state
+    }
+
+    private func read<T>(_ buffer: CVPixelBuffer, _ body: (Pixels) -> T) -> T? {
+        guard CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }
+        return body(Pixels(data: address.assumingMemoryBound(to: UInt8.self),
+                           stride: CVPixelBufferGetBytesPerRow(buffer), width: 640, height: 352))
     }
 
     private enum PredictionError: Error { case unavailable, format }
@@ -65,6 +73,6 @@ final class Detector {
         let rowStep = output.strides[output.strides.count - 2].intValue
         let colStep = output.strides[output.strides.count - 1].intValue
         let values = output.dataPointer.assumingMemoryBound(to: Float.self)
-        return Decoder.decode { row, field in Double(values[row * rowStep + field * colStep]) }
+        return Decoder.decode(values, rowStep: rowStep, colStep: colStep)
     }
 }

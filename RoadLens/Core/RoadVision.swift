@@ -210,6 +210,7 @@ struct RoadTracker {
         let colors = lights.compactMap { pixels.color(in: $0.rect) }
         result.lamp = color.update(colors.count == lights.count && colors.allSatisfy({ $0 == colors.first }) ? colors.first : nil)
         let cars = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
+        result.boxes = cars
         var lanes = pixels.boundaries(horizon: mount.horizon, ignoring: cars)
         if !mount.calibrated && lanes == nil {
             // Recover when the same phone has been mounted at a different pitch.

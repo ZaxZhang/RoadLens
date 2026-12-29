@@ -117,12 +117,31 @@ enum Driving {
 enum Decoder {
     static let rows = 4620
     static func decode(_ value: (Int, Int) -> Double) -> [Detection] {
+        decodeRows(skip: { _ in false }, value: value)
+    }
+
+    // Reject background rows four scores at a time. Use the lowest threshold
+    // rounded down so borderline Float scores still go to the Double checks.
+    static func decode(_ values: UnsafePointer<Float>, rowStep: Int, colStep: Int) -> [Detection] {
+        guard colStep == 1, rowStep >= 8 else {
+            return decode { Double(values[$0 * rowStep + $1 * colStep]) }
+        }
+        let floor = SIMD4<Float>(repeating: Float(0.32).nextDown)
+        return decodeRows(skip: { row in
+            let scores = UnsafeRawPointer(values + row * rowStep + 4).loadUnaligned(as: SIMD4<Float>.self)
+            return !any(scores .>= floor)
+        }, value: { Double(values[$0 * rowStep + $1]) })
+    }
+
+    @inline(__always)
+    private static func decodeRows(skip: (Int) -> Bool, value: (Int, Int) -> Double) -> [Detection] {
         var candidates = [Detection]()
         var row = 0
         for stride in [8, 16, 32] {
             let w = 640 / stride, h = 352 / stride
             for i in 0..<(w * h) {
                 defer { row += 1 }
+                if skip(row) { continue }
                 var best = 0.0, label = 0
                 for col in 0..<4 {
                     let score = value(row, col + 4)
