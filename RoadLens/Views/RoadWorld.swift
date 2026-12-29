@@ -93,9 +93,16 @@ struct RoadWorld: View {
             if let car = space.cars.first(where: { $0.lead }) {
                 let tip = camera.point(car.x,car.z,1.8)
                 let label = String(format: "≈ %.0f m", car.z)
-                let center = CGPoint(x: min(size.width-34,max(34,tip.x)),y: max(14,tip.y-13))
-                context.fill(Path(roundedRect: CGRect(x: center.x-31,y: center.y-10,width: 62,height: 20),cornerRadius: 10), with: .color(warning ? .orange : .black.opacity(0.74)))
-                context.draw(Text(label).font(.caption.bold()).foregroundColor(warning ? .black : .white), at: center)
+                let obstacles = space.cars.map { vehicle -> CGRect in
+                    let top = camera.point(vehicle.x-vehicle.width*0.55, vehicle.z, vehicle.width*0.85)
+                    let bottom = camera.point(vehicle.x+vehicle.width*0.55, vehicle.z)
+                    return CGRect(x: top.x, y: top.y-3, width: bottom.x-top.x, height: bottom.y-top.y+6)
+                }
+                let center = LabelPlacement.center(tip: tip, size: size, obstacles: obstacles)
+                if let center {
+                    context.fill(Path(roundedRect: CGRect(x: center.x-31,y: center.y-10,width: 62,height: 20),cornerRadius: 10), with: .color(warning ? .orange : .black.opacity(0.74)))
+                    context.draw(Text(label).font(.caption.bold()).foregroundColor(warning ? .black : .white), at: center)
+                }
             }
         }.clipped().allowsHitTesting(false)
     }

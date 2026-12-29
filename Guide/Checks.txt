@@ -117,7 +117,19 @@ PASS missing lanes never generate a simulated road
 PASS suppress 3D with pitch mismatch
 PASS ignore targets above horizon without adding demo traffic
 PASS demo right drift shifts lane relative to ego
-119/119 checks passed
+PASS left vehicle crosses into lane
+PASS right vehicle crosses into lane
+PASS do not infer cut-in after ID change
+PASS strict speed sign candidates
+PASS red sign rim
+PASS partial red region rejected
+PASS solid red patch is not a sign rim
+PASS merge continuous observations
+PASS avoid duplicate after seeking
+PASS bounded event log
+PASS label clears adjacent car
+PASS hide label if no space
+131/131 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

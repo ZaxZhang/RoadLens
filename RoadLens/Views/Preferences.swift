@@ -90,7 +90,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.6 · 构建 10").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.7 · 构建 11").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }

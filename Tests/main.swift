@@ -346,5 +346,38 @@ expect(RoadSpace.project(three, boxes: [rect], mount: Mount(horizon: 0.38, calib
 let emptyScene = RoadSpace.project(three, boxes: [rect.offsetBy(dx: 0, dy: -0.15)], mount: mount)
 expect(emptyScene?.cars.isEmpty == true && emptyScene?.demo == false, "ignore targets above horizon without adding demo traffic")
 expect(RoadSpace.example(distance: 24, offset: -1).right < 1, "demo right drift shifts lane relative to ego")
+func crossings(_ direction: Double, lost: Bool = false) -> [String] {
+    var entry = EntryWatch()
+    let track = Lanes(left: Boundary(slope: -0.5, intercept: 0.73), right: Boundary(slope: 0.5, intercept: 0.27))
+    var events: [String] = []
+    for (i, lane) in [-0.22, -0.14, -0.06, 0.02, 0.11, 0.19].enumerated() {
+        let x = direction > 0 ? 0.35 + lane*0.30 : 0.65 - lane*0.30
+        let box = CGRect(x: x-0.07, y: 0.60, width: 0.14, height: 0.16)
+        let car = TrackedCar(id: lost && i >= 3 ? 2 : 1, rect: box)
+        events += entry.update([car], lanes: track, time: Double(i)/10).values
+    }
+    return events
+}
+expect(crossings(1) == ["疑似左侧切入"], "left vehicle crosses into lane")
+expect(crossings(-1) == ["疑似右侧切入"], "right vehicle crosses into lane")
+expect(crossings(1, lost: true).isEmpty, "do not infer cut-in after ID change")
+expect(SignCheck.value("60") == 60 && SignCheck.value("60m") == nil && SignCheck.value("160") == nil, "strict speed sign candidates")
+expect(SignCheck.hasRim { x,y in abs(hypot(Double(x-48),Double(y-48))-29) < 2 }, "red sign rim")
+expect(!SignCheck.hasRim { x,y in x < 44 }, "partial red region rejected")
+expect(!SignCheck.hasRim { _,_ in true }, "solid red patch is not a sign rim")
+var indexLog = ReviewLog()
+for i in 0...5 { indexLog.record(["疑似红灯"], at: Double(i)) }
+expect(indexLog.marks.count == 1, "merge continuous observations")
+indexLog.discontinuity()
+indexLog.record(["疑似红灯"], at: 0.5)
+expect(indexLog.marks.count == 1, "avoid duplicate after seeking")
+for i in 1...150 { indexLog.record(["行人"], at: Double(i*4)) }
+expect(indexLog.marks.count == 100 && indexLog.marks.first?.time == 600, "bounded event log")
+let labelAnchor = CGPoint(x: 160, y: 110)
+let panelSize = CGSize(width: 320, height: 270)
+let blocked = CGRect(x: 130, y: 99, width: 18, height: 20)
+let newLabel = LabelPlacement.center(tip: labelAnchor, size: panelSize, obstacles: [blocked])
+expect((newLabel?.y ?? 150) + 10 < blocked.minY, "label clears adjacent car")
+expect(LabelPlacement.center(tip: labelAnchor, size: panelSize, obstacles: [CGRect(origin: .zero,size: panelSize)]) == nil, "hide label if no space")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

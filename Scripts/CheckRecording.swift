@@ -65,6 +65,7 @@ enum CheckRecording {
                 while let frame = try await session.next(mount: Mount(), stationary: false) {
                     precondition(frame.time > last && frame.road.hasModel && frame.image.width == 1280)
                     precondition(!frame.measured && frame.approach == nil)
+                    precondition(!frame.street.unavailable && frame.street.limit == nil && frame.entries.isEmpty)
                     last = frame.time
                     frames += 1
                 }

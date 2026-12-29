@@ -9,6 +9,18 @@ struct ReviewFrame {
     let lead: Int?
     let approach: Approach?
     let measured: Bool
+    let street: StreetReading
+    let entries: [Int: String]
+
+    var observations: [String] {
+        var items = Array(entries.values)
+        if !street.people.isEmpty { items.append("疑似行人") }
+        if let speed = street.limit { items.append("疑似限速牌 · \(speed)") }
+        if road.lamp == .red { items.append("疑似红灯") }
+        if approach?.moved == true { items.append("疑似前车起步") }
+        if let seconds = approach?.ttc, seconds < 3 { items.append("估算 TTC < 3 秒") }
+        return items
+    }
 }
 
 actor VideoReview {
@@ -17,6 +29,8 @@ actor VideoReview {
     private var reader: AVAssetReader?
     private var output: AVAssetReaderTrackOutput?
     private var transform = CGAffineTransform.identity
+    private var street = StreetVision()
+    private var entry = EntryWatch()
     private var tracks = CarTracker()
     private var ranges = RangeHistory()
     private var scoped: URL?
@@ -41,6 +55,7 @@ actor VideoReview {
         reader?.cancelReading()
         guard source.startReading() else { throw source.error ?? CocoaError(.fileReadCorruptFile) }
         reader = source; output = video; transform = rotation
+        street = StreetVision(); entry = EntryWatch()
         detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
         return length
     }
@@ -66,8 +81,10 @@ actor VideoReview {
             let cars = tracks.update(detector.boxes, at: time)
             let lead = cars.first { $0.rect == road.vehicle }?.id
             let result = ranges.observe(id: lead, distance: road.distance, at: time, stationary: stationary)
+            let reading = street.scan(image, time: time)
+            let entries = entry.update(cars, lanes: road.lanes, time: time)
             return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
-                               approach: result, measured: camera.calibrated)
+                               approach: result, measured: camera.calibrated, street: reading, entries: entries)
         }
     }
 }

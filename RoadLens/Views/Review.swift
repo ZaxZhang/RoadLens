@@ -59,7 +59,7 @@ private struct ReviewPlayer: View {
     @State private var height = 1.3
     @State private var horizon = 0.46
     @State private var fov = 68.0
-    @State private var events = [Double]()
+    @State private var log = ReviewLog()
     @State private var viewMode = 1
 
     var body: some View {
@@ -85,6 +85,7 @@ private struct ReviewPlayer: View {
                         controls
                         if failed { Text("读取失败，请改用本机可播放的 MOV 或 MP4 文件。").foregroundStyle(Color.caution) }
                         if let frame { readings(frame) }
+                        if !log.marks.isEmpty { timeline }
                         options
                         Button("更换视频", action: close)
                     }.padding(.horizontal, 14).padding(.bottom)
@@ -130,17 +131,44 @@ private struct ReviewPlayer: View {
         }
     }
 
+    private var timeline: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("事件回看 · \(log.marks.count)", systemImage: "bookmark.fill").font(.headline)
+            Text("暂停后点事件回看前 1 秒。仅保留本次分析最近 100 条，均需人工核实。")
+                .font(.caption).foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack {
+                    ForEach(log.marks) { mark in
+                        Button {
+                            viewMode = 1
+                            seek(max(0, mark.time - 1))
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(mark.title).font(.subheadline.bold())
+                                Text(String(format: "%.2f s", mark.time)).font(.caption.monospacedDigit())
+                            }.padding(10).background(Color.ocean.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                        }.disabled(busy || failed)
+                    }
+                }
+            }.frame(height: 66)
+        }
+    }
+
     private func readings(_ f: ReviewFrame) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes == nil ? "未知" : "已识别")" : "车辆模型不可用")
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
+            if f.street.unavailable {
+                Text("行人和标牌识别暂不可用").foregroundStyle(Color.caution)
+            }
+            if !f.observations.isEmpty {
+                Text(f.observations.joined(separator: " · ")).foregroundStyle(Color.caution).bold()
+            }
+            Text("紫框为疑似行人。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
             if f.measured {
                 LabeledContent("前车估距", value: f.road.distance.map { String(format: "%.1f m", $0) } ?? "–")
                 LabeledContent("接近速度", value: f.approach.map { String(format: "%+.1f km/h", $0.closing * 3.6) } ?? "–")
                 LabeledContent("预计碰撞时间", value: f.approach?.ttc.map { String(format: "%.1f s", $0) } ?? "–")
-                if let last = events.last {
-                    Text(String(format: "疑似前车起步 · %.2f s", last)).foregroundStyle(Color.ocean)
-                }
                 Text("正值表示接近。按相对速度不变估算，仅显示 12 秒内的结果。横线代表无可用估计，不能据此判断安全。")
                     .font(.caption).foregroundStyle(.secondary)
             } else if calibrated { Text("仅 16:9 横屏视频支持估距。").foregroundStyle(Color.caution) }
@@ -158,10 +186,10 @@ private struct ReviewPlayer: View {
                 Stepper(String(format: "水平视场角 %.0f°", fov), value: $fov, in: 35...100)
             }
             Toggle("已核对参数，启用实验估距", isOn: $calibrated)
-                .onChange(of: calibrated) { _, _ in seek(cursor) }
+                .onChange(of: calibrated) { _, _ in log = ReviewLog(); seek(cursor) }
             if calibrated {
                 Toggle("本车静止，检查前车起步", isOn: $stationary)
-                    .onChange(of: stationary) { _, _ in seek(cursor) }
+                    .onChange(of: stationary) { _, _ in log = ReviewLog(); seek(cursor) }
             }
             Text("仅用于停车复盘，非实时预警。连续分析速度由设备性能决定。跳转后重新建立追踪。").font(.caption).foregroundStyle(.secondary)
         }.font(.subheadline).disabled(busy || failed)
@@ -169,7 +197,7 @@ private struct ReviewPlayer: View {
 
     private func seek(_ seconds: Double, play: Bool = false) {
         start = min(seconds, max(0, length - 0.1))
-        events.removeAll(); frame = nil; playing = play; busy = true; request += 1
+        log.discontinuity(); frame = nil; playing = play; busy = true; request += 1
     }
 
     @MainActor private func run() async {
@@ -187,7 +215,7 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 guard let next else { ended = true; break }
                 frame = next; cursor = next.time
-                if next.approach?.moved == true { events = [next.time] }
+                log.record(next.observations, at: next.time)
                 if playing { try await Task.sleep(for: .milliseconds(20)) }
             } while playing
         } catch { if !Task.isCancelled { failed = true } }
@@ -212,9 +240,15 @@ private struct ReviewPicture: View {
                                 }
                             }.stroke(.cyan, lineWidth: 2)
                         }
+                        ForEach(frame.street.people.indices, id: \.self) { index in
+                            let rect = frame.street.people[index]
+                            RoundedRectangle(cornerRadius: 4).stroke(Color.purple, lineWidth: 2.5)
+                                .frame(width: rect.width*w, height: rect.height*h)
+                                .position(x: rect.midX*w, y: rect.midY*h)
+                        }
                         ForEach(frame.cars) { car in
                             let box = car.rect
-                            Rectangle().stroke(car.id == frame.lead ? Color.orange : Color.white, lineWidth: 1.5)
+                            Rectangle().stroke((car.id == frame.lead || frame.entries[car.id] != nil) ? Color.orange : Color.white, lineWidth: 1.5)
                                 .frame(width: box.width*w, height: box.height*h)
                                 .position(x: box.midX*w, y: box.midY*h)
                             Text("#\(car.id)").font(.caption2.bold()).foregroundStyle(.white).padding(2).background(.black.opacity(0.7))
