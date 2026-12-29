@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.4.0-alpha.3](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3) · 2026-12-29 20:09（北京时间）
+
+**摘要**　新增行程分时段统计、GPS 覆盖率、按范围导出 CSV 和六个导航快捷搜索。
+
+- 点「今日行程」可查看今天、近 7 天、近 30 天或全部已保存记录。清空历史仅在全部视图提供。
+- Apple 地图与高德均支持搜索停车场、充电站、加油站、高速服务区、汽车维修和洗车。
+- [构建 8](https://github.com/ZaxZhang/RoadLens/actions/runs/52516428535)通过 103 项核心检查。未实车验证。
+
 ## [0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) · 2026-12-29 19:47（北京时间）
 
 **摘要**　设置新增车型选择，可添加具体车款，每款车分别保存镜头高度与地平线。

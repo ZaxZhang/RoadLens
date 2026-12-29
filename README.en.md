@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.2/RoadLens-0.4.0-alpha.2-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.3/RoadLens-0.4.0-alpha.3-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -31,6 +31,8 @@ The iPhone screen hosts the dashboard. It does not project to a CarPlay head uni
 Apple Maps supports in-app routing. AMap opens a keyword search in the separate AMap app. The NetEase Cloud Music shortcut opens the app or a saved share link. Choose music and start external voice navigation before monitoring. Leaving RoadLens during monitoring ends the session. No external playback controls or route data are imported.
 
 Under **设置 → 我的车辆 → 车型**, select a body style or add a named car. Camera height and horizon are stored separately for each selection. Previous settings stay under 通用. Check the mount while parked before every use.
+
+Tap 今日行程 to filter saved trips by local start date and export matching CSV rows. The navigation screen offers six shortcuts for parking, charging, fuel, highway rest areas, repair and car washes.
 
 ## Try the demo
 
