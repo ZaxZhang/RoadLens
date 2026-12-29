@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) · 2026-12-29 21:55（北京时间）
+
+**摘要**　新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。
+
+- 停车校准显示倾角和双线稳定情况。持续姿态异常可触发停车复核。姿态检测可在设置关闭。
+- 离线视频支持暗场、过曝、遮挡和模糊事件。[合成测试样片](Guide/RoadLens-Check.zip)可用于检查界面和恢复流程。
+- [构建 12](https://github.com/ZaxZhang/RoadLens/actions/runs/52534685836)通过 153 项核心检查。未实车验证。
+
 ## [0.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.7.0-alpha.1) · 2026-12-29 21:46（北京时间）
 
 **摘要**　离线分析新增疑似行人、车辆切入和红圈限速牌识别。可点事件卡片回看前一秒，3D 距离标签自动避让。
