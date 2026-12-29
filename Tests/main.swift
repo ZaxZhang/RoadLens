@@ -190,15 +190,21 @@ expect(calibration.observe(nil, mount: visualMount, at: 2.4) == nil, "no calibra
 expect(calibration.observe(centered, mount: visualMount, at: 2.6) == nil, "lost lanes clear calibration window")
 
 // Project the same nonperiodic ground texture after a known translation.
-func texture(_ metres: Double) -> [UInt8] {
+func texture(_ metres: Double, height: Double = 1.4, horizon: Double = 0.5, laneWidth: Double? = nil) -> [UInt8] {
     let fy = 0.5 / tan(68 * Double.pi / 360) * 16 / 9
+    let pitch = atan((0.5 - horizon) / fy)
     var image = [UInt8](repeating: 0, count: 640 * 352 * 4)
-    for y in 195..<352 {
-        let z = 1.4 * fy / ((Double(y) + 0.5) / 352 - 0.5) + metres
-        let tone = UInt8(120 + 39 * sin(z * 2.79) + 29 * sin(z * 4.8) + 36 * sin(z * 0.97 + z*z*0.09))
+    for y in 0..<352 {
+        let row = (Double(y) + 0.5) / 352
+        guard row > horizon + 0.012 else { continue }
+        let z = height * (fy - (row - 0.5) * tan(pitch)) / (row - horizon) + metres
+        let tone = UInt8(95 + 33 * sin(z * 2.79) + 25 * sin(z * 4.8) + 32 * sin(z * 0.97 + z*z*0.09))
+        let halfWidth = 320 * (laneWidth ?? 0) * 9 / 16 * cos(pitch) * (row - horizon) / height
         for x in 0..<640 {
             let at = (y * 640 + x)*4
-            image[at] = tone; image[at+1] = tone; image[at+2] = tone
+            let mark = laneWidth != nil && abs(abs(Double(x)-320) - halfWidth) < 2.7
+            let value: UInt8 = mark ? 250 : tone
+            image[at] = value; image[at+1] = value; image[at+2] = value
         }
     }
     return image
@@ -225,6 +231,41 @@ expect(parked.allSatisfy { $0 == nil }, "stationary scene does not imply forward
 var visualWarning = scenario
 visualWarning.visualSpeed = 80
 expect(Driving.alert(visualWarning, kmh: nil, settings: prefs) == nil, "visual speed never authorizes alerts")
+
+// Exercise the entire BGRA -> lane fit -> mount suggestion -> visual speed path.
+// A different pitch from the initial slider must not require a manual seed.
+func checkCameraProjection(height: Double, horizon: Double, width: Double) {
+    var engine = RoadTracker()
+    var camera = Mount(horizon: 0.59, laneWidth: width)
+    func analyze(_ distance: Double, _ time: Double, model: Bool = true) -> RoadState {
+        let data = texture(distance, height: height, horizon: horizon, laneWidth: width)
+        return data.withUnsafeBufferPointer { buffer in
+            let pixels = Pixels(data: buffer.baseAddress!, stride: 2560, width: 640, height: 352)
+            return engine.analyze(pixels, objects: model ? [] : nil, mount: camera, now: time)
+        }
+    }
+    let parked = (0..<12).map { analyze(0, Double($0) / 5) }
+    let fit = parked.last?.suggestion
+    expect(close(fit?.height, height, tolerance: 0.03) && close(fit?.horizon, horizon, tolerance: 0.008),
+           "recover camera pose from marked road at \(height) m")
+    guard let fit else { return }
+    camera.height = fit.height
+    camera.horizon = fit.horizon
+    camera.calibrated = true
+    camera.measureMotion = true
+    let series = (0...6).compactMap { analyze(Double($0) * 2, 3 + Double($0)/5).visualSpeed }
+    expect(series.count >= 3 && series.allSatisfy { close($0, 36, tolerance: 3) },
+           "use recovered pose for 36 km/h motion at \(height) m")
+    expect(analyze(14, 4.4, model: false).visualSpeed == nil,
+           "discard motion without vehicle mask at \(height) m")
+}
+checkCameraProjection(height: 1.2, horizon: 0.40, width: 3.2)
+checkCameraProjection(height: 1.65, horizon: 0.52, width: 3.7)
+var vibrating = LaneCalibration()
+let unsettled = (0..<24).compactMap {
+    vibrating.observe($0.isMultiple(of: 2) ? lines : centered, mount: visualMount, at: Double($0)/5)
+}
+expect(unsettled.isEmpty, "reject unstable horizon despite consistent lane width")
 
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

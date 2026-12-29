@@ -66,8 +66,26 @@ PASS master recording switch overrides auto
 PASS master switch prohibits manual recording too
 PASS record manually
 PASS start recording on monitoring
-68/68 checks passed
-
+PASS wait for twelve stable observations
+PASS camera height and horizon from lane scale
+PASS no calibration without lane pair
+PASS lost lanes clear calibration window
+PASS reject unconfirmed visual speed
+PASS visual 3 m shift per 200 ms gives 54 km/h
+PASS mask vehicles from motion
+PASS no motion without marked lane
+PASS no speed across time discontinuity
+PASS textureless ground suppressed
+PASS stationary scene does not imply forward travel
+PASS visual speed never authorizes alerts
+PASS recover camera pose from marked road at 1.2 m
+PASS use recovered pose for 36 km/h motion at 1.2 m
+PASS discard motion without vehicle mask at 1.2 m
+PASS recover camera pose from marked road at 1.65 m
+PASS use recovered pose for 36 km/h motion at 1.65 m
+PASS discard motion without vehicle mask at 1.65 m
+PASS reject unstable horizon despite consistent lane width
+87/87 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533
