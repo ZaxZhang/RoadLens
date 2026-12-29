@@ -36,3 +36,19 @@
 车速固定在道路画面下方，顶部保留提醒。左下角可以切回仪表，演示中还可切换模拟场景。进入「设置 → 座舱与外观」可将专注模式设为默认。
 
 ![iPhone 17 专注模式模拟跟车](Focus.png)
+
+## iPhone SE（第 3 代）
+
+[小屏模拟器检查](https://github.com/ZaxZhang/RoadLens/actions/runs/52482479408)包含横竖屏首页、演示和专注模式。
+
+![iPhone SE 3 地图首页](SE3-Home.png)
+
+![iPhone SE 3 专注模式](SE3-Demo.png)
+
+<details>
+<summary>旧版对照 · iPhone 17 Pro Max</summary>
+
+下图来自 [0.3 系列构建 4](https://github.com/ZaxZhang/RoadLens/actions/runs/52463459860)，仅用于对比之前的仪表排版。
+
+![0.3 系列 iPhone 17 Pro Max 横屏仪表](MaxDemo.png)
+</details>
