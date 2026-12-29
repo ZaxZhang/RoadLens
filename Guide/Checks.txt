@@ -40,7 +40,19 @@ PASS lock stored clips
 PASS oldest unprotected segment selected
 PASS cannot remove protected segment
 PASS disk reserve enforced before deleting clips
-42/42 checks passed
+PASS no GPS means no average
+PASS trapezoidal integration of two GPS samples
+PASS ignore duplicate and discontinuous samples
+PASS loss of GPS breaks integration
+PASS deduplicate repeated alerts
+PASS rest reminder disabled
+PASS rest reminder fires once
+PASS trip average uses reliable sample duration
+PASS CSV uses fixed units and UTC
+PASS trip summary round-trip
+PASS history bounded to latest sixty
+PASS duration formatting
+54/54 checks passed
 
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)

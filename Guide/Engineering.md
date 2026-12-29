@@ -25,17 +25,20 @@ flowchart LR
 | 图像缩放、模型加载及输出检查 | [Detector.swift](../RoadLens/Services/Detector.swift) |
 | 候选框、车距、GPS 和提醒优先级 | [RoadMath.swift](../RoadLens/Core/RoadMath.swift) |
 | 车道线、箭头、信号灯颜色与时序 | [RoadVision.swift](../RoadLens/Core/RoadVision.swift) |
+| 汇总、GPS 速度积分与 CSV | [Trip.swift](../RoadLens/Core/Trip.swift) |
+| 自适应首页、仪表和历史 | [Home.swift](../RoadLens/Views/Home.swift)、[Instruments.swift](../RoadLens/Views/Instruments.swift)、[History.swift](../RoadLens/Views/History.swift) |
 | 模拟数据、实测状态、中文语音 | [Drive.swift](../RoadLens/Services/Drive.swift) |
 | 目的地搜索、路线与剩余里程 | [Route.swift](../RoadLens/Services/Route.swift) |
 | 合成像素、模型输出样本、临时文件测试 | [Tests/main.swift](../Tests/main.swift) |
 
-录像使用原始相机帧。检测队列一次只处理一帧。忙碌时跳过新的分析请求，避免累积旧图像。模型不可用时可以保留车道线识别，仪表会提示车辆和信号灯检测不可用。
+校准前读取窗口横屏方向，预览和采集连接应用相同的 0° 或 180° 旋转。录像和识别使用同一份正立帧。切换 720p 与 1080p 不改变模型输入尺寸。检测队列一次只处理一帧。忙碌时跳过新的分析请求，避免累积旧图像。模型不可用时可以保留车道线识别，仪表会提示车辆和信号灯检测不可用。
 
-## 三个容易混淆的数值
+## 四个容易混淆的数值
 
 1. **前车估距**。以车框下边缘为接地点，根据镜头高度、地平线位置和水平视场角求地面交点。先用车道线排除邻道目标和明显不合理的宽度，再对同一候选的连续三帧取中位数。目标消失时清空估距。坡道、颠簸和镜头移动会破坏假设。
 2. **参考间距**。将 km/h 除以 3.6 得到 m/s，再乘以所选时距。显示值向上取整，跟车提醒使用取整前的阈值。系统不估计相对速度或制动性能。
 3. **车道偏移**。在归一化画面底部计算镜头中心到车道中心的水平差，再除以车道宽度。左侧为负，右侧为正。三帧同向达到阈值后才产生候选提醒。相机必须靠近车辆中心。
+4. **跟车时距**。用前车估距除以本车速度，低于 5 km/h 或任一输入无效时不显示。它无法预测碰撞时间。
 
 模型不直接判断信号灯颜色。程序统计灯框内符合条件的彩色像素，若多个灯框结果冲突或有框无法判定，则隐藏灯色。即使颜色一致，也无法确定该灯是否适用于本车道。
 

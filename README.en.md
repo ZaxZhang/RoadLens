@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="Guide/Dashboard.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap and a 60 metre reference distance">
-  <br><sub>Design illustration using simulated readings. The app interface and speech are in Simplified Chinese.</sub>
+  <br><sub>iPhone 17 simulator with demo readings · <a href="Guide/Screens.md">Portrait and landscape screenshots</a> · Simplified Chinese UI and voice</sub>
 </p>
 
 > [!WARNING]
@@ -12,9 +12,11 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.1.0-alpha.2/RoadLens-0.1.0-alpha.2-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.2.0-alpha.1/RoadLens-0.2.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1)
 
-The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The package has passed build and model checks. Compatibility on a physical iPhone SE (3rd generation) running iOS 27 has not been tested.
+The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
+
+Version 0.2 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
 
 ## Try the demo
 
@@ -32,7 +34,8 @@ open RoadLens.xcodeproj
 
 ## What to expect
 
-- **Dashcam.** Silent 720p MOV files are split into one-minute segments. Recording is on by default with a 4 GB target. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review or export clips. Backgrounding or locking the phone ends the session.
+- **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording is on by default with a 4 GB target. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
+- **Trip reports** show elapsed time, estimated distance, peak and average speeds, GPS coverage and reminder counts. Export up to 60 summaries as CSV, delete entries or disable history. Optional timed breaks use elapsed session time.
 - **Speed and distance.** GPS speed and a configurable time gap determine the reference distance. At 72 km/h, three seconds corresponds to 60 metres. Actual distance is a monocular estimate on an assumed flat road. A dash means data is unavailable. Neither number predicts stopping distance.
 - **Road observations.** YOLOX Tiny detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.
 - **Privacy.** Camera analysis and recordings stay on the device unless you share a clip. There is no microphone recording or GPS track log. Optional map, search and route requests use Apple Maps. Routes are ordered by estimated travel time.
@@ -40,5 +43,7 @@ open RoadLens.xcodeproj
 ## Development
 
 Run `bash Scripts/check.sh` with Swift on Linux or macOS. It checks the core logic using synthetic inputs and temporary files. On macOS it also compiles the model and checks its output on a blank frame. Use `bash Scripts/unsigned-ipa.sh` on a Mac with Xcode to create `.build/RoadLens-unsigned.ipa`. Installation requires your own valid signing credentials.
+
+Run `bash Scripts/simulator.sh` with the relevant Xcode runtimes to capture home and demo screens on iPhone 17, 17 Pro Max and SE (3rd generation) simulators.
 
 See the [test record](Guide/Checks.txt), [engineering notes](Guide/Engineering.md), [privacy and security policy](SECURITY.md) and [upstream notices](NOTICE). Please keep personal footage, location data and signing credentials out of issues and pull requests.

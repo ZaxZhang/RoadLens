@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1)
+
+- 首页增加今日统计、竖屏布局和横屏双栏。仪表新增速度弧线、跟车时距和专注模式。演示可选巡航、跟车、偏离和路口。
+- 支持两种横装方向，校准与监测期间固定预览、识别和录像朝向。保留 iOS 17 最低版本。
+- 默认采用 720p，无声录像新增 1080p 选项。录像库增加缩略图、时长、保护筛选和容量进度。
+- 支持行程报告、最近 60 次汇总、CSV 导出和定时休息提醒。GPS 中断时，间隔不计入里程和有效测速时长。
+- [Xcode 26.6 构建](https://github.com/ZaxZhang/RoadLens/actions/runs/52416857587)通过 54 项核心检查和 Core ML 输出检查。构建号 3。[三款 iPhone 模拟器截图](Guide/Screens.md)来自 iOS 26.5。Swift 5 模式下相机缓冲区跨队列传递仍有 Swift 6 并发迁移警告。相机、定位、发热及 iOS 27 真机安装尚待实测。
+
 ## [0.1.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2)
 
 - 提供 ARM64 iPhone 未签名 IPA，构建号 2。安装前需自行签名。

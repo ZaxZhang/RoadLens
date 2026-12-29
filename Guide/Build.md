@@ -24,6 +24,12 @@ IPA **没有签名**。导出成功也不能直接点开安装。个人测试可
 2. 在运行页面的 Artifacts 下载 **RoadLens-unsigned**，解压得到 IPA。工作流设置的保存期限为 7 天。运行器额度和产物访问受 GitHub 账号及仓库设置影响。
 3. 自己签名时仅使用可信来源的构建。不要把 Apple 登录信息交给第三方构建服务。
 
+## 复查屏幕布局
+
+在安装了 iOS 模拟器运行时的 Mac 运行 `bash Scripts/simulator.sh`，或手动运行 [iPhone layout checks](../.github/workflows/simulator.yml)。脚本使用 Debug 构建，依次新建 iPhone 17、SE（第 3 代）和 17 Pro Max 模拟器，在每台设备上截取竖横屏首页与模拟跟车场景。脚本结束后只删除本次创建的设备。截图位于 `.build/screenshots` 或 Actions 的 RoadLens-simulator 压缩包中。
+
+请检查状态标识、数字、按钮、灵动岛两侧边距与中文截断。演示启动参数只在模拟器 Debug 构建生效。模拟器检查不依赖摄像头。
+
 ## 如何理解结果
 
 | 检查 | 证明的范围 |
