@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) · 2026-12-29 22:38（北京时间）
+
+**摘要**　新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。
+
+- 支持中文播报和行程事件记录。默认关闭，检测到信号灯时暂停。提示不代表可以通行。
+- [构建 14](https://github.com/ZaxZhang/RoadLens/actions/runs/52542126389)通过 175 项核心检查。未实车验证。
+
 ## [0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) · 2026-12-29 22:17（北京时间）
 
 **摘要**　新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。
