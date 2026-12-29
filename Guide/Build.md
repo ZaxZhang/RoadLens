@@ -12,7 +12,7 @@ bash Scripts/check.sh
 bash Scripts/unsigned-ipa.sh
 ```
 
-第一段脚本解析应用源码，编译并运行 Swift 核心测试，然后在 macOS 上编译模型，用一帧空白图像核对 Core ML 输出。第二段脚本使用真机 Release 配置构建，核对可执行文件和编译后的模型，再输出 `.build/RoadLens-unsigned.ipa`。
+第一段脚本解析应用源码，编译并运行 Swift 核心测试，然后在 macOS 上编译模型，用一帧空白图像核对 Core ML 输出。还会将纯色合成帧通过实际录像代码写成 720p 和 1080p MOV，解码并检查左下角时间戳区域的字形和秒数变化。第二段脚本使用真机 Release 配置构建，核对可执行文件和编译后的模型，再输出 `.build/RoadLens-unsigned.ipa`。
 
 IPA **没有签名**。导出成功也不能直接点开安装。个人测试可以跳过 IPA 打包，直接用 Xcode 的 Personal Team 签名运行。不要把证书、密码或描述文件提交到仓库。
 
@@ -26,7 +26,7 @@ IPA **没有签名**。导出成功也不能直接点开安装。个人测试可
 
 ## 复查屏幕布局
 
-在安装了 iOS 模拟器运行时的 Mac 运行 `bash Scripts/simulator.sh`，或手动运行 [iPhone layout checks](../.github/workflows/simulator.yml)。脚本使用 Debug 构建，依次新建 iPhone 17、SE（第 3 代）和 17 Pro Max 模拟器，在每台设备上截取竖横屏首页与模拟跟车场景。脚本结束后只删除本次创建的设备。截图位于 `.build/screenshots` 或 Actions 的 RoadLens-simulator 压缩包中。
+在安装了 iOS 模拟器运行时的 Mac 运行 `bash Scripts/simulator.sh`，或手动运行 [iPhone layout checks](../.github/workflows/simulator.yml)。脚本使用 Debug 构建，依次新建 iPhone 17、SE（第 3 代）和 17 Pro Max 模拟器，在每台设备上截取竖横屏首页、模拟跟车场景和横屏专注模式。脚本结束后只删除本次创建的设备。可以在工作流表单里单独选择机型，或切换 Apple Silicon 与 Intel 运行器。截图位于 `.build/screenshots` 或 Actions 的 RoadLens-simulator 压缩包中。
 
 请检查状态标识、数字、按钮、灵动岛两侧边距与中文截断。演示启动参数只在模拟器 Debug 构建生效。模拟器检查不依赖摄像头。
 

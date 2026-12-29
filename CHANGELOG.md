@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.3.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2)
+
+- 新增手机座舱首页和默认专注模式选项。专注界面把车速放在路面下方，顶部保留提醒，可在演示中切换。
+- 导航支持 Apple 地图内置规划或外部高德关键词搜索。新增网易云音乐入口和本机保存的歌单快捷方式。第三方 App 的路线或播放状态不会被读取。
+- **录像默认关闭，包括从旧版本升级。** 开启后可以选自动或手动。新录像将本地时间写入画面，位于左下角，分享后仍然可见。
+- 增加高德 URI、网易云分享链接和录像策略测试，以及在 macOS 实际编码和解码 720p、1080p 时间戳录像的测试。构建号 5。修正时钟的分钟补零，覆盖 07:02 和午夜两个测试用例。
+- [真机包构建](https://github.com/ZaxZhang/RoadLens/actions/runs/52469782286) · [模拟器检查](https://github.com/ZaxZhang/RoadLens/actions/runs/52463459860) · [界面截图](Guide/Screens.md)。iOS 27 实机安装、第三方应用联动和长时间录像仍待验证。
+
 ## [0.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1)
 
 - 首页增加今日统计、竖屏布局和横屏双栏。仪表新增速度弧线、跟车时距和专注模式。演示可选巡航、跟车、偏离和路口。

@@ -21,7 +21,7 @@ flowchart LR
 | 要查看的行为 | 入口 |
 | --- | --- |
 | 预览方向、采集画质、发热降频 | [Camera.swift](../RoadLens/Services/Camera.swift) |
-| 录像写入、锁定、分段 | [Recorder.swift](../RoadLens/Services/Recorder.swift) 和 [Storage.swift](../RoadLens/Core/Storage.swift) |
+| 录像写入、锁定、分段 | [Recorder.swift](../RoadLens/Services/Recorder.swift) 、[VideoStamp.swift](../RoadLens/Services/VideoStamp.swift) 和 [Storage.swift](../RoadLens/Core/Storage.swift) |
 | 图像缩放、模型加载及输出检查 | [Detector.swift](../RoadLens/Services/Detector.swift) |
 | 候选框、车距、GPS 和提醒优先级 | [RoadMath.swift](../RoadLens/Core/RoadMath.swift) |
 | 车道线、箭头、信号灯颜色与时序 | [RoadVision.swift](../RoadLens/Core/RoadVision.swift) |
@@ -32,6 +32,12 @@ flowchart LR
 | 合成像素、模型输出样本、临时文件测试 | [Tests/main.swift](../Tests/main.swift) |
 
 校准前读取窗口横屏方向，预览和采集连接应用相同的 0° 或 180° 旋转。录像和识别使用同一份正立帧。切换 720p 与 1080p 不改变模型输入尺寸。检测队列一次只处理一帧。忙碌时跳过新的分析请求，避免累积旧图像。模型不可用时可以保留车道线识别，仪表会提示车辆和信号灯检测不可用。
+
+## 时间戳与第三方应用
+
+开启录像时，按每段首帧的系统时间加视频帧时间差，生成本地日期和时间。每秒更新一次 Core Text 字形缓存，由 Core Image 合成到独立的像素缓冲区，再交给 H.264 编码器。原始相机缓冲区由分析队列只读使用。录像关闭时不创建合成器，不会把标注帧送入检测模型。
+
+[Companions.swift](../RoadLens/Core/Companions.swift)负责生成高德搜索 URI、检查网易云分享域名并区分三种录像状态。[CompanionViews.swift](../RoadLens/Views/CompanionViews.swift)处理用户主动发起的外部跳转。外部地图与音乐仅在停车首页提供，切回应用后由使用者主动开始监测。
 
 ## 四个容易混淆的数值
 

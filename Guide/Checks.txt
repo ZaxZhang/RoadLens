@@ -52,7 +52,21 @@ PASS CSV uses fixed units and UTC
 PASS trip summary round-trip
 PASS history bounded to latest sixty
 PASS duration formatting
-54/54 checks passed
+PASS zero-pad dashboard minutes
+PASS dashboard midnight
+PASS AMap iOS search URI
+PASS search uses one encoded name without coordinates
+PASS reject empty POI
+PASS music share text includes fragment
+PASS short share link
+PASS reject lookalike domain
+PASS reject credentials
+PASS reject insecure music link
+PASS master recording switch overrides auto
+PASS master switch prohibits manual recording too
+PASS record manually
+PASS start recording on monitoring
+68/68 checks passed
 
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)

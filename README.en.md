@@ -3,7 +3,7 @@
 <p align="center"><a href="README.md">简体中文</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
 
 <p align="center">
-  <img src="Guide/Dashboard.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap and a 60 metre reference distance">
+  <img src="Guide/Focus.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap in Focus mode">
   <br><sub>iPhone 17 simulator with demo readings · <a href="Guide/Screens.md">Portrait and landscape screenshots</a> · Simplified Chinese UI and voice</sub>
 </p>
 
@@ -12,11 +12,17 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.2.0-alpha.1/RoadLens-0.2.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.3.0-alpha.2/RoadLens-0.3.0-alpha.2-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
-Version 0.2 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+Version 0.3 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+
+## Phone dashboard
+
+The iPhone screen hosts the dashboard. It does not project to a CarPlay head unit. Choose **专注** to put the speed readout below the road view and alerts at the top. **仪表** restores the instrument panel.
+
+Apple Maps supports in-app routing. AMap opens a keyword search in the separate AMap app. The NetEase Cloud Music shortcut opens the app or a saved share link. Choose music and start external voice navigation before monitoring. Leaving RoadLens during monitoring ends the session. No external playback controls or route data are imported.
 
 ## Try the demo
 
@@ -30,19 +36,19 @@ open RoadLens.xcodeproj
 
 1. In Xcode 16 or later, select an iPhone simulator with iOS 17 or later. Press **⌘R** and choose **体验演示** to explore the simulated dashboard without granting camera or location access.
 2. For a physical iPhone, select your team under **Signing & Capabilities** and set a unique bundle identifier. Connect and trust the device, enable Developer Mode if prompted and press **⌘R**.
-3. While parked on flat ground with clear, straight lane lines, select **开始行程**. Mount the phone securely in landscape, align the crosshair with the vanishing point and set the measured camera height. Press **已校准，开始监测** only after confirming alignment.
+3. While parked on flat ground with clear, straight lane lines, select **开始监测**. Mount the phone securely in landscape, align the crosshair with the vanishing point and set the measured camera height. Press **已校准，开始监测** only after confirming alignment.
 
 ## What to expect
 
-- **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording is on by default with a 4 GB target. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
+- **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording defaults to off, including on upgrade. Enable **允许行车录像** to record automatically or manually. New recordings have the local date and time burned into the lower left. The default quota is 4 GB. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
 - **Trip reports** show elapsed time, estimated distance, peak and average speeds, GPS coverage and reminder counts. Export up to 60 summaries as CSV, delete entries or disable history. Optional timed breaks use elapsed session time.
 - **Speed and distance.** GPS speed and a configurable time gap determine the reference distance. At 72 km/h, three seconds corresponds to 60 metres. Actual distance is a monocular estimate on an assumed flat road. A dash means data is unavailable. Neither number predicts stopping distance.
 - **Road observations.** YOLOX Tiny detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.
-- **Privacy.** Camera analysis and recordings stay on the device unless you share a clip. There is no microphone recording or GPS track log. Optional map, search and route requests use Apple Maps. Routes are ordered by estimated travel time.
+- **Privacy.** Camera analysis and recordings stay on the device unless you share a clip. There is no microphone recording or GPS track log. In-app map, search and route requests use Apple Maps. External searches share the entered words with AMap. Playlist shortcuts are stored locally. Routes are ordered by estimated travel time.
 
 ## Development
 
-Run `bash Scripts/check.sh` with Swift on Linux or macOS. It checks the core logic using synthetic inputs and temporary files. On macOS it also compiles the model and checks its output on a blank frame. Use `bash Scripts/unsigned-ipa.sh` on a Mac with Xcode to create `.build/RoadLens-unsigned.ipa`. Installation requires your own valid signing credentials.
+Run `bash Scripts/check.sh` with Swift on Linux or macOS. It checks the core logic using synthetic inputs and temporary files. On macOS it also compiles the model and checks its output on a blank frame, then tests timestamps in decoded 720p and 1080p recordings. Use `bash Scripts/unsigned-ipa.sh` on a Mac with Xcode to create `.build/RoadLens-unsigned.ipa`. Installation requires your own valid signing credentials.
 
 Run `bash Scripts/simulator.sh` with the relevant Xcode runtimes to capture home and demo screens on iPhone 17, 17 Pro Max and SE (3rd generation) simulators.
 
