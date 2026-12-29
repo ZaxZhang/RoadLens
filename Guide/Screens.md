@@ -1,6 +1,6 @@
 # 路眸 0.6 · 道路视图与地图座舱
 
-[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
+[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
 
 ## 3D 模拟跟车
 

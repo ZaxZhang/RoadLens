@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) · 2026-12-29 22:17（北京时间）
+
+**摘要**　新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。
+
+- 新增示例报告和事件筛选。强冲击检测与录像自动保护默认关闭。
+- [构建 13](https://github.com/ZaxZhang/RoadLens/actions/runs/52537752184)通过 166 项核心检查和录像分段测试。未实车验证。
+
 ## [0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) · 2026-12-29 21:55（北京时间）
 
 **摘要**　新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。

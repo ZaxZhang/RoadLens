@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 0.8.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.8.0-alpha.1/RoadLens-0.8.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 0.9.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.9.0-alpha.1/RoadLens-0.9.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -31,7 +31,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 行车事件与录像保护 |
+| 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。 |
 | 2026-12-29 21:55 | [v0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) | 新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。 |
 | 2026-12-29 21:46 | [v0.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.7.0-alpha.1) | 离线分析新增疑似行人、车辆切入和红圈限速牌识别。可点事件卡片回看前一秒，3D 距离标签自动避让。 |
 | 2026-12-29 21:31 | [v0.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.6.0-alpha.1) | 新增 3D 道路视图。演示默认开启，离线分析可切换原画、标注与 3D，实拍监测可在设置中单独开启。 |
@@ -53,6 +53,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 停车后回看行车事件
+
+在「今日行程」选择一段行程，打开「事件回看」查看提醒时间和当时的速度。切到「急刹与冲击」可以快速找到需要复盘的片段。没有实车时，点「示例报告」体验筛选，示例不含录像。
+
+「设置 → 行车事件」可单独开启强冲击检测。允许行车录像后，还可开启事件自动保护。两项默认关闭。手机松动、路面颠簸或定位误差都可能影响判断。
 
 ## 怎么使用手机座舱
 
