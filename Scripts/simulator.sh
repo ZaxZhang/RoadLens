@@ -22,6 +22,11 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+failed=0
+launch_preview() {
+  xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
+    -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus" -appearance "$theme"
+}
 for model in iPhone-17 "iPhone-SE-3rd-generation" iPhone-17-Pro-Max; do
   if [[ "${SIM_DEVICE:-all}" != all && "${SIM_DEVICE:-all}" != "$model" ]]; then continue; fi
   runtime=$(python3 - "$model" <<'PY'
@@ -53,20 +58,27 @@ PY
       wide) wide=YES; demo=YES ;;
       focus) wide=YES; demo=YES; focus=YES; theme=2 ;;
     esac
-    xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
-      -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus" -appearance "$theme"
+    launch_preview
     file="$out/$model-$scene.png"
-    for attempt in 1 2 3 4 5; do
-      sleep 6
+    # Cold MapKit launches may show only the launch screen on a busy host.
+    # Allow a second launch and preserve the other scenes for diagnosis.
+    for ((attempt=1; attempt<=16; ++attempt)); do
+      sleep 7
       xcrun simctl io "$udid" screenshot "$file"
-      if .build/check-screenshot "$file"; then break; fi
-      if [[ "$attempt" == 5 ]]; then
-        echo "No usable preview for $model $scene" >&2
-        exit 1
+      if .build/check-screenshot "$file"; then
+        sleep 4
+        xcrun simctl io "$udid" screenshot "$file"
+        if .build/check-screenshot "$file"; then break; fi
       fi
-      echo "Waiting for the app to finish launching"
+      if [[ "$attempt" == 8 ]]; then
+        launch_preview
+      elif [[ "$attempt" == 16 ]]; then
+        echo "No usable preview for $model $scene" >&2
+        failed=1
+      fi
     done
-    xcrun simctl terminate "$udid" "$bundle"
+    xcrun simctl terminate "$udid" "$bundle" || true
   done
   cleanup
 done
+exit "$failed"
