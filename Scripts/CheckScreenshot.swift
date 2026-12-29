@@ -12,14 +12,17 @@ let bitmap = CGContext(data: nil, width: width, height: height, bitsPerComponent
                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 bitmap.draw(frame, in: CGRect(x: 0, y: 0, width: width, height: height))
 let pixels = bitmap.data!.assumingMemoryBound(to: UInt8.self)
-var bright = 0, accent = 0
+// During rotation a clipped portrait frame can still contain valid labels
+// and icons. Ignore these frames until the black unused region is gone.
+var bright = 0, accent = 0, black = 0
 for row in 16..<304 {
     for column in 16..<304 {
         let index = (row * width + column) * 4
         let r = pixels[index], g = pixels[index + 1], b = pixels[index + 2]
+        if max(r, g, b) < 4 { black += 1 }
         if min(r, g, b) > 172 { bright += 1 }
         if Int(b) > Int(r) + 45 && b > 145 && g > 70 { accent += 1 }
     }
 }
-print("Preview pixels: \(bright) bright, \(accent) blue")
-guard bright > 80, accent > 70 else { exit(1) }
+print("Preview pixels: \(bright) bright, \(accent) blue, \(black) black")
+guard bright > 80, accent > 70, black < 288 * 288 / 4 else { exit(1) }
