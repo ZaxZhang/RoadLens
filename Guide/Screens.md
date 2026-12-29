@@ -2,7 +2,7 @@
 
 [下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
 
-以下是应用在 [iOS 26.5 模拟器](https://github.com/ZaxZhang/RoadLens/actions/runs/52463459860)上的截图。车速、车辆距离和提醒均为模拟数据。截图展示布局，无法验证实拍效果。
+以下为 iOS 26.5 模拟器截图。[iPhone 17](https://github.com/ZaxZhang/RoadLens/actions/runs/52471711704) 使用构建 5，[17 Pro Max 和 SE 3](https://github.com/ZaxZhang/RoadLens/actions/runs/52463459860) 使用构建 4。车速、车辆距离和提醒均为模拟数据。截图展示布局，无法验证实拍效果。
 
 ## iPhone 17 · 横屏首页
 
