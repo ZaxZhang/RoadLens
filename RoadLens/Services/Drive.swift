@@ -4,7 +4,7 @@ import SwiftUI
 
 enum Mode { case parked, demo, aligning, live }
 enum Sheet: String, Identifiable {
-    case settings, library, routes, history, summary, music
+    case settings, review, library, routes, history, summary, music
     var id: String { rawValue }
 }
 

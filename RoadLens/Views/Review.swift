@@ -1,0 +1,211 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct Review: View {
+    @EnvironmentObject private var drive: Drive
+    @State private var importing = false
+    @State private var url: URL?
+    @State private var failed = false
+
+    var body: some View {
+        Group {
+            if let url {
+                ReviewPlayer(url: url) { self.url = nil }.id(url)
+            } else {
+                List {
+                    Section {
+                        Button { importing = true } label: {
+                            Label("从文件导入视频", systemImage: "folder.badge.plus")
+                        }
+                        if failed { Text("无法导入，请确认文件可用。").foregroundStyle(Color.caution) }
+                    } footer: {
+                        Text("支持系统可解码的 MOV、MP4。相册视频可先存储到「文件」。仅在本机分析，不录音、不写入行程。")
+                    }
+                    if !drive.clips.isEmpty {
+                        Section("本机行车录像") {
+                            ForEach(drive.clips) { clip in
+                                Button { self.url = clip.url } label: {
+                                    Label(clip.date.formatted(date: .abbreviated, time: .standard), systemImage: "film")
+                                }
+                            }
+                        }
+                    }
+                }
+                .fileImporter(isPresented: $importing, allowedContentTypes: [.movie]) { result in
+                    do { url = try result.get() } catch { failed = true }
+                }
+            }
+        }.navigationTitle("离线视频分析")
+    }
+}
+
+private struct ReviewPlayer: View {
+    let url: URL
+    let close: () -> Void
+    @EnvironmentObject private var drive: Drive
+    @Environment(\.scenePhase) private var phase
+    @State private var session = VideoReview()
+    @State private var frame: ReviewFrame?
+    @State private var length = 0.0
+    @State private var cursor = 0.0
+    @State private var start: Double? = 0
+    @State private var request = 0
+    @State private var playing = false
+    @State private var busy = true
+    @State private var ended = false
+    @State private var failed = false
+    @State private var calibrated = false
+    @State private var stationary = false
+    @State private var height = 1.3
+    @State private var horizon = 0.46
+    @State private var fov = 68.0
+    @State private var events = [Double]()
+    @State private var overlay = true
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            let layout = wide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 12))
+            layout {
+                ZStack {
+                    Color.black
+                    if let frame { ReviewPicture(frame: frame, overlay: overlay) }
+                    if busy && !playing { ProgressView().tint(.white) }
+                }
+                .frame(width: wide ? geo.size.width * 0.55 : geo.size.width,
+                       height: wide ? geo.size.height : min(geo.size.height * 0.4, geo.size.width * 0.63))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        controls
+                        if failed { Text("读取失败，请改用本机可播放的 MOV 或 MP4 文件。").foregroundStyle(Color.caution) }
+                        if let frame { readings(frame) }
+                        options
+                        Button("更换视频", action: close)
+                    }.padding(.horizontal, 14).padding(.bottom)
+                }
+            }
+        }
+        .onAppear { height = drive.settings.height; horizon = drive.settings.horizon }
+        .task(id: request) { await run() }
+        .onChange(of: phase) { _, value in if value != .active { playing = false } }
+    }
+
+    private var controls: some View {
+        VStack {
+            HStack {
+                Text(String(format: "%.3f / %.1f s", cursor, length)).font(.caption.monospacedDigit())
+                Spacer()
+                Button(overlay ? "隐藏标注" : "显示标注") { overlay.toggle() }.font(.caption)
+            }
+            Slider(value: $cursor, in: 0...max(length, 0.01), onEditingChanged: { editing in
+                if !editing { seek(cursor) }
+            }).disabled(busy || length <= 0).accessibilityLabel("定位视频时间")
+            HStack {
+                Button {
+                    if playing { playing = false }
+                    else if ended { seek(0, play: true) }
+                    else { playing = true; request += 1 }
+                } label: {
+                    Label(playing ? "暂停" : ended ? "重播" : "连续分析", systemImage: playing ? "pause.fill" : "play.fill")
+                }.disabled((busy && !playing) || failed)
+                Spacer()
+                Button("下一帧") { request += 1 }.disabled(busy || ended || failed)
+            }.buttonStyle(.bordered)
+        }
+    }
+
+    private func readings(_ f: ReviewFrame) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes == nil ? "未知" : "已识别")" : "车辆模型不可用")
+            Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
+            if f.measured {
+                LabeledContent("前车估距", value: f.road.distance.map { String(format: "%.1f m", $0) } ?? "–")
+                LabeledContent("接近速度", value: f.approach.map { String(format: "%+.1f km/h", $0.closing * 3.6) } ?? "–")
+                LabeledContent("预计碰撞时间", value: f.approach?.ttc.map { String(format: "%.1f s", $0) } ?? "–")
+                if let last = events.last {
+                    Text(String(format: "疑似前车起步 · %.2f s", last)).foregroundStyle(Color.ocean)
+                }
+                Text("正值表示接近。按相对速度不变估算，仅显示 12 秒内的结果。横线代表无可用估计，不能据此判断安全。")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if calibrated { Text("仅 16:9 横屏视频支持估距。").foregroundStyle(Color.caution) }
+        }.font(.subheadline.monospacedDigit())
+    }
+
+    private var options: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Divider()
+            Text("视频标定").font(.headline)
+            Text("请核对原片参数，未知时保持关闭。初始高度和地平线来自当前车款，水平视场角为示例。修改仅用于本次回放。").font(.caption)
+            if !calibrated {
+                Stepper(String(format: "镜头高度 %.2f m", height), value: $height, in: 0.8...2.4, step: 0.05)
+                Stepper(String(format: "地平线 %.1f%%", horizon * 100), value: $horizon, in: 0.32...0.59, step: 0.005)
+                Stepper(String(format: "水平视场角 %.0f°", fov), value: $fov, in: 35...100)
+            }
+            Toggle("已核对参数，启用实验估距", isOn: $calibrated)
+                .onChange(of: calibrated) { _, _ in seek(cursor) }
+            if calibrated {
+                Toggle("本车静止，检查前车起步", isOn: $stationary)
+                    .onChange(of: stationary) { _, _ in seek(cursor) }
+            }
+            Text("仅用于停车复盘，非实时预警。连续分析速度由设备性能决定。跳转后重新建立追踪。").font(.caption).foregroundStyle(.secondary)
+        }.font(.subheadline).disabled(busy || failed)
+    }
+
+    private func seek(_ seconds: Double, play: Bool = false) {
+        start = min(seconds, max(0, length - 0.1))
+        events.removeAll(); frame = nil; playing = play; busy = true; request += 1
+    }
+
+    @MainActor private func run() async {
+        busy = true
+        defer { if !Task.isCancelled { busy = false; playing = false } }
+        do {
+            if let start {
+                length = try await session.open(url, from: start)
+                try Task.checkCancellation()
+                self.start = nil; ended = false
+            }
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated)
+            repeat {
+                let next = try await session.next(mount: mount, stationary: stationary && calibrated)
+                try Task.checkCancellation()
+                guard let next else { ended = true; break }
+                frame = next; cursor = next.time
+                if next.approach?.moved == true { events = [next.time] }
+                if playing { try await Task.sleep(for: .milliseconds(20)) }
+            } while playing
+        } catch { if !Task.isCancelled { failed = true } }
+    }
+}
+
+private struct ReviewPicture: View {
+    let frame: ReviewFrame
+    let overlay: Bool
+    var body: some View {
+        Image(decorative: frame.image, scale: 1).resizable().scaledToFit()
+            .overlay {
+                if overlay {
+                    GeometryReader { geo in
+                        let w = geo.size.width, h = geo.size.height
+                        if let lanes = frame.road.lanes {
+                            Path { path in
+                                for lane in [lanes.left, lanes.right] {
+                                    let y = lanes.vanishingY + 0.06
+                                    path.move(to: CGPoint(x: lane.x(y)*w, y: y*h))
+                                    path.addLine(to: CGPoint(x: lane.x(0.94)*w, y: 0.94*h))
+                                }
+                            }.stroke(.cyan, lineWidth: 2)
+                        }
+                        ForEach(frame.cars) { car in
+                            let box = car.rect
+                            Rectangle().stroke(car.id == frame.lead ? Color.orange : Color.white, lineWidth: 1.5)
+                                .frame(width: box.width*w, height: box.height*h)
+                                .position(x: box.midX*w, y: box.midY*h)
+                            Text("#\(car.id)").font(.caption2.bold()).foregroundStyle(.white).padding(2).background(.black.opacity(0.7))
+                                .position(x: box.midX*w, y: max(9, box.minY*h-9))
+                        }
+                    }.clipped()
+                }
+            }
+    }
+}

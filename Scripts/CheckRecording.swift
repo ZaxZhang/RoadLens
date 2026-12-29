@@ -55,6 +55,27 @@ enum CheckRecording {
             let a = try digits(0), b = try digits(11)
             precondition(zip(a, b).filter { $0 != $1 }.count > 12)
             print("PASS \(height)p H.264 decoded lower-left time overlay and second change")
+            let finished = DispatchSemaphore(value: 0)
+            Task.detached {
+                let session = VideoReview()
+                let duration = try await session.open(clip.url, from: 0)
+                precondition(duration > 1)
+                var last = -1.0
+                var frames = 0
+                while let frame = try await session.next(mount: Mount(), stationary: false) {
+                    precondition(frame.time > last && frame.road.hasModel && frame.image.width == 1280)
+                    precondition(!frame.measured && frame.approach == nil)
+                    last = frame.time
+                    frames += 1
+                }
+                precondition(frames >= 10)
+                _ = try await session.open(clip.url, from: 0.5)
+                let seek = try await session.next(mount: Mount(calibrated: true), stationary: false)
+                precondition(seek?.measured == true && (seek?.time ?? 0) >= 0.49)
+                print("PASS \(height)p offline Core ML review, \(frames) decoded frames and seek")
+                finished.signal()
+            }
+            precondition(finished.wait(timeout: .now() + 90) == .success)
             try FileManager.default.removeItem(at: clip.url)
         }
     }

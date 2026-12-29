@@ -306,5 +306,35 @@ expect(stats.coverage == 75 && stats.average == 24, "time weighted speed and GPS
 expect(stats.peak == 45 && stats.alerts == 4 && stats.elapsed == 200, "aggregate reminders and peak")
 expect(TripTotals([]).average == nil && TripTotals([]).coverage == nil, "empty report has no speed")
 expect(Trip.csv(recent).split(whereSeparator: { $0.isNewline }).count == 3, "export only selected rows")
+var identities = CarTracker()
+let aBox = CGRect(x: 0.1, y: 0.3, width: 0.2, height: 0.2)
+let bBox = aBox.offsetBy(dx: 0.5, dy: 0)
+let pair = identities.update([aBox,bBox], at: 0)
+let reverse = identities.update([bBox,aBox.offsetBy(dx: 0.01, dy: 0)], at: 0.1)
+expect(reverse.map(\.id) == pair.reversed().map(\.id), "associate cars across detection order changes")
+let ambiguous = identities.update([aBox,aBox], at: 0.2)
+expect(Set(ambiguous.map(\.id)).count == 2 && !ambiguous.contains { $0.id == pair[0].id }, "ambiguous tracks receive fresh IDs")
+expect(identities.update([aBox], at: 1)[0].id != ambiguous[0].id, "reset tracks after time gap")
+var historyTTC = RangeHistory()
+func observeRange(_ tick: Int, _ d: Double, _ id: Int = 1) -> Approach? {
+    historyTTC.observe(id: id, distance: d, at: Double(tick)/10, stationary: false)
+}
+for i in 0..<8 { _ = observeRange(i, 30 - Double(i)) }
+let approach = observeRange(8, 22)
+expect(close(approach?.closing, 10) && close(approach?.ttc, 2.2), "linear approach at ten metres per second")
+expect(observeRange(9, 21, 2) == nil, "no closing estimate across lead switch")
+expect(observeRange(18, 12, 2) == nil, "reject missing observations")
+for i in 20...32 { _ = observeRange(i, 15) }
+expect(observeRange(33,15)?.ttc == nil, "steady range has no TTC")
+func departures(_ stationary: Bool) -> Int {
+    var history = RangeHistory()
+    var total = 0
+    for i in 0...50 {
+        let d = 8 + max(0, Double(i-18)*0.15)
+        if history.observe(id: 5, distance: d, at: Double(i)/10, stationary: stationary)?.moved == true { total += 1 }
+    }
+    return total
+}
+expect(departures(true) == 1 && departures(false) == 0, "lead start requires a confirmed stationary segment")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

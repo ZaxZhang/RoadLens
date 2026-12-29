@@ -112,6 +112,7 @@ struct Dashboard: View {
                     case .routes: NavigationHub()
                     case .music: MusicHub()
                     case .library: Library()
+                    case .review: Review()
                     case .history: TripHistory()
                     case .summary:
                         if let trip = drive.lastTrip { TripDetails(trip: trip) }

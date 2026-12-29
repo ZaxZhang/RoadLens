@@ -14,18 +14,23 @@ final class Detector {
         return try? MLModel(contentsOf: url, configuration: config)
     }()
 
-    func reset() { tracker = RoadTracker() }
+    private(set) var boxes = [CGRect]()
+    func reset() { tracker = RoadTracker(); boxes = [] }
 
     func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
+        process(CIImage(cvPixelBuffer: source), mount: mount, now: now)
+    }
+
+    func process(_ image: CIImage, mount: Mount, now: Double) -> RoadState? {
         if buffer == nil {
             let attrs = [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]] as CFDictionary
             CVPixelBufferCreate(nil, 640, 352, kCVPixelFormatType_32BGRA, attrs, &buffer)
         }
         guard let buffer else { return nil }
-        let image = CIImage(cvPixelBuffer: source)
         let scaled = image.transformed(by: CGAffineTransform(scaleX: 640 / image.extent.width, y: 352 / image.extent.height))
         context.render(scaled, to: buffer)
         let objects = try? predict(buffer)
+        boxes = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
         guard CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess else { return nil }
         defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
         guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }

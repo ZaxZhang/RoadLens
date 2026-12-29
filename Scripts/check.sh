@@ -14,8 +14,9 @@ swiftc -swift-version 5 -O RoadLens/Core/*.swift Tests/main.swift -o .build/road
 .build/road-tests
 if [[ "$(uname -s)" == Darwin ]]; then
   xcrun --sdk macosx swift Scripts/CheckModel.swift
+  xcrun coremlcompiler compile RoadLens/Resources/RoadObjects.mlmodel .build
   xcrun --sdk macosx swiftc -swift-version 5 -target "$(uname -m)-apple-macos14.0" \
-    RoadLens/Core/Storage.swift RoadLens/Services/{Recorder,VideoStamp}.swift Scripts/CheckRecording.swift \
+    RoadLens/Core/*.swift RoadLens/Services/{Recorder,VideoStamp,VideoReview,Detector}.swift Scripts/CheckRecording.swift \
     -o .build/check-recording
   .build/check-recording
 fi

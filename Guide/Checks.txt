@@ -101,7 +101,15 @@ PASS time weighted speed and GPS coverage
 PASS aggregate reminders and peak
 PASS empty report has no speed
 PASS export only selected rows
-103/103 checks passed
+PASS associate cars across detection order changes
+PASS ambiguous tracks receive fresh IDs
+PASS reset tracks after time gap
+PASS linear approach at ten metres per second
+PASS no closing estimate across lead switch
+PASS reject missing observations
+PASS steady range has no TTC
+PASS lead start requires a confirmed stationary segment
+111/111 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

@@ -9,6 +9,7 @@ struct Library: View {
 
     var body: some View {
         List {
+            NavigationLink { Review() } label: { Label("离线视频分析", systemImage: "film") }
             Section {
                 let bytes = drive.clips.reduce(Int64(0)) { $0 + $1.bytes }
                 let quota = Double(drive.settings.quotaGB) * 1_000_000_000

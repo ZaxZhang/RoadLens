@@ -81,7 +81,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.4 · 构建 8").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.5 · 构建 9").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }

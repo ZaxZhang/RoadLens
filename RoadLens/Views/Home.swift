@@ -57,6 +57,7 @@ struct StartScreen: View {
     private var more: some View {
         Menu {
             Button { drive.demo() } label: { Label("体验演示", systemImage: "play.circle") }
+            Button { drive.reload(); drive.sheet = .review } label: { Label("离线视频分析", systemImage: "film") }
             Picker("外观", selection: $appearance) {
                 Label("跟随系统", systemImage: "circle.lefthalf.filled").tag(0)
                 Label("日间模式", systemImage: "sun.max.fill").tag(1)

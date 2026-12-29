@@ -1,0 +1,73 @@
+import AVFoundation
+import CoreImage
+
+struct ReviewFrame {
+    let image: CGImage
+    let time: Double
+    let road: RoadState
+    let cars: [TrackedCar]
+    let lead: Int?
+    let approach: Approach?
+    let measured: Bool
+}
+
+actor VideoReview {
+    private let detector = Detector()
+    private let context = CIContext(options: [.cacheIntermediates: false])
+    private var reader: AVAssetReader?
+    private var output: AVAssetReaderTrackOutput?
+    private var transform = CGAffineTransform.identity
+    private var tracks = CarTracker()
+    private var ranges = RangeHistory()
+    private var scoped: URL?
+    deinit { scoped?.stopAccessingSecurityScopedResource() }
+
+    func open(_ url: URL, from start: Double) async throws -> Double {
+        if scoped == nil && url.startAccessingSecurityScopedResource() { scoped = url }
+        let asset = AVURLAsset(url: url)
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw CocoaError(.fileReadCorruptFile) }
+        let duration = try await asset.load(.duration)
+        let length = duration.seconds
+        let rotation = try await track.load(.preferredTransform)
+        try Task.checkCancellation()
+        guard length.isFinite, length > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        let source = try AVAssetReader(asset: asset)
+        let video = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+        ])
+        guard source.canAdd(video) else { throw CocoaError(.fileReadUnsupportedScheme) }
+        source.add(video)
+        source.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 60000), end: duration)
+        reader?.cancelReading()
+        guard source.startReading() else { throw source.error ?? CocoaError(.fileReadCorruptFile) }
+        reader = source; output = video; transform = rotation
+        detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
+        return length
+    }
+
+    func next(mount: Mount, stationary: Bool) throws -> ReviewFrame? {
+        try Task.checkCancellation()
+        return try autoreleasepool {
+            guard let sample = output?.copyNextSampleBuffer() else {
+                if reader?.status == .completed { return nil }
+                throw reader?.error ?? CocoaError(.fileReadCorruptFile)
+            }
+            guard let pixels = CMSampleBufferGetImageBuffer(sample) else { throw CocoaError(.fileReadCorruptFile) }
+            let time = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+            let oriented = CIImage(cvPixelBuffer: pixels).transformed(by: transform)
+            let box = oriented.extent
+            let scale = min(1, 1280 / max(box.width, box.height))
+            let frame = oriented.transformed(by: CGAffineTransform(translationX: -box.minX, y: -box.minY))
+                .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            var camera = mount
+            camera.calibrated = mount.calibrated && abs(box.width / box.height - 16.0/9) < 0.025
+            guard time.isFinite, let road = detector.process(frame, mount: camera, now: time),
+                  let image = context.createCGImage(frame, from: frame.extent) else { throw CocoaError(.fileReadCorruptFile) }
+            let cars = tracks.update(detector.boxes, at: time)
+            let lead = cars.first { $0.rect == road.vehicle }?.id
+            let result = ranges.observe(id: lead, distance: road.distance, at: time, stationary: stationary)
+            return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
+                               approach: result, measured: camera.calibrated)
+        }
+    }
+}
