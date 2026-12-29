@@ -1,6 +1,6 @@
 <h1 align="center">RoadLens · 路眸</h1>
 <p align="center">An open source iPhone dashcam with on-device vehicle, lane and signal detection.</p>
-<p align="center"><a href="README.md">简体中文</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
+<p align="center"><a href="README.md">简体中文</a> · <a href="README.md#更新日志">Release history</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
 
 <p align="center">
   <img src="Guide/Focus.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap in Focus mode">

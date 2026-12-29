@@ -1,0 +1,41 @@
+name: Refresh homepage release history
+on:
+  release:
+    types: [published, edited, unpublished, deleted]
+  push:
+    branches: [main]
+    paths:
+      - 'CHANGELOG.md'
+      - '.github/scripts/release_history.py'
+      - '.github/workflows/release-history.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: homepage-release-history
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Update only the public release table
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft == false) | {tag_name,name,published_at}' \
+            > "$RUNNER_TEMP/releases.jsonl"
+          python3 .github/scripts/release_history.py "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/releases.jsonl"
+          if git diff --quiet -- README.md; then exit 0; fi
+          git diff --check -- README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh RoadLens release history on the homepage" -- README.md
+          git push origin HEAD:main

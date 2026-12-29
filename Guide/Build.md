@@ -46,3 +46,9 @@ IPA **没有签名**。导出成功也不能直接点开安装。个人测试可
 维护者可将已核对的 IPA 附加到相同提交的预发布版本。先确认主分支 iOS 构建成功，从 Artifacts 下载并解压产物，检查架构、最低系统版本和模型，再用 `shasum -a 256 RoadLens-unsigned.ipa` 计算文件摘要。摘要对应 IPA 本身，不能使用外层 ZIP 的摘要。
 
 为构建所对应的提交创建版本标签和 GitHub 预发布草稿。在主分支手动运行 [Attach a verified IPA to a prerelease](../.github/workflows/attach-ipa.yml)，填入版本标签、构建运行 ID 和已核对的 IPA 摘要。工作流核对版本和来源后只追加文件，已有同名文件时停止。发布前检查附件、版本说明和校验值。签名证书始终留在使用者手中。
+
+## 首页更新日志
+
+每次发版时在 [CHANGELOG.md](../CHANGELOG.md) 顶部增加一节，沿用已有版本标题格式。标题下空一行，用 **摘要**　开头写一句说明，优先说明用户能体验到的变化、默认设置变动和升级注意事项。再列出功能、修复和验证范围。
+
+[首页同步工作流](../.github/workflows/release-history.yml)在发布或修改 GitHub Release、更新主分支日志时刷新首页。首页按北京时间展示最近五个公开版本，包含预发布版，排除草稿。未写摘要时先使用发布标题。若使用仓库自带的 GITHUB_TOKEN 自动发布，GitHub 可能不会再触发发布事件，可在 Actions 中手动运行 Refresh homepage release history。

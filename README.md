@@ -1,7 +1,7 @@
 <h1 align="center">路眸 · RoadLens</h1>
 <p align="center">把 iPhone 横装成行车仪表，集中使用导航、音乐、路况提醒与可选录像。</p>
 <p align="center">
-  <a href="README.en.md">English</a>　·　<a href="Guide/GettingStarted.md">安装与校准</a>　·　<a href="Guide/Engineering.md">实现原理</a>　·　<a href="CONTRIBUTING.md">参与贡献</a>
+  <a href="README.en.md">English</a>　·　<a href="#更新日志">更新日志</a>　·　<a href="Guide/GettingStarted.md">安装与校准</a>　·　<a href="Guide/Engineering.md">实现原理</a>　·　<a href="CONTRIBUTING.md">参与贡献</a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/iOS-17%2B-15283d" alt="iOS 17+">
@@ -26,7 +26,20 @@
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
-### 手机上车后怎么用
+## 更新日志
+
+<!-- release-history:start -->
+| 发布时间（北京时间） | 版本 | 主要变化 |
+| --- | --- | --- |
+| 2026-12-29 15:11 | [v0.3.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2) | 新增手机座舱和专注车速显示，支持高德搜索与网易云歌单。录像默认关闭，开启后视频带时间戳。 |
+| 2026-12-29 08:44 | [v0.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1) | 适配 iPhone 17 和左右横装，新增 1080p 录像、行程报告、CSV 导出与休息提醒。 |
+| 2026-12-29 01:38 | [v0.1.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.2) | 首次提供可自签的 IPA，优化 SE 3 小屏仪表和校准界面，修复 Xcode 构建问题。 |
+| 2026-12-29 00:43 | [v0.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.1.0-alpha.1) | 首次开源，支持 GPS 车速、前车估距、车道与信号灯提醒、循环录像和 Apple 地图路线比较。 |
+<!-- release-history:end -->
+
+[完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
+
+## 手机上车后怎么用
 
 1. **设置**　录像总开关默认关闭，包括从旧版升级。需要行车记录时，打开「允许行车录像」，再选自动或手动。新录像会在左下角写入日期和时间。
 2. **网易云**　可打开网易云音乐，或保存一个常用歌单的分享链接。在外部 App 选好音乐后返回。
