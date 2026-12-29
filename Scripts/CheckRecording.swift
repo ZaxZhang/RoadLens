@@ -84,6 +84,37 @@ enum CheckRecording {
             }
             precondition(finished.wait(timeout: .now() + 90) == .success)
             try FileManager.default.removeItem(at: clip.url)
+
+            // Simulate both sides of the minute boundary using the actual writer.
+            var clock = 0.0
+            let writer = Recorder(storage: storage, uptime: { clock })
+            var ids = Set<UUID>()
+            writer.onSegment = { id, _ in ids.insert(id) }
+            writer.onSaved = recorder.onSaved
+            writer.onChange = recorder.onChange
+            writer.start(quotaGB: 1)
+            for tick in [0,1,2,3,599,600,601,602,603,604] {
+                clock = Double(tick)/10
+                var info = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 10),
+                    presentationTimeStamp: CMTime(value: Int64(tick), timescale: 10), decodeTimeStamp: .invalid)
+                var next: CMSampleBuffer?
+                precondition(CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: image,
+                    formatDescription: format!, sampleTiming: &info, sampleBufferOut: &next) == noErr)
+                writer.write(next!)
+                if tick == (height == 720 ? 599 : 603) { writer.protectIncident() }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            writer.stop()
+            precondition(writer.pending.wait(timeout: .now() + 30) == .success)
+            let segments = try storage.list()
+            precondition(segments.count == 2 && ids.count == 2)
+            for part in segments {
+                precondition(part.pinned)
+                let root = part.url.deletingPathExtension().lastPathComponent.dropFirst(5)
+                precondition(ids.contains(UUID(uuidString: String(root))!))
+                try FileManager.default.removeItem(at: part.url)
+            }
+            print("PASS \(height)p event protection across rollover with stable clip IDs")
         }
     }
 }

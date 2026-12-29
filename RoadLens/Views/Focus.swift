@@ -128,7 +128,7 @@ struct FocusView: View {
                     control(drive.recording ? "stop.circle.fill" : "record.circle", drive.recording ? "停录" : "录像")
                 }
                 if drive.recording {
-                    Button { drive.camera.pin() } label: {
+                    Button { drive.protectManually() } label: {
                         control(drive.pinned ? "lock.fill" : "lock.open", drive.pinned ? "已保护" : "保护")
                     }.disabled(drive.pinned)
                 }

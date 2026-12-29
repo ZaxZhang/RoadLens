@@ -27,6 +27,9 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     var onRecord: ((Bool, Bool, String?) -> Void)? {
         didSet { recorder.onChange = onRecord }
     }
+    var onSegment: ((UUID, Double) -> Void)? {
+        didSet { recorder.onSegment = onSegment }
+    }
     var onSaved: ((String?) -> Void)? {
         didSet { recorder.onSaved = onSaved }
     }
@@ -113,7 +116,12 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             if value { self.recorder.start(quotaGB: quota) } else { self.recorder.stop() }
         }
     }
-    func pin() { frames.async { self.recorder.protect() } }
+    func pin(incident: Bool = false) {
+        frames.async {
+            if incident { self.recorder.protectIncident() }
+            else { self.recorder.protect() }
+        }
+    }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let id = activeID else { return }

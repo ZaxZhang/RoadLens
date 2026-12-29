@@ -72,13 +72,15 @@ struct Library: View {
     }
 }
 
-private struct Playback: View {
+struct Playback: View {
+    var startSeconds: Double = 0
     let clip: Clip
     @State private var player: AVPlayer?
     var body: some View {
         VideoPlayer(player: player)
             .onAppear {
                 player = AVPlayer(url: clip.url)
+                if startSeconds > 0 { player?.seek(to: CMTime(seconds: startSeconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
                 player?.play()
             }
             .onDisappear { player?.pause(); player = nil }

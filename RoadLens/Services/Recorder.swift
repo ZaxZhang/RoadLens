@@ -1,5 +1,31 @@
 import AVFoundation
 
+// Serializes an event arriving just after rollover with the asynchronous final move.
+private final class ClipFinalizer {
+    private let lock = NSLock()
+    private let normal: URL
+    private let kept: URL
+    private var pinned: Bool
+    private var finished = false
+    init(_ file: URL, pinned: Bool) {
+        let name = String(file.lastPathComponent.dropFirst("Writing-".count))
+        normal = file.deletingLastPathComponent().appendingPathComponent(name)
+        kept = file.deletingLastPathComponent().appendingPathComponent("Keep-" + name)
+        self.pinned = pinned
+    }
+    func protect() throws {
+        lock.lock(); defer { lock.unlock() }
+        guard !pinned else { return }
+        if finished { try FileManager.default.moveItem(at: normal, to: kept) }
+        pinned = true
+    }
+    func finish(_ url: URL) throws {
+        lock.lock(); defer { lock.unlock() }
+        try FileManager.default.moveItem(at: url, to: pinned ? kept : normal)
+        finished = true
+    }
+}
+
 // Confined to the video sample queue. Finalizers have unique destination URLs.
 // In-progress files stay out of retention.
 final class Recorder {
@@ -8,12 +34,20 @@ final class Recorder {
     private lazy var stamp = VideoStamp()
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
     private var wallStart = Date()
-    init(storage: ClipStore = Recorder.store) { self.storage = storage }
+    private let uptime: () -> Double
+    init(storage: ClipStore = Recorder.store, uptime: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+        self.storage = storage
+        self.uptime = uptime
+    }
 
     private var writer: AVAssetWriter?
     private var input: AVAssetWriterInput?
     private var firstTime = CMTime.invalid
     private var pin = false
+    private var previous: ClipFinalizer?
+    private var window = IncidentWindow()
+    private var segmentStart = 0.0
+    var onSegment: ((UUID, Double) -> Void)?
     private var quota = 4
     private var enabled = false
     private var reportingStart = false
@@ -23,6 +57,7 @@ final class Recorder {
 
     func start(quotaGB: Int) {
         guard !enabled else { return }
+        previous = nil; window = IncidentWindow()
         enabled = true
         reportingStart = true
         quota = quotaGB
@@ -31,6 +66,16 @@ final class Recorder {
         guard enabled, writer != nil else { return }
         pin = true
         onChange?(true, true, nil)
+    }
+    func protectIncident() {
+        guard enabled, writer != nil else { return }
+        let now = uptime()
+        window.mark(at: now)
+        protect()
+        if IncidentWindow.includesPrevious(elapsed: now - segmentStart) {
+            do { try previous?.protect() }
+            catch { onSaved?("上一段录像无法保护，请停车检查录像库。") }
+        }
     }
     func stop(_ reason: String? = nil) {
         enabled = false
@@ -64,6 +109,10 @@ final class Recorder {
             stop(writer.error?.localizedDescription ?? "视频写入失败。")
         } else if reportingStart {
             reportingStart = false
+            let name = writer.outputURL.deletingPathExtension().lastPathComponent
+            if let id = UUID(uuidString: String(name.dropFirst("Writing-".count))) {
+                onSegment?(id, segmentStart)
+            }
             onChange?(true, pin, nil)
         }
     }
@@ -90,6 +139,8 @@ final class Recorder {
         ])
         guard movie.startWriting() else { throw movie.error ?? CocoaError(.fileWriteUnknown) }
         movie.startSession(atSourceTime: time)
+        segmentStart = uptime()
+        pin = window.includesNext(start: segmentStart)
         wallStart = Date(); adaptor = pixels
         firstTime = time; writer = movie; input = video
     }
@@ -104,8 +155,8 @@ final class Recorder {
         let group = pending
         group.enter()
         let url = movie.outputURL
-        let name = (pinned ? "Keep-" : "") + String(url.lastPathComponent.dropFirst("Writing-".count))
-        let target = url.deletingLastPathComponent().appendingPathComponent(name)
+        let destination = ClipFinalizer(url, pinned: pinned)
+        previous = destination
         let finish = {
             defer { group.leave() }
             do {
@@ -113,7 +164,7 @@ final class Recorder {
                     try? FileManager.default.removeItem(at: url)
                     throw movie.error ?? CocoaError(.fileWriteUnknown)
                 }
-                try FileManager.default.moveItem(at: url, to: target)
+                try destination.finish(url)
                 notify?(nil)
             } catch { notify?("片段保存失败 · " + error.localizedDescription) }
         }

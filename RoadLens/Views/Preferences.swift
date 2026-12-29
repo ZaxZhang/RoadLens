@@ -63,6 +63,15 @@ struct Preferences: View {
                 Text(drive.allowRecording ? "录像左下角永久写入手机本地日期和时间。无声录像每分钟分段，720p 约 38 MB，1080p 约 60 MB。空间不足时清理最旧的未保护片段。锁屏或退到后台将结束行程。" : "关闭后仅在内存中分析相机画面，隐藏录像和保护按钮。已保存的视频仍在录像库。")
             }
             Section {
+                Toggle("强冲击检测（实验）", isOn: $drive.detectImpact)
+                if drive.allowRecording {
+                    Toggle("事件自动保护录像", isOn: $drive.autoProtect)
+                }
+            } header: { Text("行车事件") }
+            footer: {
+                Text("监测时根据 GPS 急剧降速标记疑似急刹。强冲击使用加速度计，颠簸或移动手机也可能触发。自动保护仅锁定正在录制的急刹或冲击片段，距分段点 12 秒内也尝试保护相邻片段。不会启动录像、确认事故或呼叫救援。")
+            }
+            Section {
                 Toggle("中文语音提醒", isOn: $drive.settings.speak)
                 Toggle("接近车道线提醒", isOn: $drive.settings.laneWarning)
                 Toggle("跟车过近提醒", isOn: $drive.settings.gapWarning)
@@ -96,7 +105,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.8 · 构建 12").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.9 · 构建 13").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }

@@ -11,7 +11,7 @@
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key><true/>
-    <key>NSMotionUsageDescription</key><string>停车校准和监测时使用手机姿态与旋转速度检查支架偏移和晃动，数据不保存。</string>
+    <key>NSMotionUsageDescription</key><string>用于支架姿态检查和可选的强冲击检测。不保存原始运动数据，行程历史可保存事件时间和车速。</string>
     <key>NSCameraUsageDescription</key><string>用于显示前方路况、在本机识别车道和车辆，以及保存你开启的行车录像。</string>
     <key>NSLocationWhenInUseUsageDescription</key><string>用于在首页地图上显示当前位置、估算车速和行程里程、计算参考间距，以及按需请求 Apple 地图驾车路线。</string>
     <key>UILaunchScreen</key><dict/>

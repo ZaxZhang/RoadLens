@@ -311,6 +311,7 @@ struct EventStrip: View {
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
         if drive.road.condition.blocksVision { return drive.road.condition.rawValue + " · 视觉暂停" }
         if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
+        if let banner = drive.incidentBanner { return banner }
         if drive.warming { return "设备较热 · 已降低检测频率" }
         if drive.showRest { return "请在合适地点停车休息" }
         if drive.visualOnly { return "仅视觉估算 · 行车预警暂停" }
@@ -356,7 +357,7 @@ private struct ControlBar: View {
                     control(drive.recording ? "停录" : "录像", drive.recording ? "stop.circle.fill" : "record.circle") {
                         drive.toggleRecording()
                     }
-                    control(drive.pinned ? "已保护" : "保护", drive.pinned ? "lock.fill" : "lock.open") { drive.camera.pin() }
+                    control(drive.pinned ? "已保护" : "保护", drive.pinned ? "lock.fill" : "lock.open") { drive.protectManually() }
                         .disabled(!drive.recording || drive.pinned)
                 }
                 control(drive.settings.speak ? "语音开" : "语音关", drive.settings.speak ? "speaker.wave.2.fill" : "speaker.slash.fill") {

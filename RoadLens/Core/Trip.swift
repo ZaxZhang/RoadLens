@@ -9,6 +9,7 @@ struct Trip: Identifiable, Codable, Equatable {
     let sampledSeconds: Double
     let peak: Double?
     let reminders: Int
+    var events: [TripEvent]? = nil
 
     var average: Double? { sampledSeconds > 0 ? meters * 3.6 / sampledSeconds : nil }
     var distance: String { sampledSeconds > 0 ? String(format: "%.2f", meters / 1000) : "–" }

@@ -151,7 +151,20 @@ PASS do not display stale visual signals
 PASS suspended visuals cannot trigger road alerts
 PASS reduce inference load when warm
 PASS thermal limits override power saving
-153/153 checks passed
+PASS initial speed does not trigger braking
+PASS reliable rapid speed loss marked
+PASS deduplicate consecutive braking
+PASS no braking across location outage
+PASS poor accuracy resets braking window
+PASS gravity and one moderate spike ignored
+PASS two consecutive acceleration spikes
+PASS impact cooldown
+PASS protect adjacent segment only within twelve seconds
+PASS previous segment protection boundary
+PASS resolve pinned event clip and missing clip
+PASS event report survives history restore
+PASS old trips without events decode
+166/166 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

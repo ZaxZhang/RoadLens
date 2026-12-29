@@ -72,6 +72,17 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         didSet { UserDefaults.standard.set(!saveHistory, forKey: "noHistory") }
     }
     @Published var demoScene: Int?
+    @Published var autoProtect = UserDefaults.standard.bool(forKey: "autoProtect") {
+        didSet { UserDefaults.standard.set(autoProtect, forKey: "autoProtect") }
+    }
+    @Published var detectImpact = UserDefaults.standard.bool(forKey: "detectImpact") {
+        didSet { UserDefaults.standard.set(detectImpact, forKey: "detectImpact") }
+    }
+    @Published private(set) var incidentBanner: String?
+    private var bannerUntil = -Double.infinity
+    private var incidents = IncidentMonitor()
+    private var tripEvents = [TripEvent]()
+    private var segment: (id: UUID, start: Double)?
     private var meter = TripMeter()
     private var restUntil = -Double.infinity
     private var startedAt = 0.0
@@ -166,10 +177,17 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                 }
             }
         }
+        camera.onSegment = { [weak self] id, start in
+            DispatchQueue.main.async {
+                guard let self, self.mode == .live, start >= self.startedAt else { return }
+                self.segment = (id, start)
+            }
+        }
         camera.onRecord = { [weak self] recording, pinned, message in
             DispatchQueue.main.async {
                 guard let self, self.mode == .live else { return }
                 self.recording = recording
+                if !recording { self.segment = nil }
                 self.pinned = pinned
                 if let message { self.notice = message }
             }
@@ -220,12 +238,30 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         watch = MountWatch(origin: reference)
         run = UUID()
         meter = TripMeter()
+        tripEvents.removeAll()
+        incidents = IncidentMonitor()
+        segment = nil
         startedAt = now
         restUntil = -.infinity
         meters = nil; lastTrip = nil; focus = preferFocus
         lastFrame = -.infinity; stale = true
         began = Date(); elapsed = 0; mode = .live
         road = RoadState()
+        if detectImpact && motion.isAccelerometerAvailable {
+            let token = run
+            motion.accelerometerUpdateInterval = 0.025
+            motion.startAccelerometerUpdates(to: .main) { [weak self] sample, _ in
+                guard let sample else { return }
+                let a = sample.acceleration
+                let magnitude = sqrt(a.x*a.x + a.y*a.y + a.z*a.z)
+                let stamp = sample.timestamp
+                Task { @MainActor [weak self] in
+                    guard let self, self.mode == .live, self.run == token,
+                          self.incidents.impact(g: magnitude, at: stamp) else { return }
+                    self.addEvent(TripEvent.impact, protect: true)
+                }
+            }
+        }
         let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, measureMotion: visualEnabled)
         camera.start(id: run, mount: mount, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
@@ -245,13 +281,17 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                          edge: step == 2 ? .right : nil)
     }
     func finish(showSummary: Bool = false) {
+        if motion.isAccelerometerActive { motion.stopAccelerometerUpdates() }
         if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
+        incidentBanner = nil; segment = nil
         watch = MountWatch(origin: nil)
         tilt = nil; powerSaving = false
         waitingForMount = false
         if mode == .live {
             let seconds = max(0, Int(now - startedAt))
-            let result = meter.summary(start: began, elapsed: seconds)
+            var result = meter.summary(start: began, elapsed: seconds)
+            result.events = tripEvents
+            tripEvents.removeAll()
             if saveHistory && seconds >= 5 {
                 trips = Trip.adding(result, to: trips)
                 saveTrips()
@@ -277,6 +317,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             camera.stop { [weak self] in
                 if background != .invalid { UIApplication.shared.endBackgroundTask(background); background = .invalid }
                 self?.saving = false
+                self?.reload()
             }
         }
     }
@@ -295,6 +336,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             elapsed = max(0, Int(Date().timeIntervalSince(began)))
             simulate(); return
         }
+        if incidentBanner != nil && now >= bannerUntil { incidentBanner = nil }
         elapsed = max(0, Int(now - startedAt))
         if meter.restDue(elapsed: elapsed, minutes: restMinutes) {
             restUntil = now + 15
@@ -310,8 +352,30 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         warming = ProcessInfo.processInfo.thermalState == .serious
         powerSaving = ProcessInfo.processInfo.isLowPowerModeEnabled
     }
+    func protectManually() {
+        guard mode == .live, allowRecording, recording, !pinned else { return }
+        camera.pin()
+        addEvent(TripEvent.manual)
+    }
+
+    private func addEvent(_ title: String, protect: Bool = false) {
+        guard mode == .live else { return }
+        let time = now
+        let clip = recording ? segment : nil
+        let event = TripEvent(id: UUID(), seconds: max(0, time - startedAt), title: title,
+                              speed: speed, clipID: clip?.id, offset: clip.map { max(0, time - $0.start) })
+        tripEvents.append(event)
+        if tripEvents.count > 80 { tripEvents.removeFirst() }
+        if protect {
+            if autoProtect && allowRecording && recording { camera.pin(incident: true) }
+            incidentBanner = title + " · 已标记"
+            bannerUntil = time + 3
+        }
+    }
+
     private func announce() {
         guard mode == .live, let alert, meter.mark(alert, at: now) else { return }
+        addEvent(alert.rawValue)
         if settings.speak && !voice.isSpeaking { speak(alert.rawValue) }
     }
     private func speak(_ message: String) {
@@ -344,6 +408,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         speed = Driving.speed(mps: loc.speed, accuracy: loc.speedAccuracy, age: -loc.timestamp.timeIntervalSinceNow)
         if loc.timestamp >= began {
             meter.observe(kmh: speed, at: loc.timestamp.timeIntervalSinceReferenceDate)
+            if incidents.brake(kmh: speed, accuracy: loc.speedAccuracy, at: loc.timestamp.timeIntervalSinceReferenceDate) {
+                addEvent(TripEvent.brake, protect: true)
+            }
             meters = meter.sampled > 0 ? meter.meters : nil
         }
         remaining = prefersAmap ? "" : (route?.progress(loc) ?? "")
@@ -351,6 +418,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         guard needsGPS else { return }
+        _ = incidents.brake(kmh: nil, accuracy: -1, at: 0)
         speed = nil; location = nil; remaining = ""; meter.observe(kmh: nil, at: now)
     }
 
