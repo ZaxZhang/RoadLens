@@ -1,6 +1,6 @@
 # 路眸 0.4 · 地图座舱
 
-[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
+[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
 
 截图来自构建 6 的 [iPhone 17 模拟器](https://github.com/ZaxZhang/RoadLens/actions/runs/52479421430)。地图使用上海陆家嘴附近的模拟位置。仪表中的车速、距离和提醒均为模拟数据，截图仅展示界面。
 

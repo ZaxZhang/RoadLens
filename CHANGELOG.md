@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) · 2026-12-29 19:47（北京时间）
+
+**摘要**　设置新增车型选择，可添加具体车款，每款车分别保存镜头高度与地平线。
+
+- 在「设置 → 我的车辆 → 车型」选择常用车型或添加车款。停车校准页显示当前选择。旧版校准保留在「通用」。
+- 换车请停车核对实际安装位置。车道宽度、预警和录像设置仍然共用。
+- [构建 7](https://github.com/ZaxZhang/RoadLens/actions/runs/52513074033)通过 95 项核心检查，含旧版升级、车型切换与删除。尚未实车验证。
+
 ## [0.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) · 2026-12-29 16:36（北京时间）
 
 **摘要**　首页改为 Apple 地图和当前位置，演示移入「…」。新增日夜主题、镜头高度校准建议和实验性视觉估速。

@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 0.4.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.1/RoadLens-0.4.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 0.4.0-alpha.2 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.2/RoadLens-0.4.0-alpha.2-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -31,7 +31,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-29 19:47 | [v0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) | 车型选择与独立校准 |
+| 2026-12-29 19:47 | [v0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) | 设置新增车型选择，可添加具体车款，每款车分别保存镜头高度与地平线。 |
 | 2026-12-29 16:36 | [v0.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) | 首页改为 Apple 地图和当前位置，演示移入「…」。新增日夜主题、镜头高度校准建议和实验性视觉估速。 |
 | 2026-12-29 15:11 | [v0.3.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2) | 新增手机座舱和专注车速显示，支持高德搜索与网易云歌单。录像默认关闭，开启后视频带时间戳。 |
 | 2026-12-29 08:44 | [v0.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.2.0-alpha.1) | 适配 iPhone 17 和左右横装，新增 1080p 录像、行程报告、CSV 导出与休息提醒。 |
@@ -50,6 +50,8 @@
 4. **开始监测**　停车校准后开启相机与行车提醒。专注模式将车速固定在路面画面下方，提醒置顶。可在设置中将专注模式设为默认。
 
 这是在 iPhone 上独立运行的界面，无需连接车机，不支持原车 CarPlay 投屏。高德路线和网易云播放器不会嵌入路眸。请先完成外部 App 的操作，**监测时切换到其他 App 或锁屏会结束行程和录像**。
+
+**车型选择**　在「设置 → 我的车辆 → 车型」选常用车型，或添加具体车款。每款车分别记住镜头高度与地平线。旧版校准保留在「通用」。换车后请停车实测并核对。
 
 ### 从 iPhone SE 到 iPhone 17
 
