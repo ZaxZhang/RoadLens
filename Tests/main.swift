@@ -156,5 +156,19 @@ for i in 0..<65 { history = Trip.adding(tripMeter.summary(start: epoch, elapsed:
 expect(history.count == 60 && history.first?.seconds == 64 && history.last?.seconds == 5, "history bounded to latest sixty")
 expect(Trip.clock(3723) == "01:02:03", "duration formatting")
 
+let poi = Companions.amap(" 滨江 + 科技园&一号门 ")
+let entries = poi.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
+expect(poi?.scheme == "iosamap" && poi?.host == "poi", "AMap iOS search URI")
+expect(entries?.count == 2 && entries?.last?.value == "滨江 + 科技园&一号门", "search uses one encoded name without coordinates")
+expect(Companions.amap("   ") == nil, "reject empty POI")
+expect(Companions.musicLink("分享歌单 https://music.163.com/#/playlist?id=123 （网易云音乐）")?.fragment == "/playlist?id=123", "music share text includes fragment")
+expect(Companions.musicLink("https://163cn.tv/abcdef") != nil, "short share link")
+expect(Companions.musicLink("https://music.163.com.bad.example/playlist?id=1") == nil, "reject lookalike domain")
+expect(Companions.musicLink("https://evil@music.163.com/abc") == nil, "reject credentials")
+expect(Companions.musicLink("http://music.163.com/x") == nil, "reject insecure music link")
+expect(RecordingPolicy(allowed: false, auto: true) == .off, "master recording switch overrides auto")
+expect(RecordingPolicy(allowed: false, auto: false) == .off, "master switch prohibits manual recording too")
+expect(RecordingPolicy(allowed: true, auto: false) == .manual, "record manually")
+expect(RecordingPolicy(allowed: true, auto: true) == .automatic, "start recording on monitoring")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

@@ -4,7 +4,7 @@ import SwiftUI
 
 enum Mode { case parked, demo, aligning, live }
 enum Sheet: String, Identifiable {
-    case settings, library, routes, history, summary
+    case settings, library, routes, history, summary, music
     var id: String { rawValue }
 }
 
@@ -38,6 +38,17 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     @Published var rotation: CGFloat = 0
     @Published var captureHeight = 720
     @Published var focus = false
+    @Published var preferFocus = UserDefaults.standard.bool(forKey: "preferFocus") {
+        didSet { UserDefaults.standard.set(preferFocus, forKey: "preferFocus") }
+    }
+    @Published var allowRecording = UserDefaults.standard.bool(forKey: "allowRecording") {
+        didSet { UserDefaults.standard.set(allowRecording, forKey: "allowRecording") }
+    }
+    var recordingPolicy: RecordingPolicy { RecordingPolicy(allowed: allowRecording, auto: settings.autoRecord) }
+    func toggleRecording() {
+        guard allowRecording, mode == .live else { return }
+        camera.record(!recording, quota: settings.quotaGB)
+    }
     @Published var meters: Double?
     @Published var lastTrip: Trip?
     @Published var trips = [Trip]()
@@ -65,6 +76,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private var lastFrame = -Double.infinity
     private var began = Date()
     private var now: Double { ProcessInfo.processInfo.systemUptime }
+    var prefersAmap: Bool { UserDefaults.standard.bool(forKey: "preferAmap") }
     var reference: Int? { Driving.reference(kmh: speed, seconds: settings.seconds) }
     var alert: RoadAlert? { Driving.alert(road, kmh: speed, settings: settings) }
     var demoStep: Int { demoScene ?? (elapsed / 5) % 4 }
@@ -90,6 +102,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
            let prefs = try? JSONDecoder().decode(Settings.self, from: data) { settings = prefs }
         if let data = UserDefaults.standard.data(forKey: "recentTrips"),
            let history = try? JSONDecoder().decode([Trip].self, from: data) { trips = Array(history.prefix(60)) }
+        voice.usesApplicationAudioSession = false
         gps.delegate = self
         gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         gps.activityType = .automotiveNavigation
@@ -143,12 +156,12 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             guard orientation.isLandscape else { waitingForMount = true; return }
             rotation = orientation == .landscapeLeft ? 180 : 0
             OrientationPolicy.lock(orientation)
-            captureHeight = fullHD ? 1080 : 720
+            captureHeight = (allowRecording && fullHD) ? 1080 : 720
             mode = .aligning
             ready = false
             UIApplication.shared.isIdleTimerDisabled = true
             requestLocation()
-            camera.start(id: token, mount: Mount(), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: fullHD)
+            camera.start(id: token, mount: Mount(), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
         }
     }
     func startLive() {
@@ -157,16 +170,16 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         meter = TripMeter()
         startedAt = now
         restUntil = -.infinity
-        meters = nil; lastTrip = nil; focus = false
+        meters = nil; lastTrip = nil; focus = preferFocus
         lastFrame = -.infinity; stale = true
         began = Date(); elapsed = 0; mode = .live
         let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true)
-        camera.start(id: run, mount: mount, live: true, record: settings.autoRecord, quota: settings.quotaGB, angle: rotation, fullHD: fullHD)
+        camera.start(id: run, mount: mount, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
     func demo() {
         guard mode == .parked, !openingCamera, !saving else { return }
         began = Date(); elapsed = 0
-        demoScene = nil
+        demoScene = nil; focus = preferFocus
         mode = .demo
         simulate()
     }
@@ -267,7 +280,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             meter.observe(kmh: speed, at: loc.timestamp.timeIntervalSinceReferenceDate)
             meters = meter.sampled > 0 ? meter.meters : nil
         }
-        remaining = route?.progress(loc) ?? ""
+        remaining = prefersAmap ? "" : (route?.progress(loc) ?? "")
         announce()
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

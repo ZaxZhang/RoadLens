@@ -101,14 +101,15 @@ struct Dashboard: View {
             if next == .background {
                 drive.finish()
                 drive.stopLocation()
-            } else if next == .active && drive.sheet == .routes { drive.requestLocation() }
+            } else if next == .active && drive.sheet == .routes && !UserDefaults.standard.bool(forKey: "preferAmap") { drive.requestLocation() }
         }
         .sheet(item: $drive.sheet) { page in
             NavigationStack {
                 Group {
                     switch page {
                     case .settings: Preferences()
-                    case .routes: Routes()
+                    case .routes: NavigationHub()
+                    case .music: MusicHub()
                     case .library: Library()
                     case .history: TripHistory()
                     case .summary:

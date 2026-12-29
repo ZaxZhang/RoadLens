@@ -1,6 +1,11 @@
 @preconcurrency import AVFoundation
 import SwiftUI
 
+// A retained frame is shared for read-only image analysis. Never edit camera pixels in place.
+private struct ReadOnlyFrame: @unchecked Sendable {
+    let pixels: CVPixelBuffer
+}
+
 final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     private let setup = DispatchQueue(label: "camera.control", qos: .userInitiated)
@@ -32,6 +37,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         else { throw CameraError.noCamera }
         let input = try AVCaptureDeviceInput(device: device)
         session.beginConfiguration()
+        session.automaticallyConfiguresApplicationAudioSession = false
         defer { session.commitConfiguration() }
         guard session.canSetSessionPreset(.hd1280x720), session.canAddInput(input) else { throw CameraError.noCamera }
         session.sessionPreset = .hd1280x720
@@ -118,10 +124,11 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
               slot.wait(timeout: .now()) == .success else { return }
         last = now
         let current = mount
+        let image = ReadOnlyFrame(pixels: buffer)
         vision.async {
             defer { self.slot.signal() }
             autoreleasepool {
-                if let result = self.detector.process(buffer, mount: current, now: now) {
+                if let result = self.detector.process(image.pixels, mount: current, now: now) {
                     self.onFrame?(id, result, now)
                 }
             }

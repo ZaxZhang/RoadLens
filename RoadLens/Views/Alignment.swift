@@ -58,7 +58,7 @@ struct AlignmentScreen: View {
                         .background(.black)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
                     Text(drive.denied ? "无定位权限，车速和语音提醒将停用" :
-                            (drive.settings.autoRecord ? "开始后自动循环录像 · 仅保存到本机" : "自动录像关闭 · 可在行程中手动开启"))
+                            (!drive.allowRecording ? "仅监测 · 不保存视频" : drive.settings.autoRecord ? "开始后自动循环录像 · 仅保存到本机" : "自动录像关闭 · 可在行程中手动开启"))
                         .font(.system(size: 12)).foregroundStyle(Color.mist)
                 }.padding(.trailing, 10)
             }

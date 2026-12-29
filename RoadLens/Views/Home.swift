@@ -1,186 +1,162 @@
 import SwiftUI
+import MapKit
 
-/// The startup view uses the available safe area, without checking hardware identifiers.
 struct StartScreen: View {
     @EnvironmentObject var drive: Drive
+    @AppStorage("preferAmap") private var preferAmap = false
     private var today: [Trip] { drive.trips.filter { Calendar.current.isDateInToday($0.start) } }
 
     var body: some View {
         GeometryReader { geo in
-            let isTall = geo.size.height > geo.size.width
-            let compact = geo.size.height < (isTall ? 665 : 385)
-            if isTall {
-                VStack(spacing: compact ? 11 : 17) {
-                    header
+            let tall = geo.size.width < geo.size.height
+            let gap: CGFloat = geo.size.height < 700 ? 12 : 19
+            if tall {
+                VStack(spacing: gap) {
+                    HStack {
+                        brand
+                        Spacer()
+                        clock(size: 24)
+                    }
                     panorama
-                    dailyStats(stacked: false)
-                    shortcuts(isTall: true)
+                    summary
+                    dock(vertical: false)
                     launch
-                }
-                .padding(.horizontal, min(24, geo.size.width * 0.045))
-                .padding(.top, compact ? 8 : 14)
-                .padding(.bottom, compact ? 9 : 16)
+                }.padding(.horizontal, 17).padding(.vertical, 14)
             } else {
-                HStack(spacing: compact ? 12 : 18) {
-                    VStack(spacing: compact ? 9 : 15) {
-                        header
-                        dailyStats(stacked: true)
-                        shortcuts(isTall: false)
-                    }
-                    .frame(width: min(304, max(214, geo.size.width * 0.33)))
-                    VStack(spacing: compact ? 10 : 14) {
-                        panorama
+                HStack(spacing: 13) {
+                    dock(vertical: true).frame(width: 78)
+                    panorama
+                    VStack(alignment: .leading, spacing: 10) {
+                        brand
+                        Spacer(minLength: 0)
+                        clock(size: 44)
+                        Text(Date.now, format: .dateTime.month().day().weekday(.wide))
+                            .font(.system(size: 14)).foregroundStyle(Color.mist)
+                        Spacer(minLength: 0)
+                        summary
                         launch
-                    }
-                }.padding(.horizontal, compact ? 10 : 14).padding(.vertical, compact ? 10 : 14)
+                    }.frame(width: min(248, max(189, geo.size.width * 0.288)))
+                }.padding(.horizontal, 10).padding(.vertical, 12)
             }
         }
-        .background(
-            RadialGradient(colors: [Color(red: 0.07, green: 0.16, blue: 0.22), .ink],
-                           center: .topLeading, startRadius: 0, endRadius: 540).ignoresSafeArea()
-        )
-        .foregroundStyle(.white)
-        .buttonStyle(.plain)
-        .disabled(drive.saving)
+        .background(LinearGradient(colors: [Color(red: 0.063, green: 0.13, blue: 0.19), .ink, .ink],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+        .foregroundStyle(.white).buttonStyle(.plain).disabled(drive.saving)
     }
 
-    private var header: some View {
+    private var brand: some View {
         HStack(spacing: 9) {
-            Image("Mark").resizable().frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("路眸").font(.system(size: 20, weight: .bold))
-                Text("ROADLENS").tracking(1.9).font(.system(size: 9, weight: .heavy)).foregroundStyle(Color.mist)
-            }
-            Spacer(minLength: 0)
-            Button { drive.sheet = .settings } label: {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .medium))
-                    .frame(width: 44, height: 44).background(.white.opacity(0.075), in: Circle())
-            }.accessibilityLabel("行车设置")
+            Image("Mark").resizable().frame(width: 30, height: 30)
+            Text("路眸").font(.system(size: 19, weight: .bold))
+            Text("ROADLENS").tracking(1.2).font(.system(size: 9, weight: .heavy)).foregroundStyle(Color.mist)
+        }
+    }
+
+    private func clock(size: CGFloat) -> some View {
+        TimelineView(.everyMinute) { timeline in
+            Text(timeline.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+                .font(.system(size: size, weight: .medium, design: .rounded)).monospacedDigit()
         }
     }
 
     private var panorama: some View {
         GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            ZStack(alignment: .top) {
-                // Keep the horizon level and the main car in frame on tall and wide devices.
-                Image("NightRoad").resizable().scaledToFill()
-                    .frame(width: min(w, h * 1.95), height: h)
-                    .scaleEffect(x: max(1, w / max(1,h * 1.95)), y: 1)
-                    .frame(width: w, height: h)
-                LinearGradient(stops: [.init(color: .ink.opacity(0.65), location: 0),
-                                       .init(color: .clear, location: 0.37),
-                                       .init(color: .clear, location: 0.77),
-                                       .init(color: .ink.opacity(0.85), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                HStack {
-                    Label(drive.settings.autoRecord ? (drive.fullHD ? "1080p" : "720p") : "手动录像",
-                          systemImage: drive.settings.autoRecord ? "video.fill" : "video.slash")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.aqua)
-                    Spacer()
-                    Button { drive.demo() } label: {
-                        Label("体验演示", systemImage: "play.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .padding(.horizontal, 14).frame(height: 36)
-                            .background(.ultraThinMaterial, in: Capsule())
-                            .overlay(Capsule().stroke(.white.opacity(0.15)))
-                            .frame(minHeight: 44)
-                    }
-                }.padding(.leading, 17).padding(.trailing, 12).padding(.top, 8)
-                VStack {
-                    Spacer()
-                    HStack(spacing: 6) {
-                        Image(systemName: "info.circle")
-                        Text("仅供辅助提醒 · 请始终自主驾驶")
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .shadow(radius: 3)
-                    .foregroundStyle(.white.opacity(0.92))
-                    .padding(.bottom, 13)
+            ZStack {
+                if let plan = drive.route, !preferAmap {
+                    Map(interactionModes: []) {
+                        MapPolyline(plan.route.polyline).stroke(Color.aqua, lineWidth: 5)
+                        Marker(plan.name, coordinate: plan.destination.placemark.coordinate).tint(.orange)
+                    }.id(ObjectIdentifier(plan.route))
+                } else {
+                    Image("NightRoad").resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
                 }
-            }.frame(width: w, height: h)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.1)))
-    }
-
-    private func dailyStats(stacked: Bool) -> some View {
-        let records = today
-        let total = records.reduce(0.0) { $0 + $1.meters }
-        let seconds = records.reduce(0) { $0 + $1.seconds }
-        let noSamples = !records.isEmpty && !records.contains { $0.sampledSeconds > 0 }
-        return Button { drive.sheet = .history } label: {
-            VStack(alignment: .leading, spacing: stacked ? 6 : 13) {
-                HStack {
-                    Text("今日行程").font(.system(size: 15, weight: .semibold))
-                    Spacer()
-                    HStack(spacing: 4) {
-                        Text("历史")
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
-                    }.font(.system(size: 13)).foregroundStyle(Color.mist)
-                }
-                if stacked { Spacer(minLength: 0) }
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(noSamples ? "–" : String(format: "%.1f", total / 1000))
-                        .font(.system(size: stacked ? 48 : 39, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                    Text("km").foregroundStyle(Color.aqua).font(.system(size: 16, weight: .bold))
-                    if !stacked {
+                LinearGradient(colors: [.ink.opacity(0.72), .clear, .clear, .ink.opacity(0.94)],
+                               startPoint: .top, endPoint: .bottom).allowsHitTesting(false)
+                VStack(spacing: 0) {
+                    HStack {
+                        Label(drive.recordingPolicy.description, systemImage: drive.allowRecording ? "video.fill" : "video.slash")
+                            .font(.system(size: 13, weight: .medium))
                         Spacer()
-                        HStack(spacing: 14) {
-                            mini(String(records.count), "行程数")
-                            mini(Trip.clock(seconds), "监测时长")
+                        Button { drive.demo() } label: {
+                            Label("体验演示", systemImage: "play.fill").font(.system(size: 13, weight: .semibold))
+                                .padding(.horizontal, 13).frame(height: 36)
+                                .background(.ultraThinMaterial, in: Capsule()).frame(height: 44)
                         }
                     }
-                }
-                if stacked {
                     Spacer(minLength: 0)
-                    HStack {
-                        mini(String(records.count), "行程数")
-                        Spacer()
-                        mini(Trip.clock(seconds), "监测时长")
+                    if let plan = drive.route, !preferAmap {
+                        Button { drive.sheet = .routes } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(plan.name).font(.headline)
+                                    Text(String(format: "%.1f km · 预计 %d 分钟", plan.route.distance / 1000, max(1, Int(ceil(plan.route.expectedTravelTime / 60)))))
+                                        .font(.subheadline).foregroundStyle(Color.aqua)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }.padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
+                        }
+                    } else {
+                        Text("仅供辅助提醒 · 请始终自主驾驶")
+                            .font(.system(size: 12, weight: .medium)).shadow(radius: 3)
                     }
-                }
-            }
-            .lineLimit(1).minimumScaleFactor(0.70)
-            .padding(.horizontal, 17).padding(.vertical, 15)
-            .panel()
+                }.padding(.top, 9).padding(.horizontal, 14).padding(.bottom, 15).lineLimit(1).minimumScaleFactor(0.8)
+            }.frame(width: geo.size.width, height: geo.size.height)
         }
-        .fixedSize(horizontal: false, vertical: !stacked)
-    }
-    private func mini(_ number: String, _ title: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
-            Text(number).font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.1)))
     }
 
-    private func shortcuts(isTall: Bool) -> some View {
-        HStack(spacing: 10) {
-            shortcut("arrow.triangle.turn.up.right.diamond.fill", drive.route?.name ?? "路线规划",
-                     isTall ? (drive.route == nil ? "选择目的地" : "更改目的地") : nil) { drive.sheet = .routes }
-            shortcut("play.rectangle.fill", "录像库", isTall ? "回放与导出" : nil) { drive.reload(); drive.sheet = .library }
-        }
-    }
-
-    private func shortcut(_ icon: String, _ name: String, _ subtitle: String?, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(alignment: subtitle == nil ? .center : .leading, spacing: 7) {
-                Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(Color.aqua)
-                Text(name).font(.system(size: subtitle == nil ? 13 : 16, weight: .semibold)).lineLimit(1)
-                if let subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(Color.mist) }
-            }
-            .frame(maxWidth: .infinity, alignment: subtitle == nil ? .center : .leading)
-            .padding(.horizontal, subtitle == nil ? 6 : 16).padding(.vertical, subtitle == nil ? 10 : 14).panel()
+    private var summary: some View {
+        let trips = today
+        let km = trips.reduce(0.0) { $0 + $1.meters } / 1000
+        let empty = !trips.isEmpty && !trips.contains { $0.sampledSeconds > 0 }
+        return Button { drive.sheet = .history } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Text("今日行程")
+                    Spacer()
+                    Text("历史").foregroundStyle(Color.mist)
+                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Color.mist)
+                }.font(.system(size: 13, weight: .semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(empty ? "–" : String(format: "%.1f", km)).font(.system(size: 26, weight: .semibold, design: .rounded))
+                    Text("km").font(.system(size: 14)).foregroundStyle(Color.aqua)
+                    Spacer(minLength: 3)
+                    Text(Trip.clock(trips.reduce(0) { $0 + $1.seconds })).font(.system(size: 14, design: .rounded))
+                        .foregroundStyle(Color.mist)
+                }.monospacedDigit()
+            }.lineLimit(1).minimumScaleFactor(0.7).padding(15).panel()
         }.fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func dock(vertical: Bool) -> some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            shortcut("location.north.fill", preferAmap ? "高德地图" : "导航", .blue) { drive.sheet = .routes }
+            shortcut("music.note", "网易云", Color(red: 0.95, green: 0.23, blue: 0.32)) { drive.sheet = .music }
+            shortcut("play.rectangle.fill", "录像库", Color(red: 0.03, green: 0.62, blue: 0.55)) { drive.reload(); drive.sheet = .library }
+            shortcut("gearshape.fill", "设置", Color(red: 0.35, green: 0.43, blue: 0.55)) { drive.sheet = .settings }
+        }.padding(.vertical, 8).frame(height: vertical ? nil : 91).panel()
+    }
+
+    private func shortcut(_ icon: String, _ name: String, _ color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 21, weight: .semibold))
+                    .frame(width: 43, height: 43)
+                    .background(color.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Text(name).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
     }
 
     private var launch: some View {
         Button { drive.align() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "location.north.fill")
-                Text(drive.saving ? "正在保存录像" : "开始行程")
+                Text(drive.saving ? "正在保存录像" : "开始监测")
                 Spacer()
                 Image(systemName: "arrow.right").font(.system(size: 18, weight: .semibold))
             }.padding(.horizontal, 21)

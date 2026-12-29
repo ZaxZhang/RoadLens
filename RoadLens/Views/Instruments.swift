@@ -28,17 +28,18 @@ struct Cockpit: View {
             let gap: CGFloat = tall ? 16 : 10
             let side = max(183, min(258, geo.size.width * 0.279))
             let layout = tall ? AnyLayout(VStackLayout(spacing: gap)) : AnyLayout(HStackLayout(spacing: gap))
-            layout {
-                if !drive.focus {
+            if drive.focus {
+                FocusView()
+            } else {
+                layout {
                     Instruments()
                         .frame(width: tall ? nil : side, height: tall ? min(324, geo.size.height * 0.405) : nil)
-                }
-                VStack(spacing: gap) {
-                    RoadPanel()
-                    ControlBar()
-                }
+                    VStack(spacing: gap) {
+                        RoadPanel()
+                        ControlBar()
+                    }
+                }.padding(tall ? 14 : 9)
             }
-            .padding(tall ? 14 : 9)
         }
         .foregroundStyle(.white)
     }
@@ -152,12 +153,6 @@ private struct RoadPanel: View {
                 } else { DemoScene() }
                 VStack(alignment: .leading, spacing: 6) {
                     StatusRow()
-                    if drive.focus {
-                        Text((drive.speed.map { String(Int($0.rounded())) } ?? "–") + " km/h")
-                            .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
-                            .padding(.horizontal, 13).padding(.vertical, 6)
-                            .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 14))
-                    }
                     Spacer(minLength: 0)
                     EventStrip().frame(maxWidth: .infinity)
                 }.padding(11)
@@ -168,7 +163,7 @@ private struct RoadPanel: View {
     }
 }
 
-private struct DemoScene: View {
+struct DemoScene: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
         GeometryReader { geo in
@@ -205,8 +200,7 @@ private struct StatusRow: View {
             if drive.mode == .demo {
                 Label("演示 · 模拟数据", systemImage: "play.circle").foregroundStyle(Color.caution)
             } else {
-                Circle().fill(drive.recording ? Color.red : .gray).frame(width: 8, height: 8)
-                Text(drive.recording ? (drive.pinned ? "已保护" : "录像中") : "未录像")
+                RecordBadge()
                 Image(systemName: "road.lanes").foregroundStyle(drive.road.lanes == nil ? Color.mist : Color.aqua)
                 Text(drive.road.lanes == nil ? "车道待识别" : "车道线")
             }
@@ -220,6 +214,11 @@ private struct StatusRow: View {
                 Image(systemName: arrow.icon)
                 Text("地标 · " + arrow.rawValue)
             }
+            if drive.mode == .demo {
+                Button { drive.focus = true } label: {
+                    Label("专注", systemImage: "viewfinder").foregroundStyle(Color.aqua).frame(minHeight: 44)
+                }.buttonStyle(.plain)
+            }
         }
         .lineLimit(1).minimumScaleFactor(0.72)
         .font(.system(size: 13, weight: .semibold))
@@ -228,7 +227,7 @@ private struct StatusRow: View {
     }
 }
 
-private struct EventStrip: View {
+struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
         if drive.mode == .demo { return drive.alert?.rawValue ?? "模拟巡航 · 仅供体验" }
@@ -238,7 +237,7 @@ private struct EventStrip: View {
         if drive.warming { return "设备较热 · 已降低检测频率" }
         if drive.showRest { return "请在合适地点停车休息" }
         if drive.speed == nil { return "暂无可靠车速 · 语音提醒暂停" }
-        if let route = drive.route { return route.name + "  " + drive.remaining }
+        if let route = drive.route, !drive.prefersAmap { return route.name + "  " + drive.remaining }
         return nil
     }
     var body: some View {
@@ -273,11 +272,13 @@ private struct ControlBar: View {
                         .frame(width: 46, height: 46).background(.white.opacity(0.13), in: Circle())
                 }.accessibilityLabel("退出演示")
             } else {
-                control(drive.recording ? "停录" : "录像", drive.recording ? "stop.circle.fill" : "record.circle") {
-                    drive.camera.record(!drive.recording, quota: drive.settings.quotaGB)
+                if drive.allowRecording {
+                    control(drive.recording ? "停录" : "录像", drive.recording ? "stop.circle.fill" : "record.circle") {
+                        drive.toggleRecording()
+                    }
+                    control(drive.pinned ? "已保护" : "保护", drive.pinned ? "lock.fill" : "lock.open") { drive.camera.pin() }
+                        .disabled(!drive.recording || drive.pinned)
                 }
-                control(drive.pinned ? "已保护" : "保护", drive.pinned ? "lock.fill" : "lock.open") { drive.camera.pin() }
-                    .disabled(!drive.recording || drive.pinned)
                 control(drive.settings.speak ? "语音开" : "语音关", drive.settings.speak ? "speaker.wave.2.fill" : "speaker.slash.fill") {
                     drive.settings.speak.toggle()
                 }
@@ -289,7 +290,7 @@ private struct ControlBar: View {
                     .alert("结束本次行程？", isPresented: $ending) {
                         Button("结束行程", role: .destructive) { drive.finish(showSummary: true) }
                         Button("继续监测", role: .cancel) {}
-                    } message: { Text("监测和录像会同时停止。") }
+                    } message: { Text(drive.recording ? "监测和录像会同时停止。" : "将停止相机监测。") }
             }
         }.buttonStyle(.plain).disabled(drive.saving)
     }

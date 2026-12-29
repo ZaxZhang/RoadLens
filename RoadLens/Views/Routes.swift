@@ -97,7 +97,6 @@ struct Routes: View {
             }
         }
         .padding(.horizontal).padding(.bottom, 8)
-        .navigationTitle("路线规划")
         .onAppear { drive.requestLocation() }
         .onDisappear { if drive.mode == .parked { drive.stopLocation() } }
     }

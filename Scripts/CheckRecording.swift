@@ -1,0 +1,61 @@
+import AVFoundation
+import CoreImage
+
+/// Write an actual H.264 movie from flat grey video and inspect decoded pixels.
+@main
+enum CheckRecording {
+    static func main() throws {
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let storage = ClipStore(directory: temp)
+        try storage.prepare()
+        defer { try? FileManager.default.removeItem(at: temp) }
+        for height in [720, 1080] {
+            let width = height * 16 / 9
+            let recorder = Recorder(storage: storage)
+            var source: CVPixelBuffer?
+            precondition(CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, nil, &source) == kCVReturnSuccess)
+            let image = source!
+            let context = CIContext()
+            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+            context.render(CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: bounds), to: image)
+            var format: CMVideoFormatDescription?
+            precondition(CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: image, formatDescriptionOut: &format) == noErr)
+            recorder.onChange = { _, _, error in if let error { fatalError(error) } }
+            recorder.onSaved = { error in if let error { fatalError(error) } }
+            recorder.start(quotaGB: 1)
+            for tick in 0..<14 {
+                var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: 10),
+                                                presentationTimeStamp: CMTime(value: Int64(tick), timescale: 10),
+                                                decodeTimeStamp: .invalid)
+                var sample: CMSampleBuffer?
+                precondition(CMSampleBufferCreateReadyWithImageBuffer(allocator: nil, imageBuffer: image, formatDescription: format!,
+                                                                      sampleTiming: &timing, sampleBufferOut: &sample) == noErr)
+                recorder.write(sample!)
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            recorder.stop()
+            precondition(recorder.pending.wait(timeout: .now() + 15) == .success)
+            let clip = try storage.list().first!
+            let video = AVAssetImageGenerator(asset: AVURLAsset(url: clip.url))
+            video.requestedTimeToleranceAfter = .zero
+            video.requestedTimeToleranceBefore = .zero
+            func digits(_ tick: Int64) throws -> [Bool] {
+                let frame = try video.copyCGImage(at: CMTime(value: tick, timescale: 10), actualTime: nil)
+                precondition(frame.height == height && frame.width == width)
+                let rect = CGRect(x: 0, y: 0, width: width / 3, height: height / 8)
+                let rowBytes = Int(rect.width) * 4
+                var bytes = [UInt8](repeating: 0, count: rowBytes * Int(rect.height))
+                context.render(CIImage(cgImage: frame), toBitmap: &bytes, rowBytes: rowBytes, bounds: rect,
+                               format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+                let mask = stride(from: 0, to: bytes.count, by: 4).map { bytes[$0] > 215 }
+                precondition(mask.filter { $0 }.count > 350)
+                precondition(bytes.min()! < 90)
+                return mask
+            }
+            let a = try digits(0), b = try digits(11)
+            precondition(zip(a, b).filter { $0 != $1 }.count > 12)
+            print("PASS \(height)p H.264 decoded lower-left time overlay and second change")
+            try FileManager.default.removeItem(at: clip.url)
+        }
+    }
+}

@@ -39,15 +39,16 @@ PY
   udid=$(xcrun simctl create "RoadLens-$model" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
   xcrun simctl bootstatus "$udid" -b
   xcrun simctl install "$udid" "$app"
-  for scene in start landscape demo wide; do
-    wide=NO; demo=NO
+  for scene in start landscape demo wide focus; do
+    wide=NO; demo=NO; focus=NO
     case "$scene" in
       landscape) wide=YES ;;
       demo) demo=YES ;;
       wide) wide=YES; demo=YES ;;
+      focus) wide=YES; demo=YES; focus=YES ;;
     esac
     xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
-      -PreviewWide "$wide" -PreviewDemo "$demo"
+      -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus"
     sleep 4
     xcrun simctl io "$udid" screenshot "$out/$model-$scene.png"
     xcrun simctl terminate "$udid" "$bundle"

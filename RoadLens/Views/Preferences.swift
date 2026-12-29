@@ -5,6 +5,25 @@ struct Preferences: View {
     var body: some View {
         Form {
             Section {
+                Toggle("允许行车录像", isOn: $drive.allowRecording)
+                if drive.allowRecording {
+                    Toggle("开始行程时自动录像", isOn: $drive.settings.autoRecord)
+                    Picker("录像画质", selection: $drive.fullHD) {
+                        Text("720p · 标准").tag(false)
+                        Text("1080p · 高清").tag(true)
+                    }
+                    Picker("循环录像空间", selection: $drive.settings.quotaGB) {
+                        ForEach([1, 2, 4, 8, 16, 32], id: \.self) { Text("\($0) GB").tag($0) }
+                    }
+                }
+            } header: { Text("行车记录") }
+            footer: {
+                Text(drive.allowRecording ? "录像左下角永久写入手机本地日期和时间。无声录像每分钟分段，720p 约 38 MB，1080p 约 60 MB。空间不足时清理最旧的未保护片段。锁屏或退到后台将结束行程。" : "关闭后仅在内存中分析相机画面，隐藏录像和保护按钮。已保存的视频仍在录像库。")
+            }
+            Section("座舱") {
+                Toggle("默认进入专注模式", isOn: $drive.preferFocus)
+            }
+            Section {
                 Toggle("中文语音提醒", isOn: $drive.settings.speak)
                 Toggle("接近车道线提醒", isOn: $drive.settings.laneWarning)
                 Toggle("跟车过近提醒", isOn: $drive.settings.gapWarning)
@@ -29,19 +48,6 @@ struct Preferences: View {
             footer: {
                 Text("按本次监测时间定时提醒，无法判断疲劳状态。保留最近 60 次行程汇总，不保存轨迹。关闭后，已存数据仍可在历史中删除。")
             }
-            Section {
-                Picker("录像画质", selection: $drive.fullHD) {
-                    Text("720p · 标准").tag(false)
-                    Text("1080p · 高清").tag(true)
-                }
-                Toggle("开始行程时自动录像", isOn: $drive.settings.autoRecord)
-                Picker("循环录像空间", selection: $drive.settings.quotaGB) {
-                    ForEach([1, 2, 4, 8, 16, 32], id: \.self) { Text("\($0) GB").tag($0) }
-                }
-            } header: { Text("本机录像") }
-            footer: {
-                Text("无声录像每分钟分段，720p 约 38 MB，1080p 约 60 MB。高清模式发热和耗电更高，不支持时回退至 720p。空间不足时按时间从旧到新删除未保护片段。已保护片段计入空间，无法腾出空间时停录。锁屏或退到后台将结束行程。")
-            }
             Section("使用与隐私") {
                 Text("请在停车时操作。单目视觉只提供实验性提示，不能转向、加减速或制动。弯道、坡道、逆光、雨雾、夜间和标线不清均会影响估算。无法确认信号灯适用的车道，不提供通行指令。")
                 Text("相机画面在手机上处理。路线查询由 Apple 地图服务处理，需要联网。请遵守当地录影和隐私法规。")
@@ -51,7 +57,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.2 · 实验版").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.3 · 实验版").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }
