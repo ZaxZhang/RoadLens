@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreLocation
+import CoreMotion
 import SwiftUI
 
 enum Mode { case parked, demo, aligning, live }
@@ -76,6 +77,31 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private var startedAt = 0.0
     private var openingCamera = false
 
+    private let motion = CMMotionManager()
+    private var watch = MountWatch(origin: nil)
+    @Published private(set) var tilt: Double?
+    @Published private(set) var powerSaving = false
+    @Published var monitorMount = !UserDefaults.standard.bool(forKey: "disableMountCheck") {
+        didSet { UserDefaults.standard.set(!monitorMount, forKey: "disableMountCheck") }
+    }
+    private var attitude: AttitudeSample? {
+        guard monitorMount, motion.isDeviceMotionActive, let sample = motion.deviceMotion,
+              abs(now - sample.timestamp) < 0.5 else { return nil }
+        let g = sample.gravity, r = sample.rotationRate
+        return AttitudeSample(gravity: SIMD3(g.x, g.y, g.z), rotation: sqrt(r.x*r.x + r.y*r.y + r.z*r.z))
+    }
+    var alignmentStatus: String {
+        if stale { return "等候相机画面" }
+        if road.condition == .tilted { return "请调平手机 · " + (tilt.map { String(format: "%.1f°", $0) } ?? "") }
+        if road.condition.blocksVision { return road.condition.rawValue + " · 暂停视觉校准" }
+        let quality = road.suggestion == nil ? (road.lanes == nil ? "未找到双线" : "等待稳定") : "双线稳定"
+        let sensor = tilt.map { String(format: "倾斜 %.1f°", $0) } ?? "仅视觉"
+        return quality + " · " + sensor + (road.condition == .dim ? " · 暗光" : "")
+    }
+    var canStart: Bool {
+        ready && !stale && now - lastFrame < 0.8 && !road.condition.blocksVision
+    }
+
     let camera = Camera()
     let gps = CLLocationManager()
     private let voice = AVSpeechSynthesizer()
@@ -126,8 +152,18 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                 guard let self, self.run == id, self.mode == .live || self.mode == .aligning, self.now - time < 1.0 else { return }
                 self.lastFrame = time
                 self.stale = false
-                self.road = state
-                if self.mode == .live { self.announce() }
+                let attitude = self.attitude
+                if self.mode == .aligning {
+                    self.tilt = attitude?.roll
+                    if let attitude, attitude.rotation > 0.35 || attitude.roll > 4 {
+                        self.road = state.suppressingVision(attitude.roll > 4 ? .tilted : .moving)
+                    } else { self.road = state }
+                } else {
+                    let error = state.lanes.map { $0.vanishingY - self.settings.horizon }
+                    let reason = self.watch.observe(attitude, horizonError: error, time: time)
+                    self.road = reason.map { state.suppressingVision($0) } ?? state
+                    self.announce()
+                }
             }
         }
         camera.onRecord = { [weak self] recording, pinned, message in
@@ -165,6 +201,11 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             rotation = orientation == .landscapeLeft ? 180 : 0
             OrientationPolicy.lock(orientation)
             captureHeight = (allowRecording && fullHD) ? 1080 : 720
+            if monitorMount && motion.isDeviceMotionAvailable {
+                motion.deviceMotionUpdateInterval = 0.05
+                motion.startDeviceMotionUpdates()
+            }
+            tilt = nil; stale = true; lastFrame = -.infinity
             mode = .aligning
             ready = false
             UIApplication.shared.isIdleTimerDisabled = true
@@ -173,7 +214,10 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         }
     }
     func startLive() {
-        guard mode == .aligning, ready else { return }
+        guard mode == .aligning, canStart else { return }
+        let reference = attitude
+        if let reference, reference.roll > 4 || reference.rotation > 0.35 { return }
+        watch = MountWatch(origin: reference)
         run = UUID()
         meter = TripMeter()
         startedAt = now
@@ -201,6 +245,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                          edge: step == 2 ? .right : nil)
     }
     func finish(showSummary: Bool = false) {
+        if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
+        watch = MountWatch(origin: nil)
+        tilt = nil; powerSaving = false
         waitingForMount = false
         if mode == .live {
             let seconds = max(0, Int(now - startedAt))
@@ -234,7 +281,14 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         }
     }
     func tick() {
-        if mode == .aligning && now - lastFrame > 0.8 && road.suggestion != nil { road = RoadState() }
+        if mode == .aligning || mode == .live {
+            if ProcessInfo.processInfo.thermalState == .critical {
+                finish(); notice = "手机温度过高，已停止相机，请待设备降温。"; return
+            }
+        }
+        if mode == .aligning && now - lastFrame > 0.8 && !stale {
+            road = RoadState(); stale = true; tilt = nil
+        }
         if mode == .parked, let location, abs(location.timestamp.timeIntervalSinceNow) > 30 { self.location = nil }
         guard active else { return }
         if mode == .demo {
@@ -254,9 +308,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             speed = nil; remaining = ""; meter.observe(kmh: nil, at: now)
         }
         warming = ProcessInfo.processInfo.thermalState == .serious
-        if ProcessInfo.processInfo.thermalState == .critical {
-            finish(); notice = "手机温度过高，已停止行程，请待设备降温。"
-        }
+        powerSaving = ProcessInfo.processInfo.isLowPowerModeEnabled
     }
     private func announce() {
         guard mode == .live, let alert, meter.mark(alert, at: now) else { return }

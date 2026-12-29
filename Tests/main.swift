@@ -379,5 +379,52 @@ let blocked = CGRect(x: 130, y: 99, width: 18, height: 20)
 let newLabel = LabelPlacement.center(tip: labelAnchor, size: panelSize, obstacles: [blocked])
 expect((newLabel?.y ?? 150) + 10 < blocked.minY, "label clears adjacent car")
 expect(LabelPlacement.center(tip: labelAnchor, size: panelSize, obstacles: [CGRect(origin: .zero,size: panelSize)]) == nil, "hide label if no space")
+
+func inspectImage(_ brightness: (Int,Int) -> UInt8) -> ViewCondition {
+    let w = 160, h = 96
+    var pixels = [UInt8]()
+    for y in 0..<h {
+        for x in 0..<w {
+            let v = brightness(x,y)
+            pixels.append(contentsOf: [v,v,v,255])
+        }
+    }
+    return pixels.withUnsafeBufferPointer {
+        Pixels(data: $0.baseAddress!, stride: w*4, width: w, height: h).condition()
+    }
+}
+expect(inspectImage { _,_ in 3 } == .dark, "black frame suspends vision")
+expect(inspectImage { _,_ in 252 } == .glare, "whiteout suspends vision")
+expect(inspectImage { _,_ in 128 } == .covered, "featureless view classified as possible obstruction")
+expect(inspectImage { x,_ in UInt8(x) } == .blurred, "smooth gradient lacks edges")
+expect(inspectImage { x,_ in x%10 < 5 ? 16 : 60 } == .dim, "dim texture remains available")
+expect(inspectImage { x,_ in x%10 < 5 ? 90 : 170 } == .normal, "lit texture accepted")
+var imageGate = ImageGate()
+expect(imageGate.check(.glare, time: 1) == .glare, "instant exposure rejection")
+expect(imageGate.check(.normal, time: 1.1) == .recovering, "one good frame cannot restore vision")
+expect(imageGate.check(.normal, time: 3) == .recovering, "discontinuity breaks recovery")
+expect(imageGate.check(.normal, time: 3.6) == .normal, "stable recovery restores vision")
+func attitude(_ degrees: Double, _ rotation: Double = 0) -> AttitudeSample {
+    let angle = degrees * Double.pi / 180
+    return AttitudeSample(gravity: SIMD3(cos(angle),sin(angle),0), rotation: rotation)
+}
+let level = attitude(0)
+expect(close(attitude(6).roll, 6) && close(attitude(-7).angle(from: level), 7), "landscape tilt in degrees")
+expect(close(attitude(180).roll, 0), "opposite landscape orientation is level")
+var watch = MountWatch(origin: level)
+expect(watch.observe(attitude(1,1), horizonError: nil, time: 0) == .moving, "suppress rapid camera rotation")
+expect(watch.observe(level, horizonError: nil, time: 0.3) == .recovering, "wait for vibration to settle")
+expect(watch.observe(level, horizonError: nil, time: 1) == nil, "recover transient shake")
+for i in 0...12 { _ = watch.observe(attitude(5), horizonError: 0, time: 2 + Double(i)/5) }
+expect(!watch.locked, "moderate tilt without lane shift does not latch")
+for i in 0...12 { _ = watch.observe(attitude(5), horizonError: 0.05, time: 5 + Double(i)/5) }
+expect(watch.locked && watch.observe(level, horizonError: 0, time: 9) == .shifted, "sustained combined shift needs parked recalibration")
+var fallbackWatch = MountWatch(origin: nil)
+expect(fallbackWatch.observe(nil, horizonError: 0.06, time: 0) == .tilted, "check horizon without motion sensor")
+let quiet = three.suppressingVision(.shifted)
+expect(quiet.vehicle == nil && quiet.lamp == nil && quiet.distance == nil && quiet.space == nil && quiet.visualSpeed == nil, "do not display stale visual signals")
+expect(Driving.alert(quiet, kmh: 70, settings: Settings()) == nil, "suspended visuals cannot trigger road alerts")
+expect(AnalysisRate.interval(heat: 0, lowPower: false) < AnalysisRate.interval(heat: 1, lowPower: false), "reduce inference load when warm")
+expect(AnalysisRate.interval(heat: 0, lowPower: true) == 0.30 && AnalysisRate.interval(heat: 2, lowPower: true) == 0.4, "thermal limits override power saving")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

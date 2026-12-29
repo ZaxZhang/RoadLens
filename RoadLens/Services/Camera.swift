@@ -121,8 +121,9 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         guard timestamp.isFinite else { return }
         if analyze { recorder.write(sample) }
         let now = ProcessInfo.processInfo.systemUptime
-        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-        guard now - last >= (hot ? 0.4 : 0.16), let buffer = CMSampleBufferGetImageBuffer(sample),
+        let system = ProcessInfo.processInfo
+        let interval = AnalysisRate.interval(heat: system.thermalState.rawValue, lowPower: system.isLowPowerModeEnabled)
+        guard now - last >= interval, let buffer = CMSampleBufferGetImageBuffer(sample),
               slot.wait(timeout: .now()) == .success else { return }
         last = now
         let current = mount

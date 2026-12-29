@@ -7,6 +7,7 @@ final class Detector {
     private let context = CIContext(options: [.cacheIntermediates: false])
     private var buffer: CVPixelBuffer?
     private var tracker = RoadTracker()
+    private var quality = ImageGate()
     private lazy var model: MLModel? = {
         guard let url = Bundle.main.url(forResource: "RoadObjects", withExtension: "mlmodelc") else { return nil }
         let config = MLModelConfiguration()
@@ -15,7 +16,7 @@ final class Detector {
     }()
 
     private(set) var boxes = [CGRect]()
-    func reset() { tracker = RoadTracker(); boxes = [] }
+    func reset() { tracker = RoadTracker(); quality = ImageGate(); boxes = [] }
 
     func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
         process(CIImage(cvPixelBuffer: source), mount: mount, now: now)
@@ -36,7 +37,17 @@ final class Detector {
         guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }
         let frame = Pixels(data: address.assumingMemoryBound(to: UInt8.self),
                            stride: CVPixelBufferGetBytesPerRow(buffer), width: 640, height: 352)
+        let condition = quality.check(frame.condition(), time: now)
+        if condition.blocksVision {
+            tracker = RoadTracker()
+            boxes = []
+            var paused = RoadState()
+            paused.hasModel = objects != nil
+            paused.condition = condition
+            return paused
+        }
         var state = tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        state.condition = condition
         if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
         return state
     }

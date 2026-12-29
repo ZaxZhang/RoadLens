@@ -309,12 +309,15 @@ struct EventStrip: View {
         if drive.mode == .demo { return drive.alert?.rawValue ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
+        if drive.road.condition.blocksVision { return drive.road.condition.rawValue + " · 视觉暂停" }
         if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
         if drive.warming { return "设备较热 · 已降低检测频率" }
         if drive.showRest { return "请在合适地点停车休息" }
         if drive.visualOnly { return "仅视觉估算 · 行车预警暂停" }
         if drive.speed == nil { return "暂无可靠车速 · 行车预警暂停" }
+        if drive.road.condition == .dim { return "光线较暗 · 识别受限" }
         if let route = drive.route, !drive.prefersAmap { return route.name + "  " + drive.remaining }
+        if drive.powerSaving { return "低电量模式 · 已降低检测频率" }
         return nil
     }
     var body: some View {

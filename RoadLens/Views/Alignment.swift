@@ -14,8 +14,12 @@ struct AlignmentScreen: View {
                         Spacer()
                         Button("返回") { drive.finish() }
                     }
-                    Text("直道停正，确认镜头高度，横线对准车道消失点。")
-                        .font(.system(size: 13)).foregroundStyle(Color.mist)
+                    Text("车身停正，横线对准消失点。")
+                        .font(.system(size: 12)).foregroundStyle(Color.mist)
+                    Text(drive.alignmentStatus)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundColor(drive.road.condition.blocksVision ? Color.caution : Color.ocean)
+                        .font(.system(size: 13))
                     Spacer(minLength: 0)
                     HStack {
                         Text("后摄镜头离地")
@@ -32,8 +36,8 @@ struct AlignmentScreen: View {
                     Spacer(minLength: 0)
                     Text("仅供测试，可能误判，不能控制车辆。")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(Color.caution)
-                    Button(drive.ready ? "已校准，开始监测" : "正在打开相机") { drive.startLive() }
-                        .buttonStyle(PrimaryStyle()).disabled(!drive.ready)
+                    Button(drive.canStart ? "已校准，开始监测" : drive.ready ? "请检查画面与支架" : "正在打开相机") { drive.startLive() }
+                        .buttonStyle(PrimaryStyle()).disabled(!drive.canStart)
                 }
                 .padding(.vertical, 8).padding(.leading, 10).frame(width: width)
                 VStack(spacing: 8) {
@@ -74,7 +78,7 @@ struct AlignmentScreen: View {
                                 .background(Color.ocean.opacity(0.12), in: Capsule())
                         }
                     } else {
-                        Text(String(format: "等待稳定车道线 · 按 %.2f m 车道估算 · 可手动校准", drive.laneWidth))
+                        Text(String(format: "按 %.2f m 车道估算 · 保持水平并核对高度", drive.laneWidth))
                             .font(.system(size: 12)).foregroundStyle(Color.mist).frame(height: 44)
                     }
                     Text(drive.denied ? "无定位权限，行车预警暂停" :

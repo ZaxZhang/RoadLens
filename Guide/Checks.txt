@@ -129,7 +129,29 @@ PASS avoid duplicate after seeking
 PASS bounded event log
 PASS label clears adjacent car
 PASS hide label if no space
-131/131 checks passed
+PASS black frame suspends vision
+PASS whiteout suspends vision
+PASS featureless view classified as possible obstruction
+PASS smooth gradient lacks edges
+PASS dim texture remains available
+PASS lit texture accepted
+PASS instant exposure rejection
+PASS one good frame cannot restore vision
+PASS discontinuity breaks recovery
+PASS stable recovery restores vision
+PASS landscape tilt in degrees
+PASS opposite landscape orientation is level
+PASS suppress rapid camera rotation
+PASS wait for vibration to settle
+PASS recover transient shake
+PASS moderate tilt without lane shift does not latch
+PASS sustained combined shift needs parked recalibration
+PASS check horizon without motion sensor
+PASS do not display stale visual signals
+PASS suspended visuals cannot trigger road alerts
+PASS reduce inference load when warm
+PASS thermal limits override power saving
+153/153 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

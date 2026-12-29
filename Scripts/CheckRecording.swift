@@ -66,6 +66,12 @@ enum CheckRecording {
                     precondition(frame.time > last && frame.road.hasModel && frame.image.width == 1280)
                     precondition(!frame.measured && frame.approach == nil)
                     precondition(!frame.street.unavailable && frame.street.limit == nil && frame.entries.isEmpty)
+                    precondition(frame.road.condition == .covered && frame.road.space == nil && frame.cars.isEmpty)
+                    if frames == 0 {
+                        var vision = StreetVision()
+                        let reading = vision.scan(frame.image, time: frame.time)
+                        precondition(!reading.unavailable && reading.limit == nil)
+                    }
                     last = frame.time
                     frames += 1
                 }

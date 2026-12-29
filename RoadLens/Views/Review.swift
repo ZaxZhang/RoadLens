@@ -156,12 +156,17 @@ private struct ReviewPlayer: View {
 
     private func readings(_ f: ReviewFrame) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes == nil ? "未知" : "已识别")" : "车辆模型不可用")
+            if f.road.condition.blocksVision {
+                Label("视觉分析暂停 · " + f.road.condition.rawValue, systemImage: "eye.slash").foregroundStyle(Color.caution)
+            } else {
+                if f.road.condition == .dim { Text("光线较暗 · 请核实识别结果").foregroundStyle(Color.caution) }
+                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes == nil ? "未知" : "已识别")" : "车辆模型不可用")
+            }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
             if f.street.unavailable {
                 Text("行人和标牌识别暂不可用").foregroundStyle(Color.caution)
             }
-            if !f.observations.isEmpty {
+            if !f.road.condition.blocksVision && !f.observations.isEmpty {
                 Text(f.observations.joined(separator: " · ")).foregroundStyle(Color.caution).bold()
             }
             Text("紫框为疑似行人。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)

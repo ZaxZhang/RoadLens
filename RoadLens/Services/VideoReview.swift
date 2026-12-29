@@ -13,6 +13,7 @@ struct ReviewFrame {
     let entries: [Int: String]
 
     var observations: [String] {
+        if road.condition.blocksVision { return road.condition == .recovering ? [] : [road.condition.rawValue] }
         var items = Array(entries.values)
         if !street.people.isEmpty { items.append("疑似行人") }
         if let speed = street.limit { items.append("疑似限速牌 · \(speed)") }
@@ -81,7 +82,11 @@ actor VideoReview {
             let cars = tracks.update(detector.boxes, at: time)
             let lead = cars.first { $0.rect == road.vehicle }?.id
             let result = ranges.observe(id: lead, distance: road.distance, at: time, stationary: stationary)
-            let reading = street.scan(image, time: time)
+            let reading: StreetReading
+            if road.condition.blocksVision {
+                street = StreetVision()
+                reading = StreetReading()
+            } else { reading = street.scan(image, time: time) }
             let entries = entry.update(cars, lanes: road.lanes, time: time)
             return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
                                approach: result, measured: camera.calibrated, street: reading, entries: entries)

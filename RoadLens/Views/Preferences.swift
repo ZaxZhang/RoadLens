@@ -34,6 +34,12 @@ struct Preferences: View {
                 Text("蓝色为本车。仅显示部分已识别车辆和车道线，空白区域仍可能有障碍。标定异常或丢线时回到相机画面。仅限封闭场地测试。")
             }
             Section {
+                Toggle("支架姿态检测", isOn: $drive.monitorMount)
+            } header: { Text("相机自检") }
+            footer: {
+                Text("使用手机姿态和车道线检查支架偏移。坡道与颠簸可能触发暂停。持续偏移请停车结束行程后重新校准。关闭此项仍检查画面质量和地平线。")
+            }
+            Section {
                 Toggle("视觉估速（实验）", isOn: $drive.visualEnabled)
                 Stepper(String(format: "校准车道宽度  %.2f m", drive.laneWidth), value: $drive.laneWidth, in: 2.8...4.2, step: 0.05)
             } header: { Text("视觉辅助") }
@@ -90,7 +96,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.7 · 构建 11").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.8 · 构建 12").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }
