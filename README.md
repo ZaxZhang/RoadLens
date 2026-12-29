@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.1.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.1.0-alpha.1/RoadLens-1.1.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.2.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.2.0-alpha.1/RoadLens-1.2.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 视觉识别性能优化 |
+| 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。 |
 | 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。 |
 | 2026-12-29 22:38 | [v1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) | 新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。 |
 | 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。 |
@@ -57,6 +57,10 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 视觉识别性能
+
+实时监测和离线回看会先检查画面质量。画面过暗、过曝、疑似遮挡、模糊或正在恢复时会跳过车辆与信号灯模型推理，清空跟踪结果。录像仍按原设置运行，无需打开新开关。[测试方法与结果](Guide/Engineering.md#识别性能测试)
 
 ## 体验车辆切入
 

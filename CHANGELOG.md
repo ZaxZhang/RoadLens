@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) · 2026-12-30 01:09（北京时间）
+
+**摘要**　实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。
+
+- 保留模型权重和识别阈值。新增可重复的合成解码基准，尚未测量真机帧率或功耗。
+- [构建 16](https://github.com/ZaxZhang/RoadLens/actions/runs/52570203244)通过 187 项核心检查。未实车验证。
+
 ## [1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) · 2026-12-29 22:50（北京时间）
 
 **摘要**　新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。
