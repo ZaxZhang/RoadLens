@@ -4,12 +4,12 @@ import SwiftUI
 
 enum Mode { case parked, demo, aligning, live }
 enum Sheet: String, Identifiable {
-    case settings, library, routes
+    case settings, library, routes, history, summary
     var id: String { rawValue }
 }
 
 @MainActor
-final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
+final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManagerDelegate {
     @Published var mode = Mode.parked
     @Published var sheet: Sheet?
     @Published var road = RoadState()
@@ -34,6 +34,29 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var saving = false
     @Published var stale = true
 
+    @Published var waitingForMount = false
+    @Published var rotation: CGFloat = 0
+    @Published var captureHeight = 720
+    @Published var focus = false
+    @Published var meters: Double?
+    @Published var lastTrip: Trip?
+    @Published var trips = [Trip]()
+    @Published var showRest = false
+    @Published var fullHD = UserDefaults.standard.bool(forKey: "fullHD") {
+        didSet { UserDefaults.standard.set(fullHD, forKey: "fullHD") }
+    }
+    @Published var restMinutes = UserDefaults.standard.integer(forKey: "restMinutes") {
+        didSet { UserDefaults.standard.set(restMinutes, forKey: "restMinutes") }
+    }
+    @Published var saveHistory = !UserDefaults.standard.bool(forKey: "noHistory") {
+        didSet { UserDefaults.standard.set(!saveHistory, forKey: "noHistory") }
+    }
+    @Published var demoScene: Int?
+    private var meter = TripMeter()
+    private var restUntil = -Double.infinity
+    private var startedAt = 0.0
+    private var openingCamera = false
+
     let camera = Camera()
     let gps = CLLocationManager()
     private let voice = AVSpeechSynthesizer()
@@ -41,25 +64,40 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
     private var needsGPS = false
     private var lastFrame = -Double.infinity
     private var began = Date()
-    private var lastVoice: [RoadAlert: Date] = [:]
     private var now: Double { ProcessInfo.processInfo.systemUptime }
     var reference: Int? { Driving.reference(kmh: speed, seconds: settings.seconds) }
     var alert: RoadAlert? { Driving.alert(road, kmh: speed, settings: settings) }
-    var demoStep: Int { (elapsed / 5) % 4 }
+    var demoStep: Int { demoScene ?? (elapsed / 5) % 4 }
+
+    func chooseScene(_ value: Int?) {
+        guard mode == .demo else { return }
+        demoScene = value.map { min(3, max(0, $0)) }
+        simulate()
+    }
+    func removeTrips(_ ids: Set<UUID>) {
+        trips.removeAll { ids.contains($0.id) }
+        if let lastTrip, ids.contains(lastTrip.id) { self.lastTrip = nil }
+        saveTrips()
+    }
+    private func saveTrips() {
+        if let data = try? JSONEncoder().encode(trips) { UserDefaults.standard.set(data, forKey: "recentTrips") }
+    }
     var active: Bool { mode == .live || mode == .demo }
 
     override init() {
         super.init()
         if let data = UserDefaults.standard.data(forKey: "preferences"),
            let prefs = try? JSONDecoder().decode(Settings.self, from: data) { settings = prefs }
+        if let data = UserDefaults.standard.data(forKey: "recentTrips"),
+           let history = try? JSONDecoder().decode([Trip].self, from: data) { trips = Array(history.prefix(60)) }
         gps.delegate = self
         gps.desiredAccuracy = kCLLocationAccuracyBestForNavigation
         gps.activityType = .automotiveNavigation
-        camera.onReady = { [weak self] id, error in
+        camera.onReady = { [weak self] id, height, error in
             DispatchQueue.main.async {
                 guard let self, self.run == id else { return }
                 if let error { self.finish(); self.notice = error }
-                else { self.ready = true }
+                else { self.captureHeight = height; self.ready = true }
             }
         }
         camera.onFrame = { [weak self] id, state, time in
@@ -89,33 +127,46 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
 
     func align() {
-        guard mode == .parked, !saving else { return }
+        guard mode == .parked, !saving, !openingCamera else { return }
+        guard OrientationPolicy.current.isLandscape else { waitingForMount = true; return }
+        waitingForMount = false
+        openingCamera = true
         cameraDenied = false
         let token = UUID()
         run = token
         Task {
             let ok = await AVCaptureDevice.requestAccess(for: .video)
+            openingCamera = false
             guard token == run, UIApplication.shared.applicationState != .background else { return }
             guard ok else { cameraDenied = true; notice = "请在系统设置中允许相机权限。"; return }
+            let orientation = OrientationPolicy.current
+            guard orientation.isLandscape else { waitingForMount = true; return }
+            rotation = orientation == .landscapeLeft ? 180 : 0
+            OrientationPolicy.lock(orientation)
+            captureHeight = fullHD ? 1080 : 720
             mode = .aligning
             ready = false
             UIApplication.shared.isIdleTimerDisabled = true
             requestLocation()
-            camera.start(id: token, mount: Mount(), live: false, record: false, quota: settings.quotaGB)
+            camera.start(id: token, mount: Mount(), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: fullHD)
         }
     }
     func startLive() {
         guard mode == .aligning, ready else { return }
         run = UUID()
-        lastVoice.removeAll()
+        meter = TripMeter()
+        startedAt = now
+        restUntil = -.infinity
+        meters = nil; lastTrip = nil; focus = false
         lastFrame = -.infinity; stale = true
         began = Date(); elapsed = 0; mode = .live
         let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true)
-        camera.start(id: run, mount: mount, live: true, record: settings.autoRecord, quota: settings.quotaGB)
+        camera.start(id: run, mount: mount, live: true, record: settings.autoRecord, quota: settings.quotaGB, angle: rotation, fullHD: fullHD)
     }
     func demo() {
-        guard mode == .parked else { return }
+        guard mode == .parked, !openingCamera, !saving else { return }
         began = Date(); elapsed = 0
+        demoScene = nil
         mode = .demo
         simulate()
     }
@@ -126,7 +177,19 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
                          lamp: step == 3 ? .red : nil, arrow: step == 3 ? .left : .straight,
                          edge: step == 2 ? .right : nil)
     }
-    func finish() {
+    func finish(showSummary: Bool = false) {
+        waitingForMount = false
+        if mode == .live {
+            let seconds = max(0, Int(now - startedAt))
+            let result = meter.summary(start: began, elapsed: seconds)
+            if saveHistory && seconds >= 5 {
+                trips = Trip.adding(result, to: trips)
+                saveTrips()
+            }
+            if showSummary { lastTrip = result; sheet = .summary }
+        }
+        OrientationPolicy.unlock()
+        showRest = false; meters = nil; focus = false; demoScene = nil
         let usedCamera = mode == .live || mode == .aligning
         run = UUID(); mode = .parked
         road = RoadState(); speed = nil; stale = true
@@ -149,11 +212,21 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
     }
     func tick() {
         guard active else { return }
-        elapsed = max(0, Int(Date().timeIntervalSince(began)))
-        if mode == .demo { simulate(); return }
+        if mode == .demo {
+            elapsed = max(0, Int(Date().timeIntervalSince(began)))
+            simulate(); return
+        }
+        elapsed = max(0, Int(now - startedAt))
+        if meter.restDue(elapsed: elapsed, minutes: restMinutes) {
+            restUntil = now + 15
+            if alert == nil && !voice.isSpeaking && settings.speak {
+                speak("已持续监测\(restMinutes)分钟，请在合适地点停车休息")
+            }
+        }
+        showRest = now < restUntil
         if now - lastFrame > 1.2 { road = RoadState(); stale = true }
         if let location, abs(location.timestamp.timeIntervalSinceNow) > 3 {
-            speed = nil; remaining = ""
+            speed = nil; remaining = ""; meter.observe(kmh: nil, at: now)
         }
         warming = ProcessInfo.processInfo.thermalState == .serious
         if ProcessInfo.processInfo.thermalState == .critical {
@@ -161,10 +234,11 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
     }
     private func announce() {
-        guard settings.speak, mode == .live, let alert, !voice.isSpeaking,
-              Date().timeIntervalSince(lastVoice[alert] ?? .distantPast) > 9 else { return }
-        lastVoice[alert] = Date()
-        let text = AVSpeechUtterance(string: alert.rawValue)
+        guard mode == .live, let alert, meter.mark(alert, at: now) else { return }
+        if settings.speak && !voice.isSpeaking { speak(alert.rawValue) }
+    }
+    private func speak(_ message: String) {
+        let text = AVSpeechUtterance(string: message)
         text.voice = AVSpeechSynthesisVoice(language: "zh-CN")
         voice.speak(text)
     }
@@ -173,7 +247,7 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
         switch gps.authorizationStatus {
         case .notDetermined: gps.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse: denied = false; gps.startUpdatingLocation()
-        default: denied = true; location = nil; speed = nil
+        default: denied = true; location = nil; speed = nil; meter.observe(kmh: nil, at: now)
         }
     }
     func stopLocation() {
@@ -189,12 +263,16 @@ final class Drive: NSObject, ObservableObject, CLLocationManagerDelegate {
         location = loc
         guard mode == .live else { return }
         speed = Driving.speed(mps: loc.speed, accuracy: loc.speedAccuracy, age: -loc.timestamp.timeIntervalSinceNow)
+        if loc.timestamp >= began {
+            meter.observe(kmh: speed, at: loc.timestamp.timeIntervalSinceReferenceDate)
+            meters = meter.sampled > 0 ? meter.meters : nil
+        }
         remaining = route?.progress(loc) ?? ""
         announce()
     }
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         guard needsGPS else { return }
-        speed = nil; location = nil; remaining = ""
+        speed = nil; location = nil; remaining = ""; meter.observe(kmh: nil, at: now)
     }
 
     private func restoreUnfinished() {

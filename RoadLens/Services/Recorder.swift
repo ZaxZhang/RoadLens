@@ -62,7 +62,7 @@ final class Recorder {
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: CVPixelBufferGetWidth(buffer),
             AVVideoHeightKey: CVPixelBufferGetHeight(buffer),
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 5_000_000, AVVideoMaxKeyFrameIntervalKey: 48]
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: (CVPixelBufferGetHeight(buffer) >= 1080 ? 8_000_000 : 5_000_000), AVVideoMaxKeyFrameIntervalKey: 48]
         ]
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         video.expectsMediaDataInRealTime = true

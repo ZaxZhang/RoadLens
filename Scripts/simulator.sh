@@ -1,0 +1,56 @@
+#!/bin/bash
+# Build the app, then boot fresh simulator devices (never existing user devices).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+xcodebuild -version
+xcrun simctl list runtimes
+xcodebuild -project RoadLens.xcodeproj -scheme RoadLens \
+  -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath "$PWD/.build/simulator" CODE_SIGNING_ALLOWED=NO build
+app="$PWD/.build/simulator/Build/Products/Debug-iphonesimulator/RoadLens.app"
+bundle=com.personal.roadlens.app
+out="$PWD/.build/screenshots"
+mkdir -p "$out"
+xcrun simctl list runtimes -j > .build/runtimes.json
+udid=""
+cleanup() {
+  if [[ -n "$udid" ]]; then
+    xcrun simctl shutdown "$udid" || true
+    xcrun simctl delete "$udid" || true
+    udid=""
+  fi
+}
+trap cleanup EXIT
+for model in iPhone-17 "iPhone-SE-3rd-generation" iPhone-17-Pro-Max; do
+  runtime=$(python3 - "$model" <<'PY'
+import json, sys
+runtimes = [r for r in json.load(open(".build/runtimes.json"))["runtimes"]
+            if r["isAvailable"] and ".iOS-" in r["identifier"]]
+for r in sorted(runtimes, key=lambda r: list(map(int, r["version"].split("."))), reverse=True):
+    supported = r.get("supportedDeviceTypes", [])
+    if not supported or any(d["identifier"].endswith("."+sys.argv[1]) for d in supported):
+        print(r["identifier"])
+        break
+else:
+    sys.exit("No installed iOS runtime for "+sys.argv[1])
+PY
+)
+  echo "Testing $model on $runtime"
+  udid=$(xcrun simctl create "RoadLens-$model" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
+  xcrun simctl bootstatus "$udid" -b
+  xcrun simctl install "$udid" "$app"
+  for scene in start landscape demo wide; do
+    wide=NO; demo=NO
+    case "$scene" in
+      landscape) wide=YES ;;
+      demo) demo=YES ;;
+      wide) wide=YES; demo=YES ;;
+    esac
+    xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
+      -PreviewWide "$wide" -PreviewDemo "$demo"
+    sleep 4
+    xcrun simctl io "$udid" screenshot "$out/$model-$scene.png"
+    xcrun simctl terminate "$udid" "$bundle"
+  done
+  cleanup
+done

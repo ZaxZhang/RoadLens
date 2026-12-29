@@ -2,8 +2,35 @@ import AVFoundation
 import SwiftUI
 import Combine
 
+/// Freeze capture at the interface orientation selected during calibration.
+@MainActor
+final class OrientationPolicy: NSObject, UIApplicationDelegate {
+    private static var held: UIInterfaceOrientationMask?
+    private static var scene: UIWindowScene? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive }
+    }
+    static var current: UIInterfaceOrientation { scene?.interfaceOrientation ?? .unknown }
+    static func lock(_ orientation: UIInterfaceOrientation) {
+        held = orientation == .landscapeLeft ? .landscapeLeft : .landscapeRight
+        scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+    }
+    static func unlock() {
+        guard held != nil else { return }
+        held = nil
+        scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+    }
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        #if DEBUG && targetEnvironment(simulator)
+        if UserDefaults.standard.bool(forKey: "PreviewWide") { return .landscapeRight }
+        #endif
+        return Self.held ?? .allButUpsideDown
+    }
+}
+
 @main
 struct RoadLensApp: App {
+    @UIApplicationDelegateAdaptor(OrientationPolicy.self) var policy
     @StateObject private var drive = Drive()
     var body: some Scene {
         WindowGroup {
@@ -20,27 +47,44 @@ struct Dashboard: View {
     @EnvironmentObject var drive: Drive
     @Environment(\.scenePhase) private var phase
     private let pulse = Timer.publish(every: 0.4, on: .main, in: .common).autoconnect()
+
     var body: some View {
-        GeometryReader { geo in
-            let width = geo.size.width
-            let height = geo.size.height
-            let left = min(238, max(184, width * 0.267))
-            ZStack {
-                Color.ink.ignoresSafeArea()
-                if drive.mode == .aligning {
-                    AlignmentScreen()
-                } else {
-                    HStack(spacing: 0) {
-                        Instruments().frame(width: left)
-                        RoadPanel()
-                            .frame(width: width - left, height: height)
+        ZStack {
+            Color.ink.ignoresSafeArea()
+            GeometryReader { geo in
+                let tall = geo.size.width < geo.size.height
+                Group {
+                    switch drive.mode {
+                    case .parked: StartScreen()
+                    case .aligning: AlignmentScreen()
+                    case .live, .demo: Cockpit()
                     }
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .overlay {
+                    if drive.waitingForMount {
+                        MountPrompt().transition(.opacity)
+                    }
+                }
+                .task(id: tall) {
+                    guard !tall, drive.waitingForMount else { return }
+                    try? await Task.sleep(for: .milliseconds(450))
+                    if !Task.isCancelled && drive.waitingForMount { drive.align() }
                 }
             }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
         .onReceive(pulse) { _ in drive.tick() }
+        #if DEBUG && targetEnvironment(simulator)
+        .task {
+            let defaults = UserDefaults.standard
+            if defaults.bool(forKey: "PreviewDemo") {
+                drive.demo()
+                drive.chooseScene(1)
+            }
+        }
+        #endif
         .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.wasInterruptedNotification, object: drive.camera.session)) { _ in
             if drive.mode == .live || drive.mode == .aligning {
                 drive.finish()
@@ -66,6 +110,9 @@ struct Dashboard: View {
                     case .settings: Preferences()
                     case .routes: Routes()
                     case .library: Library()
+                    case .history: TripHistory()
+                    case .summary:
+                        if let trip = drive.lastTrip { TripDetails(trip: trip) }
                     }
                 }
                 .navigationBarTitleDisplayMode(.inline)
@@ -77,6 +124,23 @@ struct Dashboard: View {
             .modifier(ProblemNotice())
         }
         .modifier(ProblemNotice(inSheet: false))
+    }
+}
+
+private struct MountPrompt: View {
+    @EnvironmentObject var drive: Drive
+    var body: some View {
+        ZStack {
+            Color.ink.opacity(0.96).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Image(systemName: "rotate.right").font(.system(size: 41, weight: .light)).foregroundStyle(Color.aqua)
+                Text("停车后，将手机横放").font(.title2.bold())
+                Text("关闭系统竖排方向锁定，左右横放均可。\n校准后方向会固定，直到结束行程。")
+                    .font(.subheadline).foregroundStyle(Color.mist).multilineTextAlignment(.center)
+                Button("返回首页") { drive.waitingForMount = false }
+                    .buttonStyle(PrimaryStyle()).frame(maxWidth: 200)
+            }
+        }
     }
 }
 

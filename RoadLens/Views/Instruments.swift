@@ -19,134 +19,152 @@ struct PrimaryStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
-struct Instruments: View {
+
+struct Cockpit: View {
     @EnvironmentObject var drive: Drive
-    var gps: String {
-        if drive.mode == .demo { return "模拟数据" }
-        if drive.mode == .parked { return "未启动" }
-        if drive.denied { return "未授权定位" }
-        return drive.speed == nil ? "等待 GPS" : "GPS"
-    }
     var body: some View {
         GeometryReader { geo in
-            let small = geo.size.height < 347 || geo.size.width <= 190
-            VStack(spacing: 0) {
-                HStack(spacing: 8) {
-                    Image("Mark").resizable().frame(width: 30, height: 30)
-                    Text("路眸").font(.system(size: 20, weight: .bold))
-                    Text("ROADLENS").tracking(1).font(.system(size: 9, weight: .bold)).foregroundStyle(Color.mist)
-                }.lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 3)
-                HStack(spacing: 5) {
-                    Image(systemName: drive.mode == .demo ? "play.circle.fill" : "location.fill")
-                    Text(gps)
+            let tall = geo.size.height > geo.size.width
+            let gap: CGFloat = tall ? 16 : 10
+            let side = max(183, min(258, geo.size.width * 0.279))
+            let layout = tall ? AnyLayout(VStackLayout(spacing: gap)) : AnyLayout(HStackLayout(spacing: gap))
+            layout {
+                if !drive.focus {
+                    Instruments()
+                        .frame(width: tall ? nil : side, height: tall ? min(324, geo.size.height * 0.405) : nil)
                 }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(drive.mode == .demo ? Color.caution : drive.speed == nil ? Color.mist : Color.aqua)
-                Text(drive.speed.map { String(Int($0.rounded())) } ?? "– –")
-                    .font(.system(size: small ? 63 : min(86, geo.size.width * 0.405), weight: .semibold, design: .rounded))
-                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.64)
-                    .contentTransition(.numericText())
-                    .frame(height: small ? 72 : 93)
-                Text("km/h").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.mist)
-                Spacer(minLength: 4)
-                VStack(spacing: small ? 10 : 15) {
-                    metric("car.rear.fill", "前车估距", drive.road.distance.map { Int($0.rounded()) },
-                           drive.alert == .near ? .caution : .white)
-                    Divider().overlay(.white.opacity(0.08))
-                    metric("timer", "参考间距", drive.reference, .aqua)
+                VStack(spacing: gap) {
+                    RoadPanel()
+                    ControlBar()
                 }
-                .padding(.horizontal, 12).padding(.vertical, small ? 10 : 15)
-                .background(Color.slate, in: RoundedRectangle(cornerRadius: 18))
-                Spacer(minLength: 5)
-                HStack(spacing: 5) {
-                    Image(systemName: "clock")
-                    if drive.active {
-                        Text(String(format: "%02d:%02d:%02d", drive.elapsed / 3600, drive.elapsed / 60 % 60, drive.elapsed % 60))
-                            .monospacedDigit()
-                    } else { Text(Date.now, style: .time) }
-                    Text("·")
-                    Text(String(format: "%.1f 秒", drive.settings.seconds))
-                }.font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
             }
-            .padding(.top, small ? 8 : 17).padding(.bottom, 12).padding(.horizontal, 11)
-            .frame(width: geo.size.width, height: geo.size.height)
+            .padding(tall ? 14 : 9)
         }
         .foregroundStyle(.white)
-        .background(LinearGradient(colors: [.slate.opacity(0.4), .ink, .ink], startPoint: .topLeading, endPoint: .bottom))
-    }
-
-    func metric(_ icon: String, _ title: String, _ value: Int?, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 13, weight: .semibold)).frame(width: 17)
-            Text(title).font(.system(size: 12, weight: .medium))
-            Spacer(minLength: 2)
-            Text(value.map(String.init) ?? "–").font(.system(size: 21, weight: .bold, design: .rounded)).foregroundStyle(color)
-            Text("m").font(.caption)
-        }.foregroundStyle(Color.mist).lineLimit(1).minimumScaleFactor(0.68)
     }
 }
 
-struct RoadPanel: View {
+private struct Instruments: View {
+    @EnvironmentObject var drive: Drive
+
+    private var gps: String {
+        if drive.mode == .demo { return "模拟车速" }
+        if drive.denied { return "未授权定位" }
+        return drive.speed == nil ? "等待 GPS" : "GPS 车速"
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            let dialSize = min(geo.size.width - 26, geo.size.height - (wide ? 42 : 133))
+            let layout = wide ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 2))
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                layout {
+                    dial(size: max(110, min(wide ? geo.size.width * 0.46 : 240, dialSize)))
+                    VStack(spacing: 8) {
+                        metric("car.rear.fill", "前车估距", drive.road.distance.map { Int($0.rounded()) },
+                               drive.alert == .near ? .caution : .white)
+                        Divider()
+                        metric("timer", "参考间距", drive.reference, .aqua)
+                        HStack {
+                            Text("跟车时距")
+                            Spacer()
+                            Text(headway).monospacedDigit()
+                                .foregroundStyle(drive.alert == .near ? Color.caution : Color.white)
+                        }.font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
+                    }
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 5) {
+                    Image(systemName: "clock")
+                    Text(Trip.clock(drive.elapsed))
+                    Spacer(minLength: 2)
+                    if drive.mode == .demo {
+                        Text(String(format: "设定 %.1f s", drive.settings.seconds))
+                    } else {
+                        Text((drive.meters.map { String(format: "%.1f", $0 / 1000) } ?? "–") + " km")
+                    }
+                }.font(.system(size: 12, weight: .medium)).monospacedDigit().foregroundStyle(Color.mist)
+                    .padding(.top, 10)
+            }
+            .lineLimit(1).minimumScaleFactor(0.67)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }.panel()
+    }
+
+    private var headway: String {
+        guard let meters = drive.road.distance, let speed = drive.speed, speed >= 5 else { return "– s" }
+        return String(format: "约 %.1f s", meters * 3.6 / speed)
+    }
+
+    private func dial(size: CGFloat) -> some View {
+        let color: Color = drive.alert == .speed ? .caution : .aqua
+        let fraction = min((drive.speed ?? 0) / 160, 1)
+        return ZStack {
+            Circle().fill(RadialGradient(colors: [color.opacity(0.1), .clear], center: .center, startRadius: 0, endRadius: size / 2))
+            Circle().trim(from: 0, to: 0.75)
+                .stroke(.white.opacity(0.10), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(135))
+            Circle().trim(from: 0, to: 0.75 * fraction)
+                .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(135))
+                .shadow(color: color.opacity(0.4), radius: 5)
+            ForEach(0..<25, id: \.self) { tick in
+                Capsule().fill(Color.mist.opacity(tick % 3 == 0 ? 0.9 : 0.38))
+                    .frame(width: 1.5, height: tick % 3 == 0 ? 7 : 3)
+                    .offset(y: 13 - size / 2)
+                    .rotationEffect(.degrees(-135 + Double(tick) * 11.25))
+            }
+            VStack(spacing: 0) {
+                Text(gps).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
+                Text(drive.speed.map { String(Int($0.rounded())) } ?? "–")
+                    .font(.system(size: size * 0.395, weight: .semibold, design: .rounded))
+                    .monospacedDigit().frame(width: size * 0.74, height: size * 0.46)
+                    .foregroundStyle(drive.alert == .speed ? Color.caution : Color.white)
+                Text("km/h").font(.system(size: 14, weight: .semibold)).foregroundStyle(color)
+            }.offset(y: size * 0.04)
+        }.frame(width: size, height: size)
+    }
+
+    private func metric(_ icon: String, _ title: String, _ value: Int?, _ color: Color) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 13)).frame(width: 17)
+            Text(title).font(.system(size: 12, weight: .medium))
+            Spacer(minLength: 2)
+            Text(value.map(String.init) ?? "–").font(.system(size: 22, weight: .bold, design: .rounded)).foregroundStyle(color)
+            Text("m").font(.caption)
+        }.foregroundStyle(Color.mist)
+    }
+}
+
+private struct RoadPanel: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
         GeometryReader { geo in
-            let live = drive.mode == .live
-            let height = geo.size.height
-            let width = geo.size.width
             ZStack {
-                if live {
-                    ZStack {
-                        CameraSurface(session: drive.camera.session)
-                        RoadOverlay()
+                Color.black
+                if drive.mode == .live {
+                    CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
+                        .aspectRatio(16/9, contentMode: .fit)
+                        .overlay { RoadOverlay() }
+                } else { DemoScene() }
+                VStack(alignment: .leading, spacing: 6) {
+                    StatusRow()
+                    if drive.focus {
+                        Text((drive.speed.map { String(Int($0.rounded())) } ?? "–") + " km/h")
+                            .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                            .padding(.horizontal, 13).padding(.vertical, 6)
+                            .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 14))
                     }
-                    .aspectRatio(16/9, contentMode: .fit)
-                    .frame(width: width, height: height - 64)
-                    .background(Color.black)
-                    .padding(.bottom, 64)
-                } else {
-                    Image("NightRoad").resizable().frame(width: width, height: height)
-                    LinearGradient(stops: [
-                        .init(color: .ink.opacity(0.68), location: 0),
-                        .init(color: .clear, location: 0.38),
-                        .init(color: .clear, location: 0.78),
-                        .init(color: .ink.opacity(0.96), location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                    if drive.mode == .demo { DemoScene() }
-                }
-                VStack(spacing: 6) {
-                    if drive.active { StatusRow() } else { Welcome() }
-                    Spacer()
-                    if drive.active { EventStrip() }
-                    ControlBar()
-                }.padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 8)
-            }.frame(width: width, height: height)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.1)))
+                    Spacer(minLength: 0)
+                    EventStrip().frame(maxWidth: .infinity)
+                }.padding(11)
+            }.frame(width: geo.size.width, height: geo.size.height)
         }
-    }
-}
-
-private struct Welcome: View {
-    @EnvironmentObject var drive: Drive
-    var body: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 7) {
-                    Circle().fill(Color.aqua).frame(width: 7, height: 7)
-                    Text(drive.route?.name ?? "准备出发").font(.system(size: 19, weight: .bold))
-                }
-                Text("仅供辅助提醒，请始终自主驾驶").font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.white.opacity(0.8))
-            }.lineLimit(1).padding(.leading, 6).padding(.top, 3)
-            Spacer()
-            Button { drive.demo() } label: {
-                Label("体验演示", systemImage: "play.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .padding(.horizontal, 14).frame(height: 42)
-                    .background(.white.opacity(0.12), in: Capsule())
-            }.buttonStyle(.plain).disabled(drive.saving)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.1)))
     }
 }
 
@@ -154,26 +172,32 @@ private struct DemoScene: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
         GeometryReader { geo in
-            let close = drive.demoStep == 1
-            let x = geo.size.width / 2
-            let y = geo.size.height * (close ? 0.53 : 0.49)
-            Image(systemName: "car.rear.fill").font(.system(size: close ? 36 : 21))
-                .foregroundStyle(.white).shadow(radius: 2).position(x: x, y: y)
-            Text("\(Int(drive.road.distance ?? 0)) m")
-                .font(.system(size: 13, weight: .bold)).monospacedDigit()
-                .foregroundStyle(Color.ink).padding(.horizontal, 9).padding(.vertical, 4)
-                .background(close ? Color.caution : Color.aqua, in: Capsule())
-                .position(x: x, y: y - (close ? 38 : 28))
-            if drive.demoStep == 2 {
-                Path { path in
-                    path.move(to: CGPoint(x: x, y: geo.size.height * 0.49))
-                    path.addLine(to: CGPoint(x: geo.size.width * 0.87, y: geo.size.height))
-                }.stroke(Color.caution, lineWidth: 5)
-            }
+            let w = geo.size.width, h = geo.size.height
+            let scale = max(h, w * 0.6)
+            let near = drive.alert == .near
+            let color = near ? Color.caution : Color.aqua
+            ZStack {
+                Image("NightRoad").resizable().scaledToFill().frame(width: w, height: h)
+                LinearGradient(colors: [.ink.opacity(0.55), .clear, .clear, .ink.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+                RoundedRectangle(cornerRadius: 9).stroke(color, lineWidth: 2)
+                    .frame(width: scale * 0.35, height: scale * 0.20)
+                    .position(x: w/2, y: h/2 + scale * 0.212)
+                Text("约 \(Int(drive.road.distance ?? 0)) m")
+                    .font(.system(size: 14, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(color, in: Capsule())
+                    .position(x: w/2, y: h/2 + scale * 0.112 - 14)
+                if drive.demoStep == 2 {
+                    Path { path in
+                        path.move(to: CGPoint(x: w/2 + 4, y: h/2))
+                        path.addLine(to: CGPoint(x: w/2 + h * 0.65, y: h))
+                    }.stroke(Color.caution, lineWidth: 5)
+                }
+            }.frame(width: w, height: h)
         }
+        .allowsHitTesting(false)
     }
 }
-
 private struct StatusRow: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
@@ -207,11 +231,12 @@ private struct StatusRow: View {
 private struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
-        if drive.mode == .demo { return drive.alert?.rawValue ?? "模拟路况 · 仅供体验" }
+        if drive.mode == .demo { return drive.alert?.rawValue ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
         if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
         if drive.warming { return "设备较热 · 已降低检测频率" }
+        if drive.showRest { return "请在合适地点停车休息" }
         if drive.speed == nil { return "暂无可靠车速 · 语音提醒暂停" }
         if let route = drive.route { return route.name + "  " + drive.remaining }
         return nil
@@ -229,40 +254,51 @@ private struct EventStrip: View {
 
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
+    @State private var ending = false
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口"]
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
             if drive.mode == .demo {
-                Spacer()
-                Button("退出演示") { drive.finish() }.buttonStyle(PrimaryStyle()).frame(width: 156)
-                Spacer()
-            } else if drive.mode == .parked {
-                control("路线", "map.fill") { drive.sheet = .routes }
-                control("录像库", "play.rectangle.fill") { drive.reload(); drive.sheet = .library }
-                control("设置", "slider.horizontal.3") { drive.sheet = .settings }
-                Spacer(minLength: 3)
-                Button { drive.align() } label: {
-                    Label(drive.saving ? "正在保存" : "开始行程", systemImage: "location.fill")
-                }.buttonStyle(PrimaryStyle()).frame(maxWidth: 186)
+                ForEach(scenes.indices, id: \.self) { index in
+                    let selected = (drive.demoScene ?? -1) + 1 == index
+                    Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
+                        Text(scenes[index]).font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(selected ? Color.ink : Color.white)
+                            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 46)
+                            .background(selected ? Color.aqua : Color.slate, in: Capsule())
+                    }.accessibilityAddTraits(selected ? .isSelected : [])
+                }
+                Button { drive.finish() } label: {
+                    Image(systemName: "xmark").font(.system(size: 16, weight: .bold))
+                        .frame(width: 46, height: 46).background(.white.opacity(0.13), in: Circle())
+                }.accessibilityLabel("退出演示")
             } else {
                 control(drive.recording ? "停录" : "录像", drive.recording ? "stop.circle.fill" : "record.circle") {
                     drive.camera.record(!drive.recording, quota: drive.settings.quotaGB)
                 }
-                control("保护", drive.pinned ? "lock.fill" : "lock.open") { drive.camera.pin() }
+                control(drive.pinned ? "已保护" : "保护", drive.pinned ? "lock.fill" : "lock.open") { drive.camera.pin() }
                     .disabled(!drive.recording || drive.pinned)
                 control(drive.settings.speak ? "语音开" : "语音关", drive.settings.speak ? "speaker.wave.2.fill" : "speaker.slash.fill") {
                     drive.settings.speak.toggle()
                 }
-                Spacer(minLength: 2)
-                Button("结束行程") { drive.finish() }.buttonStyle(PrimaryStyle(stop: true)).frame(maxWidth: 156)
+                control(drive.focus ? "仪表" : "专注", drive.focus ? "gauge.with.dots.needle.50percent" : "viewfinder") {
+                    drive.focus.toggle()
+                }
+                Spacer(minLength: 0)
+                Button("结束行程") { ending = true }.buttonStyle(PrimaryStyle(stop: true)).frame(maxWidth: 142)
+                    .alert("结束本次行程？", isPresented: $ending) {
+                        Button("结束行程", role: .destructive) { drive.finish(showSummary: true) }
+                        Button("继续监测", role: .cancel) {}
+                    } message: { Text("监测和录像会同时停止。") }
             }
-        }.disabled(drive.saving)
+        }.buttonStyle(.plain).disabled(drive.saving)
     }
-    func control(_ label: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+    private func control(_ label: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon).font(.system(size: 18, weight: .medium))
-                Text(label).font(.system(size: 10, weight: .semibold))
-            }.frame(width: 57, height: 48).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+                Text(label).font(.system(size: 11, weight: .medium))
+            }.frame(width: 55, height: 48).background(Color.slate, in: RoundedRectangle(cornerRadius: 14))
+        }
     }
 }

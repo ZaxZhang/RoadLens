@@ -6,12 +6,18 @@ struct Routes: View {
     @StateObject private var planner = Planner()
     @State private var query = ""
     @State private var choice = 0
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @FocusState private var searching: Bool
+
     var body: some View {
-        HStack(spacing: 10) {
+        let tall = verticalSize != .compact
+        let layout = tall ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
                     TextField("输入目的地", text: $query)
                         .textFieldStyle(.roundedBorder)
+                        .focused($searching)
                         .submitLabel(.search)
                         .onSubmit { search() }
                     Button("搜索") { search() }
@@ -36,6 +42,7 @@ struct Routes: View {
                             ForEach(planner.results.indices, id: \.self) { index in
                                 let item = planner.results[index]
                                 Button {
+                                    searching = false
                                     choice = 0
                                     planner.calculate(to: item, from: drive.location)
                                 } label: {
@@ -72,17 +79,21 @@ struct Routes: View {
                     }.buttonStyle(PrimaryStyle())
                 }
             }
-            .frame(minWidth: 225, maxWidth: 340)
-            VStack(spacing: 6) {
-                if let route = displayedRoute {
-                    Map {
-                        MapPolyline(route.polyline).stroke(Color.aqua, lineWidth: 5)
-                    }.id(ObjectIdentifier(route))
-                } else {
-                    Map(initialPosition: .userLocation(fallback: .automatic)) { UserAnnotation() }
+            .frame(minWidth: 225, maxWidth: tall ? .infinity : 340)
+            if !searching {
+                VStack(spacing: 6) {
+                    if let route = displayedRoute {
+                        Map {
+                            MapPolyline(route.polyline).stroke(Color.aqua, lineWidth: 5)
+                        }.id(ObjectIdentifier(route))
+                    } else {
+                        Map(initialPosition: .userLocation(fallback: .automatic)) { UserAnnotation() }
+                    }
+                    Text("按预计时间排序 · 不评估安全性 · 行程中只显示剩余距离")
+                        .font(.caption2).foregroundStyle(Color.mist)
                 }
-                Text("按预计时间排序 · 不评估安全性 · 行程中只显示剩余距离")
-                    .font(.caption2).foregroundStyle(Color.mist)
+                .frame(maxHeight: tall ? 295 : .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
             }
         }
         .padding(.horizontal).padding(.bottom, 8)
@@ -93,5 +104,5 @@ struct Routes: View {
     var displayedRoute: MKRoute? {
         planner.options.indices.contains(choice) ? planner.options[choice] : drive.route?.route
     }
-    func search() { choice = 0; planner.search(query, near: drive.location) }
+    func search() { searching = false; choice = 0; planner.search(query, near: drive.location) }
 }

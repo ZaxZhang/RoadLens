@@ -4,41 +4,59 @@ import AVKit
 struct Library: View {
     @EnvironmentObject var drive: Drive
     @State private var pending: Clip?
+    @State private var lockedOnly = false
+    private var visible: [Clip] { drive.clips.filter { !lockedOnly || $0.pinned } }
+
     var body: some View {
-        Group {
-            if drive.clips.isEmpty {
-                ContentUnavailableView("还没有录像", systemImage: "video", description: Text("行程结束后，可在这里查看、保护或导出片段。"))
+        List {
+            Section {
+                let bytes = drive.clips.reduce(Int64(0)) { $0 + $1.bytes }
+                let quota = Double(drive.settings.quotaGB) * 1_000_000_000
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack {
+                        Label("循环录像", systemImage: "video.fill")
+                        Spacer()
+                        Text(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + " / \(drive.settings.quotaGB) GB")
+                            .foregroundStyle(Color.mist)
+                    }.font(.subheadline)
+                    ProgressView(value: min(1, Double(bytes) / max(1, quota)))
+                        .tint(Double(bytes) > quota * 0.9 ? Color.caution : Color.aqua)
+                    Text("已保护片段不会被自动覆盖。向左轻扫可删除。")
+                        .font(.caption).foregroundStyle(Color.mist)
+                }.padding(.vertical, 4)
+                Picker("筛选", selection: $lockedOnly) {
+                    Text("全部 \(drive.clips.count)").tag(false)
+                    Text("已保护 \(drive.clips.filter(\.pinned).count)").tag(true)
+                }.pickerStyle(.segmented)
+            }
+            if visible.isEmpty {
+                ContentUnavailableView(lockedOnly ? "暂无保护片段" : "还没有录像", systemImage: "video",
+                    description: Text(lockedOnly ? "点击片段旁的锁，即可保护录像。" : "行程结束后，可在这里回放、保护或导出片段。"))
             } else {
-                List {
-                    Section {
-                        ForEach(drive.clips) { clip in
-                            HStack {
-                                NavigationLink {
-                                    Playback(clip: clip)
-                                } label: {
-                                    Image(systemName: "play.rectangle.fill").font(.title).foregroundStyle(Color.aqua)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(clip.date.formatted(date: .abbreviated, time: .standard))
-                                        Text(clip.size + (clip.pinned ? "  ·  已保护" : "") +
-                                             (clip.url.lastPathComponent.contains("Recovered") ? "  ·  中断恢复" : ""))
-                                            .font(.caption).foregroundStyle(Color.mist)
-                                    }
+                ForEach(visible) { clip in
+                    NavigationLink {
+                        Playback(clip: clip)
+                    } label: {
+                        HStack(spacing: 11) {
+                            ClipPreview(clip: clip)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(clip.date.formatted(date: .omitted, time: .standard)).font(.headline.monospacedDigit())
+                                Text(clip.date.formatted(date: .numeric, time: .omitted) + " · " + clip.size)
+                                    .font(.caption).foregroundStyle(Color.mist)
+                                if clip.url.lastPathComponent.contains("Recovered") {
+                                    Text("中断恢复").font(.caption).foregroundStyle(Color.caution)
                                 }
-                                Button {
-                                    drive.change(clip, delete: false)
-                                } label: {
-                                    Image(systemName: clip.pinned ? "lock.fill" : "lock.open").frame(width: 42, height: 42)
-                                }.buttonStyle(.borderless).accessibilityLabel(clip.pinned ? "取消保护" : "保护片段")
-                                ShareLink(item: clip.url) { Image(systemName: "square.and.arrow.up").frame(width: 42, height: 42) }
-                                    .buttonStyle(.borderless)
-                                Button(role: .destructive) { pending = clip } label: {
-                                    Image(systemName: "trash").frame(width: 42, height: 42)
-                                }.buttonStyle(.borderless).accessibilityLabel("删除")
                             }
+                            Spacer(minLength: 1)
+                            Button { drive.change(clip, delete: false) } label: {
+                                Image(systemName: clip.pinned ? "lock.fill" : "lock.open")
+                                    .foregroundStyle(clip.pinned ? Color.aqua : Color.mist)
+                                    .frame(width: 44, height: 44)
+                            }.buttonStyle(.borderless).accessibilityLabel(clip.pinned ? "取消保护" : "保护片段")
                         }
-                    } header: {
-                        let bytes = drive.clips.reduce(Int64(0)) { $0 + $1.bytes }
-                        Text("本机已用 " + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + " · 保护片段不会被循环覆盖")
+                    }.swipeActions(allowsFullSwipe: false) {
+                        Button("删除", role: .destructive) { pending = clip }
+                        ShareLink(item: clip.url) { Label("导出", systemImage: "square.and.arrow.up") }.tint(Color.blue)
                     }
                 }
             }
@@ -67,5 +85,40 @@ private struct Playback: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { ShareLink(item: clip.url) }
             }
+    }
+}
+
+private struct ClipPreview: View {
+    let clip: Clip
+    @State private var frame: UIImage?
+    @State private var length: String?
+
+    var body: some View {
+        ZStack {
+            Color.slate
+            if let frame { Image(uiImage: frame).resizable().scaledToFill() }
+            else { Image(systemName: "play.fill").foregroundStyle(Color.aqua) }
+        }
+        .frame(width: 94, height: 56)
+        .overlay(alignment: .bottomTrailing) {
+            if let length {
+                Text(length).font(.caption2.monospacedDigit()).padding(3)
+                    .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4)).padding(3)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+        .task(id: clip.url) {
+            let asset = AVURLAsset(url: clip.url)
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 320, height: 180)
+            if let time = try? await asset.load(.duration), time.seconds.isFinite, (0...86400).contains(time.seconds) {
+                length = String(format: "%d:%02d", Int(time.seconds) / 60, Int(time.seconds) % 60)
+            }
+            guard !Task.isCancelled else { return }
+            if let result = try? await generator.image(at: .zero), !Task.isCancelled {
+                frame = UIImage(cgImage: result.image)
+            }
+        }
     }
 }

@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import SwiftUI
 
 final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
@@ -18,7 +18,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var analyze = false
 
     var onFrame: ((UUID, RoadState, Double) -> Void)?
-    var onReady: ((UUID, String?) -> Void)?
+    var onReady: ((UUID, Int, String?) -> Void)?
     var onRecord: ((Bool, Bool, String?) -> Void)? {
         didSet { recorder.onChange = onRecord }
     }
@@ -44,20 +44,35 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         if let format = [kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange].first(where: formats.contains) {
             output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: format]
         }
-        if let link = output.connection(with: .video) {
-            if link.isVideoRotationAngleSupported(0) { link.videoRotationAngle = 0 }
-            if link.isVideoStabilizationSupported { link.preferredVideoStabilizationMode = .off }
-        }
         configured = true
+    }
+
+    private func prepareCapture(angle: CGFloat, fullHD: Bool) throws -> Int {
+        session.beginConfiguration()
+        defer { session.commitConfiguration() }
+        let useHD = fullHD && session.canSetSessionPreset(.hd1920x1080)
+        session.sessionPreset = useHD ? .hd1920x1080 : .hd1280x720
+        guard let link = output.connection(with: .video),
+              link.isVideoRotationAngleSupported(angle) else { throw CameraError.noCamera }
+        // Physically rotate the pixels once. Recording and detection receive the same upright frame.
+        link.videoRotationAngle = angle
+        if link.isVideoStabilizationSupported { link.preferredVideoStabilizationMode = .off }
+        return useHD ? 1080 : 720
     }
     private enum CameraError: LocalizedError {
         case noCamera
         var errorDescription: String? { "无法使用后置广角相机。请用 iPhone 真机，或先体验演示。" }
     }
-    func start(id: UUID, mount: Mount, live: Bool, record: Bool, quota: Int) {
+    func start(id: UUID, mount: Mount, live: Bool, record: Bool, quota: Int, angle: CGFloat, fullHD: Bool) {
         setup.async {
             do {
                 try self.configure()
+                let height: Int
+                if live {
+                    height = self.session.sessionPreset == .hd1920x1080 ? 1080 : 720
+                } else {
+                    height = try self.prepareCapture(angle: angle, fullHD: fullHD)
+                }
                 if !self.session.isRunning { self.session.startRunning() }
                 guard self.session.isRunning else { throw CameraError.noCamera }
                 if let input = self.session.inputs.first as? AVCaptureDeviceInput {
@@ -71,9 +86,9 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                     self.mount.fieldOfView = fov
                     self.vision.async { self.detector.reset() }
                     if record { self.recorder.start(quotaGB: quota) }
-                    self.onReady?(id, nil)
+                    self.onReady?(id, height, nil)
                 }
-            } catch { self.onReady?(id, error.localizedDescription) }
+            } catch { self.onReady?(id, 0, error.localizedDescription) }
         }
     }
     func stop(completion: @escaping () -> Void) {
@@ -117,17 +132,35 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 private final class LensView: UIView {
     override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
     var preview: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+    var angle: CGFloat = 0
+
+    func updateRotation() {
+        guard let link = preview.connection else { return }
+        if link.isVideoRotationAngleSupported(angle), link.videoRotationAngle != angle {
+            link.videoRotationAngle = angle
+        }
+    }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        updateRotation()
+    }
 }
+
 struct CameraSurface: UIViewRepresentable {
     let session: AVCaptureSession
+    let angle: CGFloat
+    let ready: Bool
     func makeUIView(context: Context) -> UIView {
         let view = LensView()
+        view.angle = angle
         view.preview.session = session
         view.preview.videoGravity = .resizeAspect
+        view.updateRotation()
         return view
     }
     func updateUIView(_ uiView: UIView, context: Context) {
-        guard let link = (uiView as? LensView)?.preview.connection else { return }
-        if link.isVideoRotationAngleSupported(0), link.videoRotationAngle != 0 { link.videoRotationAngle = 0 }
+        guard let view = uiView as? LensView else { return }
+        view.angle = angle
+        if ready { view.updateRotation() }
     }
 }

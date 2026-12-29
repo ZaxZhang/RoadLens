@@ -36,10 +36,10 @@ struct AlignmentScreen: View {
                 }
                 .padding(.vertical, 8).padding(.leading, 10).frame(width: width)
                 VStack(spacing: 8) {
-                    Text("横屏固定 · 镜头朝正前方 · 保持画面水平")
+                    Text("\(drive.captureHeight)p · 镜头朝正前方 · 保持画面水平")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.mist)
-                    CameraSurface(session: drive.camera.session)
+                    CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
                         .aspectRatio(16/9, contentMode: .fit)
                         .overlay {
                             GeometryReader { frame in
