@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [0.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.6.0-alpha.1) · 2026-12-29 21:31（北京时间）
+
+**摘要**　新增 3D 道路视图。演示默认开启，离线分析可切换原画、标注与 3D，实拍监测可在设置中单独开启。
+
+- 仪表与专注模式支持日夜配色、车辆位置、车道线和前车距离显示。投影条件不足时回到原画或标注。未增加车辆控制功能。
+- [构建 10](https://github.com/ZaxZhang/RoadLens/actions/runs/52529637869)通过 119 项核心检查。[界面示例](Guide/Screens.md)使用模拟数据。未实车验证。
+
 ## [0.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) · 2026-12-29 21:17（北京时间）
 
 **摘要**　支持导入行车视频逐帧分析，显示车辆追踪编号、车道线和实验性接近速度、预计碰撞时间。
