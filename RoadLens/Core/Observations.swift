@@ -98,7 +98,7 @@ enum LabelPlacement {
         for dy in [0.0, 8, 16, 24] {
             let y = tip.y - 13 - dy
             let rect = CGRect(x: x-31, y: y-10, width: 62, height: 20)
-            if rect.minY > 48 && rect.maxY < size.height && !obstacles.contains(where: { $0.intersects(rect) }) {
+            if rect.minY > 48 && rect.maxY < size.height && !obstacles.contains(where: { $0.intersects(rect.insetBy(dx: -2, dy: -2)) }) {
                 return CGPoint(x: x, y: y)
             }
         }
