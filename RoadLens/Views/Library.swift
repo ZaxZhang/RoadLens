@@ -20,7 +20,7 @@ struct Library: View {
                             .foregroundStyle(Color.mist)
                     }.font(.subheadline)
                     ProgressView(value: min(1, Double(bytes) / max(1, quota)))
-                        .tint(Double(bytes) > quota * 0.9 ? Color.caution : Color.aqua)
+                        .tint(Double(bytes) > quota * 0.9 ? Color.caution : Color.ocean)
                     Text("已保护片段不会被自动覆盖。向左轻扫可删除。")
                         .font(.caption).foregroundStyle(Color.mist)
                 }.padding(.vertical, 4)
@@ -50,7 +50,7 @@ struct Library: View {
                             Spacer(minLength: 1)
                             Button { drive.change(clip, delete: false) } label: {
                                 Image(systemName: clip.pinned ? "lock.fill" : "lock.open")
-                                    .foregroundStyle(clip.pinned ? Color.aqua : Color.mist)
+                                    .foregroundStyle(clip.pinned ? Color.ocean : Color.mist)
                                     .frame(width: 44, height: 44)
                             }.buttonStyle(.borderless).accessibilityLabel(clip.pinned ? "取消保护" : "保护片段")
                         }
@@ -97,7 +97,7 @@ private struct ClipPreview: View {
         ZStack {
             Color.slate
             if let frame { Image(uiImage: frame).resizable().scaledToFill() }
-            else { Image(systemName: "play.fill").foregroundStyle(Color.aqua) }
+            else { Image(systemName: "play.fill").foregroundStyle(Color.ocean) }
         }
         .frame(width: 94, height: 56)
         .overlay(alignment: .bottomTrailing) {

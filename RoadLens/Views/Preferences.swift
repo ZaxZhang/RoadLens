@@ -2,8 +2,24 @@ import SwiftUI
 
 struct Preferences: View {
     @EnvironmentObject var drive: Drive
+    @AppStorage("appearance") private var appearance = 0
     var body: some View {
         Form {
+            Section("座舱与外观") {
+                Picker("外观", selection: $appearance) {
+                    Text("跟随系统").tag(0)
+                    Text("日间").tag(1)
+                    Text("夜间").tag(2)
+                }.pickerStyle(.segmented)
+                Toggle("默认进入专注模式", isOn: $drive.preferFocus)
+            }
+            Section {
+                Toggle("视觉估速（实验）", isOn: $drive.visualEnabled)
+                Stepper(String(format: "校准车道宽度  %.2f m", drive.laneWidth), value: $drive.laneWidth, in: 2.8...4.2, step: 0.05)
+            } header: { Text("视觉辅助") }
+            footer: {
+                Text("在平直标线之间停车。请按实际车道宽度设置，默认 3.50 米。校准建议需核对后采用。运动估算只作显示，计算预警和里程仍需 GPS。")
+            }
             Section {
                 Toggle("允许行车录像", isOn: $drive.allowRecording)
                 if drive.allowRecording {
@@ -19,9 +35,6 @@ struct Preferences: View {
             } header: { Text("行车记录") }
             footer: {
                 Text(drive.allowRecording ? "录像左下角永久写入手机本地日期和时间。无声录像每分钟分段，720p 约 38 MB，1080p 约 60 MB。空间不足时清理最旧的未保护片段。锁屏或退到后台将结束行程。" : "关闭后仅在内存中分析相机画面，隐藏录像和保护按钮。已保存的视频仍在录像库。")
-            }
-            Section("座舱") {
-                Toggle("默认进入专注模式", isOn: $drive.preferFocus)
             }
             Section {
                 Toggle("中文语音提醒", isOn: $drive.settings.speak)
@@ -57,7 +70,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.3 · 实验版").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.4 · 实验版").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }

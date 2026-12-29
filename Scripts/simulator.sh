@@ -41,16 +41,20 @@ PY
   udid=$(xcrun simctl create "RoadLens-$model" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
   xcrun simctl bootstatus "$udid" -b
   xcrun simctl install "$udid" "$app"
-  for scene in start landscape demo wide focus; do
-    wide=NO; demo=NO; focus=NO
+  # A public landmark, never a tester's location.
+  xcrun simctl privacy "$udid" grant location "$bundle"
+  xcrun simctl location "$udid" set 31.2397,121.4900
+  for scene in start landscape night demo wide focus; do
+    wide=NO; demo=NO; focus=NO; theme=1
     case "$scene" in
       landscape) wide=YES ;;
+      night) wide=YES; theme=2 ;;
       demo) demo=YES ;;
       wide) wide=YES; demo=YES ;;
-      focus) wide=YES; demo=YES; focus=YES ;;
+      focus) wide=YES; demo=YES; focus=YES; theme=2 ;;
     esac
     xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
-      -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus"
+      -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus" -appearance "$theme"
     file="$out/$model-$scene.png"
     for attempt in 1 2 3 4 5; do
       sleep 6

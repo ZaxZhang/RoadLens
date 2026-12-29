@@ -191,6 +191,8 @@ private struct Stable<T: Equatable> {
 }
 
 struct RoadTracker {
+    private var calibration = LaneCalibration()
+    private var motion = VisualMotion()
     private var lastTime = -Double.infinity
     private var oldMount: Mount?
     private var oldBox: CGRect?
@@ -208,8 +210,22 @@ struct RoadTracker {
         let colors = lights.compactMap { pixels.color(in: $0.rect) }
         result.lamp = color.update(colors.count == lights.count && colors.allSatisfy({ $0 == colors.first }) ? colors.first : nil)
         let cars = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
-        let lanes = pixels.boundaries(horizon: mount.horizon, ignoring: cars)
+        var lanes = pixels.boundaries(horizon: mount.horizon, ignoring: cars)
+        if !mount.calibrated && lanes == nil {
+            // Recover when the same phone has been mounted at a different pitch.
+            for seed in [0.46, 0.36, 0.56] where abs(seed - mount.horizon) > 0.025 {
+                lanes = pixels.boundaries(horizon: seed, ignoring: cars)
+                if lanes != nil { break }
+            }
+        }
         result.lanes = lanes
+        if !mount.calibrated {
+            result.suggestion = calibration.observe(lanes, mount: mount, at: now)
+            return result
+        }
+        if mount.measureMotion {
+            result.visualSpeed = motion.measure(pixels, lanes: objects == nil ? nil : lanes, mount: mount, cars: cars, at: now)
+        }
         var danger: RoadAlert?, paint: Arrow?, target: CGRect?, gap: Double?
         if let lanes, mount.calibrated {
             if abs(lanes.offset) >= 0.22 { danger = lanes.offset < 0 ? .left : .right }

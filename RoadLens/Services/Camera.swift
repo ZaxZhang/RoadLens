@@ -116,8 +116,10 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     func pin() { frames.async { self.recorder.protect() } }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sample: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard let id = activeID, analyze else { return }
-        recorder.write(sample)
+        guard let id = activeID else { return }
+        let timestamp = CMSampleBufferGetPresentationTimeStamp(sample).seconds
+        guard timestamp.isFinite else { return }
+        if analyze { recorder.write(sample) }
         let now = ProcessInfo.processInfo.systemUptime
         let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         guard now - last >= (hot ? 0.4 : 0.16), let buffer = CMSampleBufferGetImageBuffer(sample),
@@ -128,7 +130,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         vision.async {
             defer { self.slot.signal() }
             autoreleasepool {
-                if let result = self.detector.process(image.pixels, mount: current, now: now) {
+                if let result = self.detector.process(image.pixels, mount: current, now: timestamp) {
                     self.onFrame?(id, result, now)
                 }
             }

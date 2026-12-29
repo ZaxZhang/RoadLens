@@ -3,170 +3,253 @@ import MapKit
 
 struct StartScreen: View {
     @EnvironmentObject var drive: Drive
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("appearance") private var appearance = 0
     @AppStorage("preferAmap") private var preferAmap = false
-    private var today: [Trip] { drive.trips.filter { Calendar.current.isDateInToday($0.start) } }
 
     var body: some View {
         GeometryReader { geo in
-            let tall = geo.size.width < geo.size.height
-            let gap: CGFloat = geo.size.height < 700 ? 12 : 19
-            if tall {
-                VStack(spacing: gap) {
+            let portrait = geo.size.height > geo.size.width
+            let compact = geo.size.height < 710
+            if portrait {
+                VStack(spacing: compact ? 10 : 15) {
                     HStack {
-                        brand
+                        Label("路眸", systemImage: "road.lanes").font(.title2.bold())
                         Spacer()
-                        clock(size: 24)
+                        clock
+                        more
                     }
-                    panorama
-                    summary
-                    dock(vertical: false)
-                    launch
-                }.padding(.horizontal, 17).padding(.vertical, 14)
+                    HomeMap()
+                    HStack(spacing: 10) {
+                        tripCard
+                        musicCard
+                    }.frame(height: compact ? 89 : 102)
+                    launch.frame(height: compact ? 68 : 76)
+                    dock(vertical: false).frame(height: 78)
+                }.padding(.horizontal, 14).padding(.vertical, 8)
             } else {
-                HStack(spacing: 13) {
-                    dock(vertical: true).frame(width: 78)
-                    panorama
-                    VStack(alignment: .leading, spacing: 10) {
-                        brand
-                        Spacer(minLength: 0)
-                        clock(size: 44)
-                        Text(Date.now, format: .dateTime.month().day().weekday(.wide))
-                            .font(.system(size: 14)).foregroundStyle(Color.mist)
-                        Spacer(minLength: 0)
-                        summary
+                HStack(spacing: 12) {
+                    dock(vertical: true).frame(width: 73)
+                    HomeMap()
+                    VStack(spacing: 11) {
+                        HStack { clock; Spacer(); more }
+                        tripCard
+                        musicCard
                         launch
-                    }.frame(width: min(248, max(189, geo.size.width * 0.288)))
-                }.padding(.horizontal, 10).padding(.vertical, 12)
+                    }.frame(width: min(254, max(196, geo.size.width * 0.29)))
+                }.padding(10)
             }
         }
-        .background(LinearGradient(colors: [Color(red: 0.063, green: 0.13, blue: 0.19), .ink, .ink],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
-        .foregroundStyle(.white).buttonStyle(.plain).disabled(drive.saving)
+        .foregroundStyle(.primary)
+        .buttonStyle(.plain)
+        .background(LinearGradient(colors: [Color.canvasTop, Color.ink], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
+        .disabled(drive.saving)
     }
 
-    private var brand: some View {
-        HStack(spacing: 9) {
-            Image("Mark").resizable().frame(width: 30, height: 30)
-            Text("路眸").font(.system(size: 19, weight: .bold))
-            Text("ROADLENS").tracking(1.2).font(.system(size: 9, weight: .heavy)).foregroundStyle(Color.mist)
+    private var clock: some View {
+        TimelineView(.everyMinute) { tick in
+            Text(Trip.timeOfDay(tick.date))
+                .font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
         }
     }
 
-    private func clock(size: CGFloat) -> some View {
-        TimelineView(.everyMinute) { timeline in
-            Text(Trip.timeOfDay(timeline.date))
-                .font(.system(size: size, weight: .medium, design: .rounded)).monospacedDigit()
-        }
+    private var more: some View {
+        Menu {
+            Button { drive.demo() } label: { Label("体验演示", systemImage: "play.circle") }
+            Picker("外观", selection: $appearance) {
+                Label("跟随系统", systemImage: "circle.lefthalf.filled").tag(0)
+                Label("日间模式", systemImage: "sun.max.fill").tag(1)
+                Label("夜间模式", systemImage: "moon.fill").tag(2)
+            }
+            Button { drive.sheet = .settings } label: { Label("行车设置", systemImage: "gearshape") }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .bold))
+                .frame(width: 42, height: 34).background(Color.slate, in: Capsule()).frame(minHeight: 44)
+        }.accessibilityLabel("更多选项")
     }
 
-    private var panorama: some View {
-        GeometryReader { geo in
-            ZStack {
-                if let plan = drive.route, !preferAmap {
-                    Map(interactionModes: []) {
-                        MapPolyline(plan.route.polyline).stroke(Color.aqua, lineWidth: 5)
-                        Marker(plan.name, coordinate: plan.destination.placemark.coordinate).tint(.orange)
-                    }.id(ObjectIdentifier(plan.route))
-                } else {
-                    Image("NightRoad").resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                }
-                LinearGradient(colors: [.ink.opacity(0.72), .clear, .clear, .ink.opacity(0.94)],
-                               startPoint: .top, endPoint: .bottom).allowsHitTesting(false)
-                VStack(spacing: 0) {
-                    HStack {
-                        Label(drive.recordingPolicy.description, systemImage: drive.allowRecording ? "video.fill" : "video.slash")
-                            .font(.system(size: 13, weight: .medium))
-                        Spacer()
-                        Button { drive.demo() } label: {
-                            Label("体验演示", systemImage: "play.fill").font(.system(size: 13, weight: .semibold))
-                                .padding(.horizontal, 13).frame(height: 36)
-                                .background(.ultraThinMaterial, in: Capsule()).frame(height: 44)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    if let plan = drive.route, !preferAmap {
-                        Button { drive.sheet = .routes } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(plan.name).font(.headline)
-                                    Text(String(format: "%.1f km · 预计 %d 分钟", plan.route.distance / 1000, max(1, Int(ceil(plan.route.expectedTravelTime / 60)))))
-                                        .font(.subheadline).foregroundStyle(Color.aqua)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                            }.padding(14).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
-                        }
-                    } else {
-                        Text("仅供辅助提醒 · 请始终自主驾驶")
-                            .font(.system(size: 12, weight: .medium)).shadow(radius: 3)
-                    }
-                }.padding(.top, 9).padding(.horizontal, 14).padding(.bottom, 15).lineLimit(1).minimumScaleFactor(0.8)
-            }.frame(width: geo.size.width, height: geo.size.height)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.white.opacity(0.1)))
-    }
-
-    private var summary: some View {
-        let trips = today
+    private var tripCard: some View {
+        let trips = drive.trips.filter { Calendar.current.isDateInToday($0.start) }
         let km = trips.reduce(0.0) { $0 + $1.meters } / 1000
         let empty = !trips.isEmpty && !trips.contains { $0.sampledSeconds > 0 }
         return Button { drive.sheet = .history } label: {
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("今日行程")
+                    Label("今日行程", systemImage: "flag.checkered").font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text("历史").foregroundStyle(Color.mist)
-                    Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Color.mist)
-                }.font(.system(size: 13, weight: .semibold))
+                    Image(systemName: "chevron.right").font(.caption.bold())
+                }.foregroundStyle(Color.mist)
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(empty ? "–" : String(format: "%.1f", km)).font(.system(size: 26, weight: .semibold, design: .rounded))
-                    Text("km").font(.system(size: 14)).foregroundStyle(Color.aqua)
-                    Spacer(minLength: 3)
-                    Text(Trip.clock(trips.reduce(0) { $0 + $1.seconds })).font(.system(size: 14, design: .rounded))
-                        .foregroundStyle(Color.mist)
+                    Text(empty ? "–" : String(format: "%.1f", km)).font(.system(size: 28, weight: .semibold, design: .rounded))
+                    Text("km").font(.system(size: 14, weight: .medium))
+                    Spacer(minLength: 1)
+                    Text(Trip.clock(trips.reduce(0) { $0 + $1.seconds })).font(.system(size: 12, design: .rounded)).foregroundStyle(Color.mist)
                 }.monospacedDigit()
-            }.lineLimit(1).minimumScaleFactor(0.7).padding(15).panel()
-        }.fixedSize(horizontal: false, vertical: true)
+            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).panel()
+        }
     }
 
-    private func dock(vertical: Bool) -> some View {
-        let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        return layout {
-            shortcut("location.north.fill", preferAmap ? "高德地图" : "导航", .blue) { drive.sheet = .routes }
-            shortcut("music.note", "网易云", Color(red: 0.95, green: 0.23, blue: 0.32)) { drive.sheet = .music }
-            shortcut("play.rectangle.fill", "录像库", Color(red: 0.03, green: 0.62, blue: 0.55)) { drive.reload(); drive.sheet = .library }
-            shortcut("gearshape.fill", "设置", Color(red: 0.35, green: 0.43, blue: 0.55)) { drive.sheet = .settings }
-        }.padding(.vertical, 8).frame(height: vertical ? nil : 91).panel()
-    }
-
-    private func shortcut(_ icon: String, _ name: String, _ color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 21, weight: .semibold))
-                    .frame(width: 43, height: 43)
-                    .background(color.gradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                Text(name).font(.system(size: 12, weight: .medium)).lineLimit(1)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+    private var musicCard: some View {
+        Button { drive.sheet = .music } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "waveform").font(.system(size: 22, weight: .bold))
+                    .frame(width: 46, height: 46).foregroundStyle(.white)
+                    .background(LinearGradient(colors: [.pink, .purple], startPoint: .bottomLeading, endPoint: .topTrailing),
+                                in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("网易云音乐").font(.system(size: 15, weight: .semibold))
+                    Text("音乐与歌单").font(.system(size: 12)).foregroundStyle(Color.mist)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.right").font(.caption.bold()).foregroundStyle(Color.mist)
+            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 13)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).panel()
         }
     }
 
     private var launch: some View {
         Button { drive.align() } label: {
             HStack(spacing: 10) {
-                Image(systemName: "location.north.fill")
-                Text(drive.saving ? "正在保存录像" : "开始监测")
-                Spacer()
-                Image(systemName: "arrow.right").font(.system(size: 18, weight: .semibold))
-            }.padding(.horizontal, 21)
-        }.buttonStyle(PrimaryStyle())
+                Image(systemName: "road.lanes").font(.system(size: 27, weight: .medium))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(drive.saving ? "正在保存" : "开始监测").font(.system(size: 18, weight: .bold))
+                    Text(drive.recordingPolicy.description + " · 停车校准").font(.system(size: 12)).opacity(0.93)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.right.circle.fill").font(.system(size: 24))
+            }.lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 15).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(.white)
+                .background(LinearGradient(colors: [Color(red: 0.12, green: 0.48, blue: 1), Color(red: 0.21, green: 0.25, blue: 0.87)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+    }
+
+    private func dock(vertical: Bool) -> some View {
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
+            app("location.north.fill", preferAmap ? "高德" : "导航", .blue, .indigo) { drive.sheet = .routes }
+            app("play.rectangle.fill", "录像", .orange, .red) { drive.reload(); drive.sheet = .library }
+            app(scheme == .dark ? "moon.stars.fill" : "sun.max.fill", "外观", .purple, .indigo) {
+                appearance = scheme == .dark ? 1 : 2
+            }
+            app("gearshape.fill", "设置", .gray, Color(red: 0.25, green: 0.29, blue: 0.36)) { drive.sheet = .settings }
+        }.padding(vertical ? .vertical : .horizontal, 6).panel()
+    }
+
+    private func app(_ icon: String, _ title: String, _ start: Color, _ end: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 22, weight: .semibold))
+                    .frame(width: 44, height: 44).foregroundStyle(.white)
+                    .background(LinearGradient(colors: [start, end], startPoint: .top, endPoint: .bottomTrailing),
+                                in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                Text(title).font(.system(size: 12, weight: .medium))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+        }
+    }
+}
+
+private struct HomeMap: View {
+    @EnvironmentObject var drive: Drive
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("preferAmap") private var preferAmap = false
+    @State private var position = MapCameraPosition.automatic
+    @State private var following = true
+    @State private var awaiting = false
+    private var plan: PlannedTrip? { preferAmap ? nil : drive.route }
+
+    var body: some View {
+        Map(position: $position, interactionModes: [.pan, .zoom]) {
+            if let fix = drive.location {
+                Annotation("当前位置", coordinate: fix.coordinate) {
+                    Circle().fill(Color.blue).frame(width: 20, height: 20)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .background(Circle().fill(Color.blue.opacity(0.18)).frame(width: 50, height: 50))
+                        .shadow(color: .black.opacity(0.25), radius: 4)
+                }.annotationTitles(.hidden)
+            }
+            if let plan {
+                MapPolyline(plan.route.polyline).stroke(Color.blue, lineWidth: 6)
+                Marker(plan.name, coordinate: plan.destination.placemark.coordinate).tint(.red)
+            }
+        }
+        .mapStyle(.standard(elevation: .flat, emphasis: .muted))
+        .mapControls { }
+        .overlay(alignment: .top) {
+            HStack(spacing: 8) {
+                Button { drive.sheet = .routes } label: {
+                    HStack(spacing: 9) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Color.ocean)
+                        Text(plan?.name ?? (preferAmap ? "高德搜索目的地" : "想去哪里？")).lineLimit(1)
+                        Spacer(minLength: 1)
+                    }.font(.system(size: 16, weight: .medium)).padding(.horizontal, 14)
+                        .frame(height: 46).background(.regularMaterial, in: Capsule())
+                }
+                Button { locate() } label: {
+                    Image(systemName: following ? "location.fill" : "location")
+                        .font(.system(size: 19, weight: .semibold)).foregroundStyle(Color.ocean)
+                        .frame(width: 46, height: 46).background(.regularMaterial, in: Circle())
+                }.accessibilityLabel("回到我的位置")
+            }.padding(12).shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+        }
+        .overlay(alignment: .bottom) {
+            if let plan {
+                Button { showRoute() } label: {
+                    Text(String(format: "%.1f km  ·  预计 %d 分钟", plan.route.distance / 1000, max(1, Int(ceil(plan.route.expectedTravelTime / 60)))))
+                        .font(.subheadline.bold()).padding(12).background(.regularMaterial, in: Capsule())
+                }.padding(.bottom, 36)
+            } else if drive.location == nil {
+                Button { locate() } label: {
+                    Label(drive.denied ? "打开定位设置" : (awaiting ? "正在定位…" : "显示我的位置"), systemImage: "location.circle.fill")
+                        .font(.subheadline.bold()).padding(13).background(.regularMaterial, in: Capsule())
+                }.padding(.bottom, 38)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear { if plan != nil { showRoute() } }
+        .onChange(of: plan.map { ObjectIdentifier($0.route) }) { _, _ in
+            if plan != nil { showRoute() } else { following = true; center() }
+        }
+        .onChange(of: position.positionedByUser) { _, manual in if manual { following = false } }
+        .onChange(of: drive.location?.timestamp) { _, _ in if following { center() } }
+        .task(id: phase == .active && drive.sheet == nil && drive.mode == .parked) {
+            guard phase == .active, drive.sheet == nil, drive.mode == .parked else { return }
+            if drive.gps.authorizationStatus != .notDetermined {
+                drive.requestLocation()
+                awaiting = !drive.denied
+                if following { center() }
+            }
+        }
+    }
+
+    private func locate() {
+        if drive.denied {
+            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+        } else {
+            following = true; awaiting = true
+            drive.requestLocation()
+            center()
+        }
+    }
+    private func center() {
+        guard let fix = drive.location else { return }
+        position = .region(MKCoordinateRegion(center: fix.coordinate, latitudinalMeters: 1150, longitudinalMeters: 1150))
+    }
+    private func showRoute() {
+        guard let route = plan?.route else { return }
+        following = false
+        let box = route.polyline.boundingMapRect
+        position = .rect(box.insetBy(dx: -max(100, box.width * 0.2), dy: -max(100, box.height * 0.46)))
     }
 }
 
 extension View {
     func panel() -> some View {
-        self.background(LinearGradient(colors: [Color.slate, Color.slate.opacity(0.58)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).strokeBorder(.white.opacity(0.08)))
+        self.background(Color.slate, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color.primary.opacity(0.055)))
+            .shadow(color: .black.opacity(0.045), radius: 8, y: 3)
     }
 }

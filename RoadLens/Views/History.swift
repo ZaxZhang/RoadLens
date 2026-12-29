@@ -34,7 +34,7 @@ struct TripHistory: View {
                                             .font(.caption).foregroundStyle(Color.mist)
                                     }
                                     Spacer()
-                                    Text(trip.distance + " km").font(.headline.monospacedDigit()).foregroundStyle(Color.aqua)
+                                    Text(trip.distance + " km").font(.headline.monospacedDigit()).foregroundStyle(Color.ocean)
                                 }
                                 .padding(.vertical, 4)
                             }.swipeActions {
@@ -73,7 +73,7 @@ struct TripDetails: View {
                     Text("估算里程").font(.subheadline)
                     HStack(alignment: .firstTextBaseline) {
                         Text(trip.distance).font(.system(size: 54, weight: .semibold, design: .rounded))
-                        Text("km").font(.title3.bold()).foregroundStyle(Color.aqua)
+                        Text("km").font(.title3.bold()).foregroundStyle(Color.ocean)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(19).panel()
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 10)], spacing: 10) {

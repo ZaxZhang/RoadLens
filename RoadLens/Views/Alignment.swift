@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AlignmentScreen: View {
     @EnvironmentObject var drive: Drive
+    @State private var accepted: MountSuggestion?
     var body: some View {
         GeometryReader { geo in
             let compact = geo.size.height <= 380
@@ -13,19 +14,19 @@ struct AlignmentScreen: View {
                         Spacer()
                         Button("返回") { drive.finish() }
                     }
-                    Text("将后摄镜头对准车道中心，横线对准两条平直车道线的延长线交点。")
+                    Text("直道停正，确认镜头高度，横线对准车道消失点。")
                         .font(.system(size: 13)).foregroundStyle(Color.mist)
                     Spacer(minLength: 0)
                     HStack {
                         Text("后摄镜头离地")
                         Spacer()
-                        Text(String(format: "%.2f m", drive.settings.height)).foregroundStyle(Color.aqua).monospacedDigit()
+                        Text(String(format: "%.2f m", drive.settings.height)).foregroundStyle(Color.ocean).monospacedDigit()
                     }.font(.system(size: 14, weight: .medium))
                     Slider(value: $drive.settings.height, in: 0.8...2.4, step: 0.05)
                     HStack {
                         Text("地平线位置")
                         Spacer()
-                        Text("\(Int((drive.settings.horizon * 100).rounded()))%").foregroundStyle(Color.aqua).monospacedDigit()
+                        Text("\(Int((drive.settings.horizon * 100).rounded()))%").foregroundStyle(Color.ocean).monospacedDigit()
                     }.font(.system(size: 14, weight: .medium))
                     Slider(value: $drive.settings.horizon, in: 0.32...0.59, step: 0.005)
                     Spacer(minLength: 0)
@@ -50,14 +51,29 @@ struct AlignmentScreen: View {
                                     path.addLine(to: CGPoint(x: w, y: y))
                                     path.move(to: CGPoint(x: w / 2, y: 0))
                                     path.addLine(to: CGPoint(x: w / 2, y: h))
-                                }.stroke(Color.aqua, style: StrokeStyle(lineWidth: 2, dash: [7, 3]))
+                                }.stroke(Color.ocean, style: StrokeStyle(lineWidth: 2, dash: [7, 3]))
                                 Circle().stroke(.white, lineWidth: 2).frame(width: 17, height: 17)
                                     .position(x: w / 2, y: h * drive.settings.horizon)
                             }
                         }
                         .background(.black)
                         .clipShape(RoundedRectangle(cornerRadius: 16))
-                    Text(drive.denied ? "无定位权限，车速和语音提醒将停用" :
+                    if let fit = drive.road.suggestion {
+                        Button {
+                            drive.settings.height = (fit.height * 100).rounded() / 100
+                            drive.settings.horizon = fit.horizon
+                            accepted = fit
+                        } label: {
+                            Text(String(format: "%@ · %.2f m / %.0f%% · 车道 %.2f m", accepted == nil ? "应用视觉建议" : "重新估算并应用", fit.height, fit.horizon * 100, drive.laneWidth))
+                                .font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                .padding(.horizontal, 10).frame(height: 44)
+                                .background(Color.ocean.opacity(0.12), in: Capsule())
+                        }
+                    } else {
+                        Text(String(format: "等待稳定车道线 · 按 %.2f m 车道估算 · 可手动校准", drive.laneWidth))
+                            .font(.system(size: 12)).foregroundStyle(Color.mist).frame(height: 44)
+                    }
+                    Text(drive.denied ? "无定位权限，行车预警暂停" :
                             (!drive.allowRecording ? "仅监测 · 不保存视频" : drive.settings.autoRecord ? "开始后自动循环录像 · 仅保存到本机" : "自动录像关闭 · 可在行程中手动开启"))
                         .font(.system(size: 12)).foregroundStyle(Color.mist)
                 }.padding(.trailing, 10)
@@ -80,25 +96,25 @@ struct RoadOverlay: View {
                     path.addLine(to: CGPoint(x: lanes.right.x(bottom) * w, y: bottom * h))
                     path.addLine(to: CGPoint(x: lanes.left.x(bottom) * w, y: bottom * h))
                     path.closeSubpath()
-                }.fill(Color.aqua.opacity(0.10))
+                }.fill(Color.ocean.opacity(0.10))
                 ForEach(0..<2, id: \.self) { i in
                     let line = i == 0 ? lanes.left : lanes.right
                     let warn = drive.road.edge == (i == 0 ? RoadAlert.left : RoadAlert.right)
                     Path { path in
                         path.move(to: CGPoint(x: line.x(top) * w, y: top * h))
                         path.addLine(to: CGPoint(x: line.x(bottom) * w, y: bottom * h))
-                    }.stroke(warn ? Color.caution : Color.aqua, lineWidth: 3)
+                    }.stroke(warn ? Color.caution : Color.ocean, lineWidth: 3)
                 }
             }
             if let box = drive.road.vehicle, let distance = drive.road.distance {
-                let color = drive.alert == .near ? Color.caution : Color.aqua
+                let color = drive.alert == .near ? Color.orange : Color.actionBlue
                 RoundedRectangle(cornerRadius: 5)
                     .stroke(color, lineWidth: 2)
                     .frame(width: box.width * w, height: box.height * h)
                     .position(x: box.midX * w, y: box.midY * h)
                 Text("约 \(Int(distance.rounded())) m")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(Color.ink)
+                    .foregroundStyle(.white)
                     .padding(4).background(color, in: Capsule())
                     .position(x: box.midX * w, y: max(12, box.minY * h - 13))
             }

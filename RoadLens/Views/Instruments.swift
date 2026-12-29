@@ -1,11 +1,21 @@
 import SwiftUI
 
 extension Color {
-    static let ink = Color(red: 0.025, green: 0.054, blue: 0.10)
-    static let aqua = Color(red: 0.28, green: 0.94, blue: 0.86)
-    static let mist = Color(red: 0.61, green: 0.70, blue: 0.80)
-    static let slate = Color(red: 0.085, green: 0.128, blue: 0.19)
-    static let caution = Color(red: 1, green: 0.73, blue: 0.29)
+    private static func adaptive(_ day: UInt32, _ night: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            let rgb = traits.userInterfaceStyle == .dark ? night : day
+            return UIColor(red: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
+    static let ink = adaptive(0xEEF0F5, 0x0C0D11)
+    static let canvasTop = adaptive(0xDFE9FD, 0x21222D)
+    static let ocean = adaptive(0x125ACD, 0x80B7FF)
+    static let mist = adaptive(0x525E73, 0xB7BECD)
+    static let slate = adaptive(0xFFFFFF, 0x202127)
+    static let caution = adaptive(0xA84900, 0xFFBE56)
+    static let actionBlue = Color(red: 0.09, green: 0.37, blue: 0.90)
+    static let signalGold = Color(red: 1, green: 0.74, blue: 0.26)
 }
 
 struct PrimaryStyle: ButtonStyle {
@@ -13,9 +23,9 @@ struct PrimaryStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.system(size: 16, weight: .bold))
             .lineLimit(1).minimumScaleFactor(0.8)
-            .foregroundStyle(stop ? Color.white : Color.ink)
+            .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity).frame(height: 48)
-            .background(stop ? Color(red: 0.74, green: 0.19, blue: 0.25) : Color.aqua, in: Capsule())
+            .background(stop ? Color(red: 0.74, green: 0.19, blue: 0.25) : Color.actionBlue, in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
@@ -41,7 +51,7 @@ struct Cockpit: View {
                 }.padding(tall ? 14 : 9)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(.primary)
     }
 }
 
@@ -50,6 +60,7 @@ private struct Instruments: View {
 
     private var gps: String {
         if drive.mode == .demo { return "模拟车速" }
+        if drive.visualOnly { return "视觉估算" }
         if drive.denied { return "未授权定位" }
         return drive.speed == nil ? "等待 GPS" : "GPS 车速"
     }
@@ -65,14 +76,14 @@ private struct Instruments: View {
                     dial(size: max(110, min(wide ? geo.size.width * 0.46 : 240, dialSize)))
                     VStack(spacing: 8) {
                         metric("car.rear.fill", "前车估距", drive.road.distance.map { Int($0.rounded()) },
-                               drive.alert == .near ? .caution : .white)
+                               drive.alert == .near ? .caution : .primary)
                         Divider()
-                        metric("timer", "参考间距", drive.reference, .aqua)
+                        metric("timer", "参考间距", drive.reference, .ocean)
                         HStack {
                             Text("跟车时距")
                             Spacer()
                             Text(headway).monospacedDigit()
-                                .foregroundStyle(drive.alert == .near ? Color.caution : Color.white)
+                                .foregroundStyle(drive.alert == .near ? Color.caution : Color.primary)
                         }.font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
                     }
                 }
@@ -83,6 +94,8 @@ private struct Instruments: View {
                     Spacer(minLength: 2)
                     if drive.mode == .demo {
                         Text(String(format: "设定 %.1f s", drive.settings.seconds))
+                    } else if drive.visualEnabled && drive.speed != nil {
+                        Text("视觉 " + (drive.road.visualSpeed.map { String(Int($0.rounded())) } ?? "–") + " km/h")
                     } else {
                         Text((drive.meters.map { String(format: "%.1f", $0 / 1000) } ?? "–") + " km")
                     }
@@ -101,12 +114,12 @@ private struct Instruments: View {
     }
 
     private func dial(size: CGFloat) -> some View {
-        let color: Color = drive.alert == .speed ? .caution : .aqua
-        let fraction = min((drive.speed ?? 0) / 160, 1)
+        let color: Color = drive.alert == .speed ? .caution : .ocean
+        let fraction = min((drive.displaySpeed ?? 0) / 160, 1)
         return ZStack {
             Circle().fill(RadialGradient(colors: [color.opacity(0.1), .clear], center: .center, startRadius: 0, endRadius: size / 2))
             Circle().trim(from: 0, to: 0.75)
-                .stroke(.white.opacity(0.10), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .stroke(Color.primary.opacity(0.10), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(135))
             Circle().trim(from: 0, to: 0.75 * fraction)
                 .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
@@ -120,10 +133,10 @@ private struct Instruments: View {
             }
             VStack(spacing: 0) {
                 Text(gps).font(.system(size: 12, weight: .medium)).foregroundStyle(Color.mist)
-                Text(drive.speed.map { String(Int($0.rounded())) } ?? "–")
+                Text(drive.displaySpeed.map { String(Int($0.rounded())) } ?? "–")
                     .font(.system(size: size * 0.395, weight: .semibold, design: .rounded))
                     .monospacedDigit().frame(width: size * 0.74, height: size * 0.46)
-                    .foregroundStyle(drive.alert == .speed ? Color.caution : Color.white)
+                    .foregroundStyle(drive.alert == .speed ? Color.caution : Color.primary)
                 Text("km/h").font(.system(size: 14, weight: .semibold)).foregroundStyle(color)
             }.offset(y: size * 0.04)
         }.frame(width: size, height: size)
@@ -152,7 +165,7 @@ private struct RoadPanel: View {
                         .overlay { RoadOverlay() }
                 } else { DemoScene() }
                 VStack(alignment: .leading, spacing: 6) {
-                    StatusRow()
+                    StatusRow().environment(\.colorScheme, .dark)
                     Spacer(minLength: 0)
                     EventStrip().frame(maxWidth: .infinity)
                 }.padding(11)
@@ -163,36 +176,92 @@ private struct RoadPanel: View {
     }
 }
 
+/// Draw the simulated scene independently from live camera observations.
 struct DemoScene: View {
     @EnvironmentObject var drive: Drive
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            let scale = max(h, w * 0.6)
-            let near = drive.alert == .near
-            let color = near ? Color.caution : Color.aqua
+            let size = min(w * 0.29, h * 0.32)
+            let x = w / 2
+            let y = h * 0.665
+            let warning = drive.alert == .near
+            let border: Color = warning ? .signalGold : .blue
             ZStack {
-                Image("NightRoad").resizable().scaledToFill().frame(width: w, height: h)
-                LinearGradient(colors: [.ink.opacity(0.55), .clear, .clear, .ink.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-                RoundedRectangle(cornerRadius: 9).stroke(color, lineWidth: 2)
-                    .frame(width: scale * 0.35, height: scale * 0.20)
-                    .position(x: w/2, y: h/2 + scale * 0.212)
+                illustration
+                ForEach([-1, 1], id: \.self) { side in
+                    car(width: size * 0.44)
+                        .opacity(0.74)
+                        .position(x: x + CGFloat(side) * w * 0.33, y: h * 0.50)
+                }
+                car(width: size).position(x: x, y: y)
+                RoundedRectangle(cornerRadius: 9).stroke(border, lineWidth: 2)
+                    .frame(width: size * 1.1, height: size * 0.60).position(x: x, y: y)
                 Text("约 \(Int(drive.road.distance ?? 0)) m")
                     .font(.system(size: 14, weight: .bold)).monospacedDigit()
-                    .foregroundStyle(Color.ink).padding(.horizontal, 10).padding(.vertical, 4)
-                    .background(color, in: Capsule())
-                    .position(x: w/2, y: h/2 + scale * 0.112 - 14)
-                if drive.demoStep == 2 {
-                    Path { path in
-                        path.move(to: CGPoint(x: w/2 + 4, y: h/2))
-                        path.addLine(to: CGPoint(x: w/2 + h * 0.65, y: h))
-                    }.stroke(Color.caution, lineWidth: 5)
-                }
+                    .foregroundStyle(warning ? Color.black : Color.white)
+                    .padding(.horizontal, 11).padding(.vertical, 4).background(border, in: Capsule())
+                    .position(x: x, y: y - size * 0.30 - 14)
             }.frame(width: w, height: h)
+        }.clipped().allowsHitTesting(false)
+    }
+
+    private var illustration: some View {
+        let night = scheme == .dark
+        let sky = night ? Color(red: 0.09, green: 0.10, blue: 0.19) : Color(red: 0.64, green: 0.80, blue: 1)
+        let ground = night ? Color(red: 0.16, green: 0.17, blue: 0.22) : Color(red: 0.52, green: 0.57, blue: 0.65)
+        let rightWarning = drive.demoStep == 2
+        return Canvas { ctx, size in
+            let w = size.width, h = size.height, x = w / 2, top = h * 0.365
+            let horizon = night ? Color.indigo.opacity(0.4) : Color.white
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [sky, horizon]), startPoint: .zero, endPoint: CGPoint(x: 0, y: top)))
+            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.76, y: h * 0.17, width: h * 0.09, height: h * 0.09)), with: .color(.white.opacity(0.9)))
+            for i in 0..<36 {
+                let height = h * CGFloat(2 + (i * 17 % 11)) * 0.009
+                let rect = CGRect(x: CGFloat(i) * w / 36, y: top - height, width: w / 35, height: height)
+                ctx.fill(Path(rect), with: .color(ground.opacity(0.55)))
+            }
+            ctx.fill(Path(CGRect(x: 0, y: top, width: w, height: h)), with: .color(ground))
+            func point(_ side: CGFloat, _ depth: CGFloat) -> CGPoint {
+                CGPoint(x: x + side * w * (0.018 + depth * 0.36), y: top + depth * (h - top))
+            }
+            var lane = Path()
+            lane.move(to: point(-1,0)); lane.addLine(to: point(1,0))
+            lane.addLine(to: point(1,1)); lane.addLine(to: point(-1,1)); lane.closeSubpath()
+            ctx.fill(lane, with: .linearGradient(Gradient(colors: [.blue.opacity(0.12), .blue.opacity(0.72)]), startPoint: CGPoint(x: x, y: top), endPoint: CGPoint(x: x, y: h)))
+            for side: CGFloat in [-1,1] {
+                for index in 0..<6 {
+                    let z = CGFloat(index)/6, end = z + 0.105
+                    var paint = Path()
+                    paint.move(to: point(side,z*z)); paint.addLine(to: point(side,end*end))
+                    ctx.stroke(paint, with: .color(side > 0 && rightWarning ? Color.signalGold : Color.white), lineWidth: 1 + 6 * z)
+                }
+                var edge = Path()
+                edge.move(to: point(side*3,0)); edge.addLine(to: point(side*3,1))
+                ctx.stroke(edge, with: .color(.white.opacity(0.7)), lineWidth: 2)
+            }
         }
-        .allowsHitTesting(false)
+    }
+
+    private func car(width: CGFloat) -> some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: width * 0.10).fill(.white)
+                .frame(width: width * 0.8, height: width * 0.4).offset(y: -width * 0.06)
+            RoundedRectangle(cornerRadius: width * 0.05).fill(Color(white: 0.14))
+                .frame(width: width * 0.68, height: width * 0.17).offset(y: -width * 0.135)
+            RoundedRectangle(cornerRadius: width * 0.09)
+                .fill(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom))
+                .frame(width: width, height: width * 0.32).offset(y: width * 0.09)
+            Capsule().fill(Color(white: 0.18)).frame(width: width * 0.87, height: width * 0.075)
+            ForEach([-1,1], id: \.self) { i in
+                Capsule().fill(.red).frame(width: width * 0.25, height: width * 0.042).offset(x: CGFloat(i) * width * 0.32)
+            }
+            Capsule().fill(Color(white: 0.25)).frame(width: width * 0.24, height: width * 0.072).offset(y: width * 0.13)
+        }.frame(width: width, height: width * 0.52).shadow(color: .black.opacity(0.45), radius: 4, y: 5)
     }
 }
+
 private struct StatusRow: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
@@ -201,7 +270,7 @@ private struct StatusRow: View {
                 Label("演示 · 模拟数据", systemImage: "play.circle").foregroundStyle(Color.caution)
             } else {
                 RecordBadge()
-                Image(systemName: "road.lanes").foregroundStyle(drive.road.lanes == nil ? Color.mist : Color.aqua)
+                Image(systemName: "road.lanes").foregroundStyle(drive.road.lanes == nil ? Color.mist : Color.ocean)
                 Text(drive.road.lanes == nil ? "车道待识别" : "车道线")
             }
             Spacer(minLength: 4)
@@ -216,7 +285,7 @@ private struct StatusRow: View {
             }
             if drive.mode == .demo {
                 Button { drive.focus = true } label: {
-                    Label("专注", systemImage: "viewfinder").foregroundStyle(Color.aqua).frame(minHeight: 44)
+                    Label("专注", systemImage: "viewfinder").foregroundStyle(Color.ocean).frame(minHeight: 44)
                 }.buttonStyle(.plain)
             }
         }
@@ -236,7 +305,8 @@ struct EventStrip: View {
         if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
         if drive.warming { return "设备较热 · 已降低检测频率" }
         if drive.showRest { return "请在合适地点停车休息" }
-        if drive.speed == nil { return "暂无可靠车速 · 语音提醒暂停" }
+        if drive.visualOnly { return "仅视觉估算 · 行车预警暂停" }
+        if drive.speed == nil { return "暂无可靠车速 · 行车预警暂停" }
         if let route = drive.route, !drive.prefersAmap { return route.name + "  " + drive.remaining }
         return nil
     }
@@ -244,9 +314,9 @@ struct EventStrip: View {
         if let status {
             Text(status).font(.system(size: 15, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(drive.alert != nil ? Color.ink : .white)
+                .foregroundStyle(drive.alert != nil ? Color.black : .white)
                 .padding(.horizontal, 15).frame(height: 32)
-                .background(drive.alert != nil ? Color.caution : Color.black.opacity(0.76), in: Capsule())
+                .background(drive.alert != nil ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
         }
     }
 }
@@ -262,14 +332,14 @@ private struct ControlBar: View {
                     let selected = (drive.demoScene ?? -1) + 1 == index
                     Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
                         Text(scenes[index]).font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(selected ? Color.ink : Color.white)
+                            .foregroundStyle(selected ? Color.white : Color.primary)
                             .frame(minWidth: 44, maxWidth: .infinity, minHeight: 46)
-                            .background(selected ? Color.aqua : Color.slate, in: Capsule())
+                            .background(selected ? Color.actionBlue : Color.slate, in: Capsule())
                     }.accessibilityAddTraits(selected ? .isSelected : [])
                 }
                 Button { drive.finish() } label: {
                     Image(systemName: "xmark").font(.system(size: 16, weight: .bold))
-                        .frame(width: 46, height: 46).background(.white.opacity(0.13), in: Circle())
+                        .frame(width: 46, height: 46).background(Color.slate, in: Circle())
                 }.accessibilityLabel("退出演示")
             } else {
                 if drive.allowRecording {

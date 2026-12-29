@@ -32,12 +32,13 @@ final class OrientationPolicy: NSObject, UIApplicationDelegate {
 struct RoadLensApp: App {
     @UIApplicationDelegateAdaptor(OrientationPolicy.self) var policy
     @StateObject private var drive = Drive()
+    @AppStorage("appearance") private var appearance = 0
     var body: some Scene {
         WindowGroup {
             Dashboard()
                 .environmentObject(drive)
-                .tint(Color.aqua)
-                .preferredColorScheme(.dark)
+                .tint(Color.ocean)
+                .preferredColorScheme(appearance == 1 ? .light : (appearance == 2 ? .dark : nil))
                 .environment(\.locale, Locale(identifier: "zh_CN"))
         }
     }
@@ -121,7 +122,7 @@ struct Dashboard: View {
                     ToolbarItem(placement: .confirmationAction) { Button("完成") { drive.sheet = nil } }
                 }
             }
-            .tint(Color.aqua)
+            .tint(Color.ocean)
             .modifier(ProblemNotice())
         }
         .modifier(ProblemNotice(inSheet: false))
@@ -134,7 +135,7 @@ private struct MountPrompt: View {
         ZStack {
             Color.ink.opacity(0.96).ignoresSafeArea()
             VStack(spacing: 18) {
-                Image(systemName: "rotate.right").font(.system(size: 41, weight: .light)).foregroundStyle(Color.aqua)
+                Image(systemName: "rotate.right").font(.system(size: 41, weight: .light)).foregroundStyle(Color.ocean)
                 Text("停车后，将手机横放").font(.title2.bold())
                 Text("关闭系统竖排方向锁定，左右横放均可。\n校准后方向会固定，直到结束行程。")
                     .font(.subheadline).foregroundStyle(Color.mist).multilineTextAlignment(.center)

@@ -62,21 +62,21 @@ struct FocusView: View {
                         .allowsHitTesting(false)
                 }
             }.frame(width: w, height: h)
-        }.foregroundStyle(.white)
+        }.foregroundStyle(.primary)
     }
 
     private func readout(font: CGFloat) -> some View {
-        let color: Color = drive.alert == .speed ? .caution : .aqua
+        let color: Color = drive.alert == .speed ? .caution : .ocean
         return VStack(spacing: -3) {
-            Text(drive.speed.map { String(Int($0.rounded())) } ?? "–")
+            Text(drive.displaySpeed.map { String(Int($0.rounded())) } ?? "–")
                 .font(.system(size: font, weight: .bold, design: .rounded)).monospacedDigit()
-                .foregroundStyle(drive.alert == .speed ? Color.caution : Color.white)
+                .foregroundStyle(drive.alert == .speed ? Color.caution : Color.primary)
             HStack(spacing: 9) {
                 Capsule().fill(color.opacity(0.8)).frame(width: 31, height: 2)
-                Text("km/h").font(.system(size: 14, weight: .semibold))
+                Text(drive.visualOnly ? "视觉估算 km/h" : "km/h").font(.system(size: 14, weight: .semibold))
                 Capsule().fill(color.opacity(0.8)).frame(width: 31, height: 2)
             }.foregroundStyle(color)
-        }.shadow(color: .black, radius: 5).shadow(color: .black, radius: 2)
+        }.padding(.horizontal, 12).padding(.vertical, 3).background(Color.ink.opacity(0.91), in: RoundedRectangle(cornerRadius: 19))
     }
 
     private var status: some View {
@@ -134,7 +134,7 @@ struct FocusView: View {
                 }
             }
             Button { if demo { drive.finish() } else { ending = true } } label: {
-                control("xmark", demo ? "退出" : "结束").foregroundStyle(Color(red: 1, green: 0.55, blue: 0.55))
+                control("xmark", demo ? "退出" : "结束").foregroundStyle(Color.red)
             }
             .alert("结束本次行程？", isPresented: $ending) {
                 Button("结束行程", role: .destructive) { drive.finish(showSummary: true) }

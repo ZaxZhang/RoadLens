@@ -2,7 +2,7 @@ import Foundation
 import ImageIO
 import CoreGraphics
 
-// Each RoadLens preview shows bright labels and mint accents in the centre
+// Each RoadLens preview shows bright labels and blue accents in the centre
 // of the screen. Ignore the very edges, where launch animations expose wallpaper.
 guard CommandLine.arguments.count == 2,
       let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: CommandLine.arguments[1]) as CFURL, nil),
@@ -18,8 +18,8 @@ for row in 16..<304 {
         let index = (row * width + column) * 4
         let r = pixels[index], g = pixels[index + 1], b = pixels[index + 2]
         if min(r, g, b) > 172 { bright += 1 }
-        if g > 165 && b > 145 && r < 135 { accent += 1 }
+        if Int(b) > Int(r) + 45 && b > 145 && g > 70 { accent += 1 }
     }
 }
-print("Preview pixels: \(bright) bright, \(accent) mint")
+print("Preview pixels: \(bright) bright, \(accent) blue")
 guard bright > 80, accent > 70 else { exit(1) }

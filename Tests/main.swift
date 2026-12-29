@@ -174,5 +174,57 @@ expect(RecordingPolicy(allowed: false, auto: true) == .off, "master recording sw
 expect(RecordingPolicy(allowed: false, auto: false) == .off, "master switch prohibits manual recording too")
 expect(RecordingPolicy(allowed: true, auto: false) == .manual, "record manually")
 expect(RecordingPolicy(allowed: true, auto: true) == .automatic, "start recording on monitoring")
+// Synthetic pinhole projection of straight parallel lines 3.5 m apart.
+let visualMount = Mount(height: 1.4, horizon: 0.5, calibrated: true, measureMotion: true)
+let slope = 3.5 * 9.0 / 16 / 1.4 / 2
+let centered = Lanes(left: Boundary(slope: -slope, intercept: 0.5 + slope/2),
+                     right: Boundary(slope: slope, intercept: 0.5 - slope/2))
+var calibration = LaneCalibration()
+for i in 0..<11 {
+    let early = calibration.observe(centered, mount: visualMount, at: Double(i)/5)
+    if i == 10 { expect(early == nil, "wait for twelve stable observations") }
+}
+let fit = calibration.observe(centered, mount: visualMount, at: 2.2)
+expect(close(fit?.height, 1.4) && close(fit?.horizon, 0.5), "camera height and horizon from lane scale")
+expect(calibration.observe(nil, mount: visualMount, at: 2.4) == nil, "no calibration without lane pair")
+expect(calibration.observe(centered, mount: visualMount, at: 2.6) == nil, "lost lanes clear calibration window")
+
+// Project the same nonperiodic ground texture after a known translation.
+func texture(_ metres: Double) -> [UInt8] {
+    let fy = 0.5 / tan(68 * Double.pi / 360) * 16 / 9
+    var image = [UInt8](repeating: 0, count: 640 * 352 * 4)
+    for y in 195..<352 {
+        let z = 1.4 * fy / ((Double(y) + 0.5) / 352 - 0.5) + metres
+        let tone = UInt8(120 + 39 * sin(z * 2.79) + 29 * sin(z * 4.8) + 36 * sin(z * 0.97 + z*z*0.09))
+        for x in 0..<640 {
+            let at = (y * 640 + x)*4
+            image[at] = tone; image[at+1] = tone; image[at+2] = tone
+        }
+    }
+    return image
+}
+var motion = VisualMotion()
+func estimate(_ data: [UInt8], _ t: Double, blocked: Bool = false, lines: Lanes? = centered) -> Double? {
+    data.withUnsafeBufferPointer {
+        let frame = Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352)
+        return motion.measure(frame, lanes: lines, mount: visualMount,
+                              cars: blocked ? [CGRect(x: 0,y: 0,width: 1,height: 1)] : [], at: t)
+    }
+}
+let visualResults = (0...3).map { estimate(texture(Double($0)*3), Double($0)*0.2) }
+expect(visualResults[0] == nil && visualResults[2] == nil, "reject unconfirmed visual speed")
+expect(close(visualResults.last!, 54, tolerance: 3), "visual 3 m shift per 200 ms gives 54 km/h")
+expect(estimate(texture(12), 0.8, blocked: true) == nil, "mask vehicles from motion")
+expect(estimate(texture(15), 1, lines: nil) == nil, "no motion without marked lane")
+expect(estimate(texture(18), 2.4) == nil, "no speed across time discontinuity")
+let plain = [UInt8](repeating: 100, count: 640*352*4)
+let flat = (0...4).map { estimate(plain, 3 + Double($0)/5) }
+expect(flat.allSatisfy { $0 == nil }, "textureless ground suppressed")
+let parked = (0...4).map { estimate(texture(0), 5 + Double($0)/5) }
+expect(parked.allSatisfy { $0 == nil }, "stationary scene does not imply forward travel")
+var visualWarning = scenario
+visualWarning.visualSpeed = 80
+expect(Driving.alert(visualWarning, kmh: nil, settings: prefs) == nil, "visual speed never authorizes alerts")
+
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

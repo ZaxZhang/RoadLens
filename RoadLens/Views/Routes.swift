@@ -84,7 +84,7 @@ struct Routes: View {
                 VStack(spacing: 6) {
                     if let route = displayedRoute {
                         Map {
-                            MapPolyline(route.polyline).stroke(Color.aqua, lineWidth: 5)
+                            MapPolyline(route.polyline).stroke(Color.ocean, lineWidth: 5)
                         }.id(ObjectIdentifier(route))
                     } else {
                         Map(initialPosition: .userLocation(fallback: .automatic)) { UserAnnotation() }

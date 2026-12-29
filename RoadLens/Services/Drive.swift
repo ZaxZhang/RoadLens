@@ -23,6 +23,14 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             UserDefaults.standard.set(try? JSONEncoder().encode(settings), forKey: "preferences")
         }
     }
+    @Published var visualEnabled = !UserDefaults.standard.bool(forKey: "disableVisual") {
+        didSet { UserDefaults.standard.set(!visualEnabled, forKey: "disableVisual") }
+    }
+    @Published var laneWidth = UserDefaults.standard.object(forKey: "laneWidth") as? Double ?? 3.5 {
+        didSet { UserDefaults.standard.set(laneWidth, forKey: "laneWidth") }
+    }
+    var visualOnly: Bool { speed == nil && road.visualSpeed != nil }
+    var displaySpeed: Double? { speed ?? road.visualSpeed }
     @Published var ready = false
     @Published var recording = false
     @Published var pinned = false
@@ -115,11 +123,11 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         }
         camera.onFrame = { [weak self] id, state, time in
             DispatchQueue.main.async {
-                guard let self, self.run == id, self.mode == .live, self.now - time < 1.0 else { return }
+                guard let self, self.run == id, self.mode == .live || self.mode == .aligning, self.now - time < 1.0 else { return }
                 self.lastFrame = time
                 self.stale = false
                 self.road = state
-                self.announce()
+                if self.mode == .live { self.announce() }
             }
         }
         camera.onRecord = { [weak self] recording, pinned, message in
@@ -161,7 +169,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             ready = false
             UIApplication.shared.isIdleTimerDisabled = true
             requestLocation()
-            camera.start(id: token, mount: Mount(), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
+            camera.start(id: token, mount: Mount(horizon: settings.horizon, laneWidth: laneWidth), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
         }
     }
     func startLive() {
@@ -173,11 +181,13 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         meters = nil; lastTrip = nil; focus = preferFocus
         lastFrame = -.infinity; stale = true
         began = Date(); elapsed = 0; mode = .live
-        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true)
+        road = RoadState()
+        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, measureMotion: visualEnabled)
         camera.start(id: run, mount: mount, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
     func demo() {
         guard mode == .parked, !openingCamera, !saving else { return }
+        stopLocation()
         began = Date(); elapsed = 0
         demoScene = nil; focus = preferFocus
         mode = .demo
@@ -224,6 +234,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         }
     }
     func tick() {
+        if mode == .aligning && now - lastFrame > 0.8 && road.suggestion != nil { road = RoadState() }
+        if mode == .parked, let location, abs(location.timestamp.timeIntervalSinceNow) > 30 { self.location = nil }
         guard active else { return }
         if mode == .demo {
             elapsed = max(0, Int(Date().timeIntervalSince(began)))
@@ -257,6 +269,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     func requestLocation() {
         needsGPS = true
+        gps.desiredAccuracy = mode == .parked ? kCLLocationAccuracyBest : kCLLocationAccuracyBestForNavigation
         switch gps.authorizationStatus {
         case .notDetermined: gps.requestWhenInUseAuthorization()
         case .authorizedAlways, .authorizedWhenInUse: denied = false; gps.startUpdatingLocation()
@@ -273,6 +286,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard needsGPS, let loc = locations.last, loc.horizontalAccuracy >= 0 else { return }
+        if mode == .parked && abs(loc.timestamp.timeIntervalSinceNow) > 30 { return }
         location = loc
         guard mode == .live else { return }
         speed = Driving.speed(mps: loc.speed, accuracy: loc.speedAccuracy, age: -loc.timestamp.timeIntervalSinceNow)

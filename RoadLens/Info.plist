@@ -12,7 +12,7 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>NSCameraUsageDescription</key><string>用于显示前方路况、在本机识别车道和车辆，以及保存你开启的行车录像。</string>
-    <key>NSLocationWhenInUseUsageDescription</key><string>用于估算车速和行程里程、计算参考间距，以及按需请求 Apple 地图驾车路线。</string>
+    <key>NSLocationWhenInUseUsageDescription</key><string>用于在首页地图上显示当前位置、估算车速和行程里程、计算参考间距，以及按需请求 Apple 地图驾车路线。</string>
     <key>UILaunchScreen</key><dict/>
     <key>UIApplicationSceneManifest</key><dict>
         <key>UIApplicationSupportsMultipleScenes</key><false/>
@@ -20,6 +20,5 @@
     </dict>
     <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeRight</string><string>UIInterfaceOrientationLandscapeLeft</string></array>
     <key>UIStatusBarHidden</key><true/>
-    <key>UIUserInterfaceStyle</key><string>Dark</string>
     <key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict></plist>

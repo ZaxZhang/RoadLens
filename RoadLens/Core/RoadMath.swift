@@ -37,6 +37,8 @@ struct Mount: Equatable {
     var horizon = 0.46
     var fieldOfView = 68.0
     var calibrated = false
+    var laneWidth = 3.5
+    var measureMotion = false
 
     func range(to rect: CGRect, lanes: Lanes) -> Double? {
         let bottom = rect.maxY
@@ -69,6 +71,8 @@ struct RoadState {
     var arrow: Arrow?
     var edge: RoadAlert?
     var hasModel = true
+    var suggestion: MountSuggestion?
+    var visualSpeed: Double?
 }
 struct Settings: Codable, Equatable {
     var seconds = 3.0
