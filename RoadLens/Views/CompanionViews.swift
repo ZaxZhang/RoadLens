@@ -23,6 +23,8 @@ private struct AmapSearch: View {
                 TextField("高德地图搜索地点", text: $query)
                     .textFieldStyle(.roundedBorder).submitLabel(.search)
                     .onSubmit { search() }
+                NearbySearch { query = $0; search() }
+                Text("点快捷词会打开高德搜索").font(.caption).foregroundStyle(Color.mist)
                 Button("在高德地图中搜索") { search() }.buttonStyle(PrimaryStyle())
                     .disabled(Companions.amap(query) == nil).opacity(Companions.amap(query) == nil ? 0.5 : 1)
                 if let route = drive.route {
@@ -90,5 +92,23 @@ struct MusicHub: View {
     private func launch(_ link: URL) {
         guard drive.mode == .parked else { return }
         UIApplication.shared.open(link, options: [:]) { ok in missing = !ok }
+    }
+}
+
+struct NearbySearch: View {
+    let search: (String) -> Void
+    private let places = ["停车场", "充电站", "加油站", "高速服务区", "汽车维修", "洗车"]
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(places, id: \.self) { place in
+                    Button { search(place) } label: {
+                        Text(place).font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 13).frame(height: 34)
+                            .background(Color.ocean.opacity(0.10), in: Capsule()).frame(height: 44)
+                    }.accessibilityLabel("搜索" + place)
+                }
+            }
+        }.frame(height: 44)
     }
 }

@@ -288,5 +288,20 @@ expect(garage.vehicles.custom.isEmpty && garage.height == 1.51 && garage.horizon
 garage.removeVehicle("standard")
 garage.selectVehicle(carID)
 expect(garage.vehicles.selected == Vehicles.standard && garage.speedLimit == 90, "ignore invalid vehicle changes")
+let reportDate = Date(timeIntervalSince1970: 40 * 86400 + 600)
+let days = [0, 6, 7, 29, 30].map { day in
+    Trip(id: UUID(), start: Date(timeIntervalSince1970: Double(40-day)*86400), seconds: 100, meters: 500,
+         sampledSeconds: day == 0 ? 50 : 100, peak: day == 0 ? 45 : 30, reminders: 2)
+}
+let recent = TripPeriod.week.filter(days, now: reportDate, calendar: utc)
+expect(recent.count == 2, "seven local dates including today")
+expect(TripPeriod.today.filter(days, now: reportDate, calendar: utc).count == 1, "today starts at midnight")
+expect(TripPeriod.month.filter(days, now: reportDate, calendar: utc).count == 4, "rolling thirty dates")
+expect(TripPeriod.all.filter(days) == days, "all history unchanged")
+let stats = TripTotals(recent)
+expect(stats.coverage == 75 && stats.average == 24, "time weighted speed and GPS coverage")
+expect(stats.peak == 45 && stats.alerts == 4 && stats.elapsed == 200, "aggregate reminders and peak")
+expect(TripTotals([]).average == nil && TripTotals([]).coverage == nil, "empty report has no speed")
+expect(Trip.csv(recent).split(whereSeparator: { $0.isNewline }).count == 3, "export only selected rows")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

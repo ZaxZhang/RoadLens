@@ -22,6 +22,9 @@ struct Routes: View {
                         .onSubmit { search() }
                     Button("搜索") { search() }
                 }
+                if planner.options.isEmpty && !searching {
+                    NearbySearch { query = $0; search() }
+                }
                 if drive.denied {
                     Button("请在系统设置中允许定位") {
                         UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)

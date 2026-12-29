@@ -83,3 +83,32 @@ struct TripMeter {
              sampledSeconds: sampled, peak: peak, reminders: reminders)
     }
 }
+
+enum TripPeriod: String, CaseIterable {
+    case today = "今天", week = "近7天", month = "近30天", all = "全部"
+
+    func filter(_ trips: [Trip], now: Date = Date(), calendar: Calendar = .current) -> [Trip] {
+        if self == .all { return trips }
+        let days = self == .today ? 1 : self == .week ? 7 : 30
+        guard let start = calendar.date(byAdding: .day, value: 1 - days, to: calendar.startOfDay(for: now)) else { return [] }
+        return trips.filter { $0.start >= start && $0.start <= now }
+    }
+}
+
+struct TripTotals {
+    let elapsed: Int
+    let sampled: Double
+    let meters: Double
+    let alerts: Int
+    let peak: Double?
+    var average: Double? { sampled > 0 ? meters * 3.6 / sampled : nil }
+    var coverage: Int? { elapsed > 0 ? min(100, Int((100 * sampled / Double(elapsed)).rounded())) : nil }
+
+    init(_ trips: [Trip]) {
+        elapsed = trips.reduce(0) { $0 + $1.seconds }
+        sampled = trips.reduce(0) { $0 + $1.sampledSeconds }
+        meters = trips.filter { $0.sampledSeconds > 0 }.reduce(0) { $0 + $1.meters }
+        alerts = trips.reduce(0) { $0 + $1.reminders }
+        peak = trips.compactMap(\.peak).max()
+    }
+}

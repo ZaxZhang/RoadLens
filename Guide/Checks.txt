@@ -93,7 +93,15 @@ PASS persist named vehicle
 PASS restore independent calibration
 PASS remove current car restores legacy calibration
 PASS ignore invalid vehicle changes
-95/95 checks passed
+PASS seven local dates including today
+PASS today starts at midnight
+PASS rolling thirty dates
+PASS all history unchanged
+PASS time weighted speed and GPS coverage
+PASS aggregate reminders and peak
+PASS empty report has no speed
+PASS export only selected rows
+103/103 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533
