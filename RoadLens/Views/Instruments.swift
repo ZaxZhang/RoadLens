@@ -154,16 +154,21 @@ private struct Instruments: View {
 }
 
 private struct RoadPanel: View {
+    @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
     var body: some View {
         GeometryReader { geo in
             ZStack {
                 Color.black
                 if drive.mode == .live {
-                    CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
-                        .aspectRatio(16/9, contentMode: .fit)
-                        .overlay { RoadOverlay() }
-                } else { DemoScene() }
+                    if monitor3D, let space = drive.road.space, !drive.stale {
+                        RoadWorld(space: space, warning: drive.alert == .near, edge: drive.road.edge)
+                    } else {
+                        CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
+                            .aspectRatio(16/9, contentMode: .fit)
+                            .overlay { RoadOverlay() }
+                    }
+                } else { SimulatedRoad() }
                 VStack(alignment: .leading, spacing: 6) {
                     StatusRow().environment(\.colorScheme, .dark)
                     Spacer(minLength: 0)
@@ -263,6 +268,7 @@ struct DemoScene: View {
 }
 
 private struct StatusRow: View {
+    @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
     var body: some View {
         HStack(spacing: 6) {
@@ -271,7 +277,8 @@ private struct StatusRow: View {
             } else {
                 RecordBadge()
                 Image(systemName: "road.lanes").foregroundStyle(drive.road.lanes == nil ? Color.mist : Color.ocean)
-                Text(drive.road.lanes == nil ? "车道待识别" : "车道线")
+                if monitor3D { Text(drive.road.space != nil && !drive.stale ? "3D 估算" : "相机") }
+                else { Text(drive.road.lanes == nil ? "车道待识别" : "车道线") }
             }
             Spacer(minLength: 4)
             if let lamp = drive.road.lamp {

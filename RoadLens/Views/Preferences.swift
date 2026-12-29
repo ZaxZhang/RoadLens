@@ -3,6 +3,8 @@ import SwiftUI
 struct Preferences: View {
     @EnvironmentObject var drive: Drive
     @AppStorage("appearance") private var appearance = 0
+    @AppStorage("demo3D") private var demo3D = true
+    @AppStorage("monitor3D") private var monitor3D = false
     var body: some View {
         Form {
             Section("我的车辆") {
@@ -23,6 +25,13 @@ struct Preferences: View {
                     Text("夜间").tag(2)
                 }.pickerStyle(.segmented)
                 Toggle("默认进入专注模式", isOn: $drive.preferFocus)
+            }
+            Section {
+                Toggle("演示使用 3D 道路", isOn: $demo3D)
+                Toggle("监测使用 3D 道路（实验）", isOn: $monitor3D)
+            } header: { Text("道路视图") }
+            footer: {
+                Text("蓝色为本车。仅显示部分已识别车辆和车道线，空白区域仍可能有障碍。标定异常或丢线时回到相机画面。仅限封闭场地测试。")
             }
             Section {
                 Toggle("视觉估速（实验）", isOn: $drive.visualEnabled)
@@ -81,7 +90,7 @@ struct Preferences: View {
                         Text(license).font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Apache 2.0")
                 }
-                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.5 · 构建 9").foregroundStyle(Color.mist) }
+                HStack { Text("路眸 RoadLens"); Spacer(); Text("0.6 · 构建 10").foregroundStyle(Color.mist) }
             }
         }.navigationTitle("行车设置")
     }

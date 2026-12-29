@@ -64,6 +64,7 @@ enum RoadAlert: String, Equatable {
 }
 
 struct RoadState {
+    var space: RoadSpace? = nil
     var lanes: Lanes?
     var vehicle: CGRect?
     var distance: Double?

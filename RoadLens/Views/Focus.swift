@@ -16,6 +16,7 @@ struct RecordBadge: View {
 
 /// Anchor speed to the screen, independent of lane jitter or a missing detection.
 struct FocusView: View {
+    @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
     @State private var ending = false
     private var demo: Bool { drive.mode == .demo }
@@ -30,7 +31,9 @@ struct FocusView: View {
                 Color.ink
                 Group {
                     if demo {
-                        DemoScene()
+                        SimulatedRoad()
+                    } else if monitor3D, let space = drive.road.space, !drive.stale {
+                        RoadWorld(space: space, warning: drive.alert == .near, edge: drive.road.edge)
                     } else {
                         CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
                             .overlay { RoadOverlay() }
@@ -83,7 +86,10 @@ struct FocusView: View {
         HStack(spacing: 6) {
             if demo {
                 Label("演示 · 模拟数据", systemImage: "play.circle").foregroundStyle(Color.caution)
-            } else { RecordBadge() }
+            } else {
+                RecordBadge()
+                if monitor3D { Text(drive.road.space != nil && !drive.stale ? "3D 估算" : "相机") }
+            }
             Spacer(minLength: 0)
             if let light = drive.road.lamp {
                 Circle().fill(light == .red ? Color.red : light == .amber ? Color.yellow : Color.green).frame(width: 10, height: 10)

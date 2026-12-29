@@ -336,5 +336,15 @@ func departures(_ stationary: Bool) -> Int {
     return total
 }
 expect(departures(true) == 1 && departures(false) == 0, "lead start requires a confirmed stationary segment")
+let scene3D = RoadSpace.project(three, boxes: [rect, rect.offsetBy(dx: 0.14, dy: 0)], mount: mount)
+expect(scene3D?.cars.count == 2 && scene3D?.cars.first?.lead == true, "project lead and adjacent cars")
+expect(close(scene3D?.cars.first?.z, three.distance ?? 0), "3D lead uses confirmed range")
+expect((scene3D?.cars.last?.x ?? 0) > 3, "right side car projects right of ego")
+expect(RoadSpace.project(three, boxes: [rect], mount: Mount()) == nil, "unverified camera hides 3D scene")
+expect(RoadSpace.project(RoadState(), boxes: [rect], mount: mount) == nil, "missing lanes never generate a simulated road")
+expect(RoadSpace.project(three, boxes: [rect], mount: Mount(horizon: 0.38, calibrated: true)) == nil, "suppress 3D with pitch mismatch")
+let emptyScene = RoadSpace.project(three, boxes: [rect.offsetBy(dx: 0, dy: -0.15)], mount: mount)
+expect(emptyScene?.cars.isEmpty == true && emptyScene?.demo == false, "ignore targets above horizon without adding demo traffic")
+expect(RoadSpace.example(distance: 24, offset: -1).right < 1, "demo right drift shifts lane relative to ego")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

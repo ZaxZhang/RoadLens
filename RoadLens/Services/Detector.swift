@@ -36,7 +36,9 @@ final class Detector {
         guard let address = CVPixelBufferGetBaseAddress(buffer) else { return nil }
         let frame = Pixels(data: address.assumingMemoryBound(to: UInt8.self),
                            stride: CVPixelBufferGetBytesPerRow(buffer), width: 640, height: 352)
-        return tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        var state = tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
+        return state
     }
 
     private enum PredictionError: Error { case unavailable, format }

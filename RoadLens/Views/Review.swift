@@ -60,7 +60,7 @@ private struct ReviewPlayer: View {
     @State private var horizon = 0.46
     @State private var fov = 68.0
     @State private var events = [Double]()
-    @State private var overlay = true
+    @State private var viewMode = 1
 
     var body: some View {
         GeometryReader { geo in
@@ -69,7 +69,13 @@ private struct ReviewPlayer: View {
             layout {
                 ZStack {
                     Color.black
-                    if let frame { ReviewPicture(frame: frame, overlay: overlay) }
+                    if let frame {
+                        if viewMode == 2, let space = frame.road.space {
+                            RoadWorld(space: space, edge: frame.road.edge)
+                        } else {
+                            ReviewPicture(frame: frame, overlay: viewMode != 0)
+                        }
+                    }
                     if busy && !playing { ProgressView().tint(.white) }
                 }
                 .frame(width: wide ? geo.size.width * 0.55 : geo.size.width,
@@ -95,7 +101,17 @@ private struct ReviewPlayer: View {
             HStack {
                 Text(String(format: "%.3f / %.1f s", cursor, length)).font(.caption.monospacedDigit())
                 Spacer()
-                Button(overlay ? "隐藏标注" : "显示标注") { overlay.toggle() }.font(.caption)
+                Text("视频时间").font(.caption).foregroundStyle(.secondary)
+            }
+            Picker("道路视图", selection: $viewMode) {
+                Text("原画").tag(0)
+                Text("标注").tag(1)
+                Text("3D 道路").tag(2)
+            }.pickerStyle(.segmented)
+            if viewMode == 2 {
+                Text(frame?.road.space != nil ? "3D 估算 · 仅显示部分识别目标" :
+                    (calibrated ? "缺少可靠车道或目标数据，已回到标注画面" : "请先在下方核对视频标定并启用估距，当前显示标注"))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Slider(value: $cursor, in: 0...max(length, 0.01), onEditingChanged: { editing in
                 if !editing { seek(cursor) }
