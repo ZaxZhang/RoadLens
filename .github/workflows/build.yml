@@ -1,6 +1,11 @@
 name: iOS build
 on:
   workflow_dispatch:
+    inputs:
+      apple_silicon:
+        description: Use a macOS 26 ARM runner instead of Intel
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -24,7 +29,7 @@ permissions:
 jobs:
   ios:
     name: Core checks and unsigned iPhone build
-    runs-on: macos-26
+    runs-on: ${{ inputs.apple_silicon && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
