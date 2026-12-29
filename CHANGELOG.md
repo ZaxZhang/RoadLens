@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) · 2026-12-29 22:50（北京时间）
+
+**摘要**　新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。
+
+- 支持中文语音和行程事件记录。实时提醒默认关闭。
+- [构建 15](https://github.com/ZaxZhang/RoadLens/actions/runs/52544092118)通过 184 项核心检查。未实车验证。
+
 ## [1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) · 2026-12-29 22:38（北京时间）
 
 **摘要**　新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。

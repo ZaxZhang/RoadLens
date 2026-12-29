@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.0.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.0.0-alpha.1/RoadLens-1.0.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.1.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.1.0-alpha.1/RoadLens-1.1.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -31,7 +31,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 车辆切入与快速接近提醒 |
+| 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。 |
 | 2026-12-29 22:38 | [v1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) | 新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。 |
 | 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 新增行车事件报告、疑似急刹与可选强冲击检测，支持自动保护录像和按事件回放。 |
 | 2026-12-29 21:55 | [v0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) | 新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。 |
@@ -53,6 +53,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 体验车辆切入
+
+选择「… → 体验演示 → 切入」。在 3D 视图中，左侧车辆驶入本车道并变为橙色，随后模拟车距快速缩短。专注模式下可从「场景」进入。演示使用预设数据。
+
+实时提醒需在设置中开启「车辆切入与快速接近（实验）」。单目估距和目标跟踪会出错，不能依靠提示决定制动或变道。
 
 ## 体验排队提醒
 
@@ -83,7 +89,7 @@
 
 ### 从 iPhone SE 到 iPhone 17
 
-- **手持时**，竖屏即可查看今日里程、历史报告、路线和录像库。点「… → 体验演示」可选择巡航、跟车、偏离、路口或排队，也可自动轮播。
+- **手持时**，竖屏即可查看今日里程、历史报告、路线和录像库。点「… → 体验演示」可选择巡航、跟车、偏离、路口、排队或切入，也可自动轮播。
 - **装上支架后**，请关闭竖排方向锁定，左右横放都可以。实拍监测使用横屏，进入校准后固定方向。点「专注」可收起侧栏，保留车速与提醒。
 - **画质选择**，可在设置中将默认 720p 改为 1080p。更高画质会增加耗电、发热和文件体积。SE 3 或长时间测试建议先使用 720p。摄像头无需激光雷达。
 
