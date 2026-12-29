@@ -12,11 +12,11 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.6.0-alpha.1/RoadLens-0.6.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.6.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.7.0-alpha.1/RoadLens-0.7.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.7.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
-Version 0.6 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+Version 0.7 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
 
 A user reported successful installation of an earlier build on iPhone 17 with iOS 27.2.1. They have not tested the monitoring features in a vehicle. The new build needs separate hardware testing.
 
@@ -41,6 +41,10 @@ Try **… → 体验演示** for simulated traffic. Switch between raw video, ov
 ## Offline video review
 
 Select **… → 离线视频分析** to review a local recording or import a video from Files. Step through decoded frames, seek or run continuous inference. Track IDs are temporary. Experimental closing speed and TTC require calibrated 16:9 footage. These estimates are confined to offline review and never trigger live alerts.
+
+### Offline event review
+
+Pause analysis and tap an event to seek to roughly one second before it. The local timeline retains up to 100 recent observations until the session ends. Purple boxes indicate possible pedestrians. Cut-ins and red-ring sign numbers are tentative. These offline observations do not set a speed limit or trigger live alerts.
 
 ## Try the demo
 

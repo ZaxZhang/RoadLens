@@ -51,6 +51,12 @@ flowchart LR
 
 [RoadWorld](../RoadLens/Views/RoadWorld.swift) 使用 SwiftUI Canvas 将三维车辆网格按深度从远到近投影到屏幕。演示用独立的合成场景和滚动标记。视图没有接入底盘传感器，坡道、弯道和不正确的标定会产生系统性误差。
 
+## 离线事件识别
+
+[StreetVision](../RoadLens/Services/StreetVision.swift) 以至少 0.18 秒的视频时间间隔采样，使用 Apple Vision 全身人体框和快速文字识别。人体框需连续两次重叠，限速候选需通过数字格式、红圈扇区和两次位置匹配。采样之间沿用上次结果，快速移动会使框偏离。识别失败时显示不可用。
+
+[Observations](../RoadLens/Core/Observations.swift) 以框底中心相对车道宽度的位置判断切入。要求同一轨迹先位于边界外再进入车道，且图像横向移动方向相符。时间断开、丢线或编号变化时重置。事件时间使用视频帧时间戳，同类连续结果合并，仅存于本次回放的内存中。
+
 ## 离线回放
 
 [VideoReview](../RoadLens/Services/VideoReview.swift) 用 AVAssetReader 按帧读取，应用原视频方向，以显示时间戳计算间隔。回放与实时相机使用不同的 Detector 实例。[Tracking](../RoadLens/Core/Tracking.swift) 以相邻帧框的 IoU 做一对一关联，重叠竞争、丢失或长间断后放弃旧编号。不能保证跨遮挡保持身份。
