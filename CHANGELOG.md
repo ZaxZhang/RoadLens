@@ -1,5 +1,13 @@
 # 版本记录 · Changelog
 
+## [0.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) · 2026-12-29 21:17（北京时间）
+
+**摘要**　支持导入行车视频逐帧分析，显示车辆追踪编号、车道线和实验性接近速度、预计碰撞时间。
+
+- 从「…」或录像库进入，支持暂停、跳转、连续分析与隐藏标注。视频在本机处理。
+- 已标定的 16:9 横屏视频可查看运动趋势。本车静止片段可检查疑似前车起步。仅限回放，未用于实时预警。
+- [构建 9](https://github.com/ZaxZhang/RoadLens/actions/runs/52528211109)通过 111 项核心检查。未实车验证。
+
 ## [0.4.0-alpha.3](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3) · 2026-12-29 20:09（北京时间）
 
 **摘要**　新增行程分时段统计、GPS 覆盖率、按范围导出 CSV 和六个导航快捷搜索。

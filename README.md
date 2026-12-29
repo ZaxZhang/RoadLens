@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 0.4.0-alpha.3 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.3/RoadLens-0.4.0-alpha.3-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 0.5.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v0.5.0-alpha.1/RoadLens-0.5.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -31,7 +31,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-29 21:17 | [v0.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) | 离线视频分析与车辆追踪 |
+| 2026-12-29 21:17 | [v0.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) | 支持导入行车视频逐帧分析，显示车辆追踪编号、车道线和实验性接近速度、预计碰撞时间。 |
 | 2026-12-29 20:09 | [v0.4.0-alpha.3](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3) | 新增行程分时段统计、GPS 覆盖率、按范围导出 CSV 和六个导航快捷搜索。 |
 | 2026-12-29 19:47 | [v0.4.0-alpha.2](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.2) | 设置新增车型选择，可添加具体车款，每款车分别保存镜头高度与地平线。 |
 | 2026-12-29 16:36 | [v0.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1) | 首页改为 Apple 地图和当前位置，演示移入「…」。新增日夜主题、镜头高度校准建议和实验性视觉估速。 |
@@ -39,6 +39,10 @@
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
+
+## 没有车也能测试
+
+从「… → 离线视频分析」选择录像或从「文件」导入视频。可以连续分析、暂停、逐帧前进和拖动时间轴。彩色标注显示车道线和车辆编号。默认不估距，只有已知拍摄参数时才应开启[实验测量](Guide/GettingStarted.md#离线视频分析)。新指标仅用于回放。
 
 ## 怎么使用手机座舱
 
