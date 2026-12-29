@@ -1,0 +1,7 @@
+STL/gauge.stl True [34. 14.  5.] 1
+STL/cup.stl True [80.  80.  79.5] 1
+STL/cradle.stl True [62. 59. 70.] 1
+STL/knob.stl True [17.83094025 17.83094025  8.        ] 1
+STL/jaw.stl True [62.  17.  36.5] 1
+STL/tape.stl True [80.  80.  79.5] 1
+done
