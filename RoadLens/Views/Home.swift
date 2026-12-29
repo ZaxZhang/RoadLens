@@ -22,21 +22,22 @@ struct StartScreen: View {
                     HomeMap()
                     HStack(spacing: 10) {
                         tripCard
-                        musicCard
+                        musicCard(compact: geo.size.width < 400)
                     }.frame(height: compact ? 89 : 102)
-                    launch.frame(height: compact ? 68 : 76)
+                    launch(compact: false).frame(height: compact ? 68 : 76)
                     dock(vertical: false).frame(height: 78)
                 }.padding(.horizontal, 14).padding(.vertical, 8)
             } else {
+                let sidebar = min(254, max(196, geo.size.width * 0.29))
                 HStack(spacing: 12) {
                     dock(vertical: true).frame(width: 73)
                     HomeMap()
                     VStack(spacing: 11) {
                         HStack { clock; Spacer(); more }
                         tripCard
-                        musicCard
-                        launch
-                    }.frame(width: min(254, max(196, geo.size.width * 0.29)))
+                        musicCard(compact: false)
+                        launch(compact: sidebar < 220)
+                    }.frame(width: sidebar)
                 }.padding(10)
             }
         }
@@ -90,11 +91,11 @@ struct StartScreen: View {
         }
     }
 
-    private var musicCard: some View {
+    private func musicCard(compact: Bool) -> some View {
         Button { drive.sheet = .music } label: {
-            HStack(spacing: 11) {
+            HStack(spacing: compact ? 7 : 11) {
                 Image(systemName: "waveform").font(.system(size: 22, weight: .bold))
-                    .frame(width: 46, height: 46).foregroundStyle(.white)
+                    .frame(width: compact ? 40 : 46, height: compact ? 40 : 46).foregroundStyle(.white)
                     .background(LinearGradient(colors: [.pink, .purple], startPoint: .bottomLeading, endPoint: .topTrailing),
                                 in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 5) {
@@ -102,13 +103,13 @@ struct StartScreen: View {
                     Text("音乐与歌单").font(.system(size: 12)).foregroundStyle(Color.mist)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.caption.bold()).foregroundStyle(Color.mist)
-            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 13)
+                if !compact { Image(systemName: "arrow.up.right").font(.caption.bold()).foregroundStyle(Color.mist) }
+            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, compact ? 9 : 13)
                 .frame(maxWidth: .infinity, maxHeight: .infinity).panel()
         }
     }
 
-    private var launch: some View {
+    private func launch(compact: Bool) -> some View {
         Button { drive.align() } label: {
             HStack(spacing: 10) {
                 Image(systemName: "road.lanes").font(.system(size: 27, weight: .medium))
@@ -117,7 +118,7 @@ struct StartScreen: View {
                     Text(drive.recordingPolicy.description + " · 停车校准").font(.system(size: 12)).opacity(0.93)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.right.circle.fill").font(.system(size: 24))
+                if !compact { Image(systemName: "arrow.right.circle.fill").font(.system(size: 24)) }
             }.lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 15).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(.white)
