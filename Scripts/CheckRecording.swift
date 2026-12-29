@@ -24,9 +24,16 @@ enum CheckRecording {
                 precondition(paused?.condition.blocksVision == true && detector.boxes.isEmpty)
             }
             precondition(detector.predictionCount == 0)
-            let pattern = CIFilter(name: "CICheckerboardGenerator", parameters: ["inputWidth": 11.0])!.outputImage!.cropped(to: bounds)
+            let pattern = CIFilter(name: "CICheckerboardGenerator", parameters: [
+                "inputWidth": 13.0,
+                "inputColor0": CIColor(red: 0.25, green: 0.25, blue: 0.25),
+                "inputColor1": CIColor(red: 0.75, green: 0.75, blue: 0.75)
+            ])!.outputImage!.cropped(to: bounds)
             for n in 5...11 {
-                _ = detector.process(pattern, mount: Mount(), now: Double(n)/10)
+                let frame = detector.process(pattern, mount: Mount(), now: Double(n)/10)
+                let expected: ViewCondition = n < 10 ? .recovering : .normal
+                precondition(frame?.condition == expected, "tick \(n): \(String(describing: frame?.condition))")
+                precondition(detector.predictionCount == max(0, n - 9))
             }
             precondition(detector.predictionCount == 2)
             print("PASS blocked frames skip prediction and clear frames resume")
