@@ -31,11 +31,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-29 22:17 | [v0.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.9.0-alpha.1) | 行车事件与录像保护 |
 | 2026-12-29 21:55 | [v0.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.8.0-alpha.1) | 新增支架姿态、画面质量和校准稳定性检查。异常时暂停视觉提示，按温度和低电量状态调整分析频率。 |
 | 2026-12-29 21:46 | [v0.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.7.0-alpha.1) | 离线分析新增疑似行人、车辆切入和红圈限速牌识别。可点事件卡片回看前一秒，3D 距离标签自动避让。 |
 | 2026-12-29 21:31 | [v0.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.6.0-alpha.1) | 新增 3D 道路视图。演示默认开启，离线分析可切换原画、标注与 3D，实拍监测可在设置中单独开启。 |
 | 2026-12-29 21:17 | [v0.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.5.0-alpha.1) | 支持导入行车视频逐帧分析，显示车辆追踪编号、车道线和实验性接近速度、预计碰撞时间。 |
-| 2026-12-29 20:09 | [v0.4.0-alpha.3](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.3) | 新增行程分时段统计、GPS 覆盖率、按范围导出 CSV 和六个导航快捷搜索。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
