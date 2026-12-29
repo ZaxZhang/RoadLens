@@ -7,11 +7,16 @@ struct RoadSpace {
         let z: Double
         let width: Double
         let lead: Bool
+        var source: CGRect?
+        var highlighted = false
     }
     let left: Double
     let right: Double
     let heading: Double
-    let cars: [Car]
+    var cars: [Car]
+    mutating func highlight(_ box: CGRect) {
+        if let i = cars.firstIndex(where: { $0.source == box }) { cars[i].highlighted = true }
+    }
     var demo = false
 
     static func project(_ road: RoadState, boxes: [CGRect], mount: Mount) -> RoadSpace? {
@@ -37,7 +42,7 @@ struct RoadSpace {
             let x = (box.midX - 0.5) * depth
             guard (3...80).contains(z), (1.05...3.5).contains(width), abs(x - heading*z) < 7 else { continue }
             let lead = road.vehicle == box && road.distance != nil
-            cars.append(Car(x: x, z: lead ? road.distance ?? z : z, width: width, lead: lead))
+            cars.append(Car(x: x, z: lead ? road.distance ?? z : z, width: width, lead: lead, source: box))
         }
         return RoadSpace(left: left, right: right, heading: heading, cars: cars)
     }

@@ -173,7 +173,16 @@ PASS queue suppresses dark
 PASS queue suppresses loss
 PASS queue suppresses delay
 PASS queue suppresses moving
-175/175 checks passed
+PASS live left merge with tracker
+PASS live right merge at threshold
+PASS ignore parking speed
+PASS require GPS
+PASS ignore poor visibility
+PASS rapid closure persists before cue and clears on lost track
+PASS slow or receding traffic suppressed
+PASS GPS interruption clears approach history
+PASS 3D highlights matched vehicle
+184/184 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

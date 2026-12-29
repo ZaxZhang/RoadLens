@@ -474,5 +474,41 @@ expect(queueCues.count == 1 && (queueCues.first ?? 0) >= 44, "queue cue once aft
 for variant in ["fixed", "early", "swap", "red", "dark", "loss", "delay", "moving"] {
     expect(queueTrial(variant).isEmpty, "queue suppresses " + variant)
 }
+
+let mergeLanes = Lanes(left: Boundary(slope: -0.5, intercept: 0.73), right: Boundary(slope: 0.5, intercept: 0.27))
+func liveMerge(_ side: Double, speed: Double?, dim: Bool = false) -> TrafficCue? {
+    var monitor = TrafficWatch()
+    var result: TrafficCue?
+    for (i, lane) in [-0.22, -0.14, -0.06, 0.02, 0.11, 0.19].enumerated() {
+        let x = side > 0 ? 0.35 + lane*0.30 : 0.65 - lane*0.30
+        let box = CGRect(x: x-0.07, y: 0.60, width: 0.14, height: 0.16)
+        let state = RoadState(condition: dim ? .dim : .normal, lanes: mergeLanes, boxes: [box])
+        result = monitor.observe(state, speed: speed, at: Double(i)/10)
+    }
+    return result
+}
+expect(liveMerge(1, speed: 60)?.title == "疑似左侧切入", "live left merge with tracker")
+expect(liveMerge(-1, speed: 15)?.title == "疑似右侧切入", "live right merge at threshold")
+expect(liveMerge(1, speed: 14) == nil, "ignore parking speed")
+expect(liveMerge(1, speed: nil) == nil, "require GPS")
+expect(liveMerge(1, speed: 50, dim: true) == nil, "ignore poor visibility")
+func closingTrial(_ rate: Double, interrupt: Bool = false) -> [Int] {
+    var monitor = TrafficWatch()
+    var hits = [Int]()
+    for i in 0...15 {
+        let t = Double(i)/10
+        let box = CGRect(x: 0.4, y: 0.5, width: 0.2, height: 0.14 + t*0.03)
+        let state = RoadState(lanes: mergeLanes, vehicle: box, distance: 30-rate*t, boxes: [box])
+        if monitor.observe(state, speed: interrupt && i == 9 ? nil : 60, at: t) != nil { hits.append(i) }
+    }
+    if monitor.observe(RoadState(), speed: 60, at: 1.6) != nil { hits.append(16) }
+    return hits
+}
+expect(closingTrial(10) == Array(11...15), "rapid closure persists before cue and clears on lost track")
+expect(closingTrial(2).isEmpty && closingTrial(-8).isEmpty, "slow or receding traffic suppressed")
+expect(closingTrial(10, interrupt: true).isEmpty, "GPS interruption clears approach history")
+var coloredScene = RoadSpace.project(three, boxes: [rect], mount: mount)
+coloredScene?.highlight(rect)
+expect(coloredScene?.cars.first?.highlighted == true, "3D highlights matched vehicle")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

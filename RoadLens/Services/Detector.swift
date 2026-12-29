@@ -48,6 +48,7 @@ final class Detector {
         }
         var state = tracker.analyze(frame, objects: objects, mount: mount, now: now)
         state.condition = condition
+        state.boxes = boxes
         if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
         return state
     }

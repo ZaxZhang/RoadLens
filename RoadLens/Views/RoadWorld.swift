@@ -22,7 +22,7 @@ private struct ChaseCamera {
             c.fill(path, with: .color(color))
         }
         let body = ego ? Color(red: 0.09, green: 0.46, blue: 1) :
-            (car.lead && warning ? Color.orange : (night ? Color(white: 0.75) : Color(white: 0.98)))
+            (car.highlighted || (car.lead && warning) ? Color.orange : (night ? Color(white: 0.75) : Color(white: 0.98)))
         let glass = Color(red: 0.08, green: 0.14, blue: 0.23)
         let dark = Color(red: 0.12, green: 0.17, blue: 0.24)
         face([p(-0.57,-0.035,0),p(0.57,-0.035,0),p(0.56,1.02,0),p(-0.56,1.02,0)], .black.opacity(0.24))
@@ -110,13 +110,24 @@ struct RoadWorld: View {
 
 struct SimulatedRoad: View {
     @EnvironmentObject private var drive: Drive
+    private func demoSpace(at date: Date) -> RoadSpace {
+        var scene = RoadSpace.example(distance: drive.road.distance ?? 64, offset: drive.demoStep == 2 ? -1.05 : 0)
+        if drive.demoStep == 5 {
+            scene.cars.removeLast()
+            let phase = reduce ? Double(drive.mergePhase) : drive.mergeProgress(at: date)
+            let x = min(0.0, -3.6 + phase * 1.2)
+            scene.cars[0] = .init(x: x, z: drive.road.distance ?? 46, width: 1.88,
+                                  lead: drive.mergePhase >= 2, highlighted: drive.mergePhase >= 2)
+        }
+        return scene
+    }
     @AppStorage("demo3D") private var enabled = true
     @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         if enabled {
             TimelineView(.animation(minimumInterval: 1.0/24, paused: reduce)) { tick in
                 let seconds = tick.date.timeIntervalSinceReferenceDate
-                let space = RoadSpace.example(distance: drive.road.distance ?? 64, offset: drive.demoStep == 2 ? -1.05 : 0)
+                let space = demoSpace(at: tick.date)
                 RoadWorld(space: space, warning: drive.alert == .near, edge: drive.road.edge,
                           travel: reduce ? 0 : seconds * (drive.speed ?? 0) / 3.6)
             }

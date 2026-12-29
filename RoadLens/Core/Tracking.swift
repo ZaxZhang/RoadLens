@@ -121,3 +121,48 @@ struct QueueWatch {
         return true
     }
 }
+
+struct TrafficCue {
+    let title: String
+    let box: CGRect
+}
+
+struct TrafficWatch {
+    private var tracker = CarTracker()
+    private var entries = EntryWatch()
+    private var ranges = RangeHistory()
+    private var pending: (id: Int, since: Double)?
+    private var held: (id: Int, title: String, until: Double)?
+    private var last = -Double.infinity
+
+    mutating func observe(_ road: RoadState, speed: Double?, at time: Double) -> TrafficCue? {
+        guard let speed, (15...200).contains(speed), time.isFinite, time > last,
+              time - last <= 0.45 || last == -.infinity,
+              road.hasModel, road.condition == .normal, let lanes = road.lanes,
+              !road.boxes.isEmpty else {
+            self = TrafficWatch()
+            return nil
+        }
+        last = time
+        let cars = tracker.update(road.boxes, at: time)
+        let crossing = entries.update(cars, lanes: lanes, time: time)
+        let lead = cars.first { $0.rect == road.vehicle }
+        let trend = ranges.observe(id: lead?.id, distance: road.distance, at: time, stationary: false)
+        if let car = cars.first(where: { crossing[$0.id] != nil }), let title = crossing[car.id] {
+            held = (car.id, title, time + 1.6)
+        }
+        if let lead, let trend, trend.closing >= 4, let seconds = trend.ttc, seconds <= 3 {
+            if pending?.id != lead.id { pending = (lead.id, time) }
+            if let pending, time - pending.since >= 0.25 {
+                held = (lead.id, "前车距离快速缩短", time + 0.4)
+            }
+        } else { pending = nil }
+        guard let cue = held, time <= cue.until,
+              let car = cars.first(where: { $0.id == cue.id }),
+              cue.title != "前车距离快速缩短" || cue.id == lead?.id else {
+            held = nil
+            return nil
+        }
+        return TrafficCue(title: cue.title, box: car.rect)
+    }
+}

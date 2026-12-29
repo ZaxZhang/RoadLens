@@ -306,6 +306,7 @@ private struct StatusRow: View {
 struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
+        if let title = drive.trafficTitle, drive.alert == nil || drive.alert == .near { return title }
         if drive.mode == .demo { return drive.alert?.rawValue ?? drive.queueMessage ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
@@ -326,9 +327,9 @@ struct EventStrip: View {
         if let status {
             Text(status).font(.system(size: 15, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(drive.alert != nil ? Color.black : .white)
+                .foregroundStyle((drive.alert != nil || drive.trafficTitle != nil) ? Color.black : .white)
                 .padding(.horizontal, 15).frame(height: 32)
-                .background(drive.alert != nil ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
+                .background((drive.alert != nil || drive.trafficTitle != nil) ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
         }
     }
 }
@@ -336,7 +337,7 @@ struct EventStrip: View {
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
     @State private var ending = false
-    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队"]
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入"]
     var body: some View {
         HStack(spacing: 6) {
             if drive.mode == .demo {
@@ -345,7 +346,7 @@ private struct ControlBar: View {
                     Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
                         Text(scenes[index]).font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(selected ? Color.white : Color.primary)
-                            .frame(minWidth: 34, maxWidth: .infinity, minHeight: 46)
+                            .frame(minWidth: 30, maxWidth: .infinity, minHeight: 46)
                             .background(selected ? Color.actionBlue : Color.slate, in: Capsule())
                     }.accessibilityAddTraits(selected ? .isSelected : [])
                 }

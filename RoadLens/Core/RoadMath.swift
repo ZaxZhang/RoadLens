@@ -75,6 +75,7 @@ struct RoadState {
     var hasModel = true
     var suggestion: MountSuggestion?
     var visualSpeed: Double?
+    var boxes = [CGRect]()
 }
 struct Settings: Codable, Equatable {
     // Optional so installations from before vehicle selection keep all preferences.

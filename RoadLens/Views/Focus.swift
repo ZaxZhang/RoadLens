@@ -125,8 +125,8 @@ struct FocusView: View {
             if demo {
                 Menu {
                     Button("自动轮播") { drive.chooseScene(nil) }
-                    ForEach(0..<5, id: \.self) { i in
-                        Button(["巡航", "跟车", "偏离", "路口", "排队"][i]) { drive.chooseScene(i) }
+                    ForEach(0..<6, id: \.self) { i in
+                        Button(["巡航", "跟车", "偏离", "路口", "排队", "切入"][i]) { drive.chooseScene(i) }
                     }
                 } label: { control("rectangle.stack", "场景") }
             } else if drive.allowRecording {
