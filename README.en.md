@@ -3,8 +3,8 @@
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.md#更新日志">Release history</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
 
 <p align="center">
-  <img src="Guide/Focus.png" width="820" alt="Demo of a 72 km/h trip with a simulated 24 metre gap in Focus mode">
-  <br><sub>iPhone 17 simulator with demo readings · <a href="Guide/Screens.md">Portrait and landscape screenshots</a> · Simplified Chinese UI and voice</sub>
+  <img src="Guide/WideHome.png" width="820" alt="Apple Maps home screen in day mode with simulated location">
+  <br><sub>iPhone 17 simulator with a simulated location · <a href="Guide/Screens.md">Portrait and landscape screenshots</a> · Simplified Chinese UI and voice</sub>
 </p>
 
 > [!WARNING]
@@ -12,13 +12,19 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.3.0-alpha.2/RoadLens-0.3.0-alpha.2-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.3.0-alpha.2)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v0.4.0-alpha.1/RoadLens-0.4.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v0.4.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
-Version 0.3 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+Version 0.4 supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+
+A user reported successful installation of an earlier build on iPhone 17 with iOS 27.2.1. They have not tested the monitoring features in a vehicle. The new build needs separate hardware testing.
 
 ## Phone dashboard
+
+The home screen uses Apple Maps. Tap **显示我的位置** to grant foreground location access, then use the arrow to recenter. Select a day, night or system appearance under **设置**. The demo now lives under **… → 体验演示**.
+
+The calibration screen suggests camera height and horizon from stable lane markings and a supplied lane width (default 3.50 m). Verify the values while parked. Visual speed uses ground texture shifts between frames. Its estimate is for display only. Alerts, distance traveled and logged speeds still require GPS.
 
 The iPhone screen hosts the dashboard. It does not project to a CarPlay head unit. Choose **专注** to put the speed readout below the road view and alerts at the top. **仪表** restores the instrument panel.
 
@@ -34,13 +40,13 @@ cd RoadLens
 open RoadLens.xcodeproj
 ```
 
-1. In Xcode 16 or later, select an iPhone simulator with iOS 17 or later. Press **⌘R** and choose **体验演示** to explore the simulated dashboard without granting camera or location access.
+1. In Xcode 16 or later, select an iPhone simulator with iOS 17 or later. Press **⌘R** and choose **… → 体验演示** to explore the simulated dashboard without granting camera or location access.
 2. For a physical iPhone, select your team under **Signing & Capabilities** and set a unique bundle identifier. Connect and trust the device, enable Developer Mode if prompted and press **⌘R**.
 3. While parked on flat ground with clear, straight lane lines, select **开始监测**. Mount the phone securely in landscape, align the crosshair with the vanishing point and set the measured camera height. Press **已校准，开始监测** only after confirming alignment.
 
 ## What to expect
 
-- **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording defaults to off, including on upgrade. Enable **允许行车录像** to record automatically or manually. New recordings have the local date and time burned into the lower left. The default quota is 4 GB. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
+- **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording is off on a fresh install. Upgrading from 0.3 preserves the recording switch. Enable **允许行车录像** to record automatically or manually. New recordings have the local date and time burned into the lower left. The default quota is 4 GB. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
 - **Trip reports** show elapsed time, estimated distance, peak and average speeds, GPS coverage and reminder counts. Export up to 60 summaries as CSV, delete entries or disable history. Optional timed breaks use elapsed session time.
 - **Speed and distance.** GPS speed and a configurable time gap determine the reference distance. At 72 km/h, three seconds corresponds to 60 metres. Actual distance is a monocular estimate on an assumed flat road. A dash means data is unavailable. Neither number predicts stopping distance.
 - **Road observations.** YOLOX Tiny detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.

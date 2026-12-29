@@ -26,7 +26,7 @@ IPA **没有签名**。导出成功也不能直接点开安装。个人测试可
 
 ## 复查屏幕布局
 
-在安装了 iOS 模拟器运行时的 Mac 运行 `bash Scripts/simulator.sh`，或手动运行 [iPhone layout checks](../.github/workflows/simulator.yml)。脚本使用 Debug 构建，依次新建 iPhone 17、SE（第 3 代）和 17 Pro Max 模拟器，在每台设备上截取竖横屏首页、模拟跟车场景和横屏专注模式。脚本结束后只删除本次创建的设备。可以在工作流表单里单独选择机型，或切换 Apple Silicon 与 Intel 运行器。截图位于 `.build/screenshots` 或 Actions 的 RoadLens-simulator 压缩包中。
+在安装了 iOS 模拟器运行时的 Mac 运行 `bash Scripts/simulator.sh`，或手动运行 [iPhone layout checks](../.github/workflows/simulator.yml)。脚本使用 Debug 构建，依次新建 iPhone 17、SE（第 3 代）和 17 Pro Max 模拟器，在每台设备上截取日间竖横屏首页、夜间横屏首页、模拟跟车场景和夜间横屏专注模式。脚本仅对新建模拟器授予定位权限并设置上海陆家嘴附近的模拟位置，不使用真实用户的位置。脚本结束后只删除本次创建的设备。可以在工作流表单里单独选择机型，或切换 Apple Silicon 与 Intel 运行器。截图位于 `.build/screenshots` 或 Actions 的 RoadLens-simulator 压缩包中。
 
 请检查状态标识、数字、按钮、灵动岛两侧边距与中文截断。演示启动参数只在模拟器 Debug 构建生效。模拟器检查不依赖摄像头。
 

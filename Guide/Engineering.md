@@ -14,6 +14,9 @@ flowchart LR
     H[GPS 速度] --> I[提醒规则]
     G --> I
     I --> J[SwiftUI 仪表与中文语音]
+    F --> K[停车校准建议]
+    F --> L[路面纹理匹配]
+    L --> M[视觉估速仅供显示]
 ```
 
 ## 从哪里开始读代码
@@ -25,6 +28,7 @@ flowchart LR
 | 图像缩放、模型加载及输出检查 | [Detector.swift](../RoadLens/Services/Detector.swift) |
 | 候选框、车距、GPS 和提醒优先级 | [RoadMath.swift](../RoadLens/Core/RoadMath.swift) |
 | 车道线、箭头、信号灯颜色与时序 | [RoadVision.swift](../RoadLens/Core/RoadVision.swift) |
+| 镜头高度建议、地平线和视觉估速 | [VisualMotion.swift](../RoadLens/Core/VisualMotion.swift) |
 | 汇总、GPS 速度积分与 CSV | [Trip.swift](../RoadLens/Core/Trip.swift) |
 | 自适应首页、仪表和历史 | [Home.swift](../RoadLens/Views/Home.swift)、[Instruments.swift](../RoadLens/Views/Instruments.swift)、[History.swift](../RoadLens/Views/History.swift) |
 | 模拟数据、实测状态、中文语音 | [Drive.swift](../RoadLens/Services/Drive.swift) |
@@ -32,6 +36,14 @@ flowchart LR
 | 合成像素、模型输出样本、临时文件测试 | [Tests/main.swift](../Tests/main.swift) |
 
 校准前读取窗口横屏方向，预览和采集连接应用相同的 0° 或 180° 旋转。录像和识别使用同一份正立帧。切换 720p 与 1080p 不改变模型输入尺寸。检测队列一次只处理一帧。忙碌时跳过新的分析请求，避免累积旧图像。模型不可用时可以保留车道线识别，仪表会提示车辆和信号灯检测不可用。
+
+## 由车道几何和路面纹理估算
+
+[VisualMotion.swift](../RoadLens/Core/VisualMotion.swift) 包含两套独立估算。单目图像没有绝对尺度，必须提供车道宽度或镜头高度等参照。目标机型无需激光雷达。
+
+- 停车校准时，用左右边界交点估计地平线。设车道宽度为 W，画面归一化横坐标对纵坐标的左右斜率差为 D，近似高度为 W × (9/16) × cos(俯角) ÷ D。假定相机居中朝前、车道等宽、地面水平。12 帧内高度极差需小于 9 厘米、地平线极差小于画面高度的 1.4%。中断或丢线重新开始。稳定只能说明读数一致，无法排除错误的车道宽度。
+- 视觉估速将路面投影到八条纵向采样带，间隔 12.5 厘米。对相邻分析帧进行亮度归一化相关匹配，屏蔽车辆区域，排除纹理过弱、重复峰或过长帧间隔。至少五条带的位移需相符，再对连续三组估计取中位数。时间差来自相机帧的显示时间戳。候选速度限 5 至 135 km/h，实际可用范围取决于帧率、视场与路面条件。
+- 只保留上次采样的灰度值和近期估算结果。没有用于修正预警或行程记录的视觉速度回填。合成测试包括已知投影下每 0.2 秒平移 3 米的纹理，目标速度为 54 km/h，不能推断真实道路精度。
 
 ## 时间戳与第三方应用
 
