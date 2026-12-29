@@ -22,6 +22,7 @@ cleanup() {
 }
 trap cleanup EXIT
 for model in iPhone-17 "iPhone-SE-3rd-generation" iPhone-17-Pro-Max; do
+  if [[ "${SIM_DEVICE:-all}" != all && "${SIM_DEVICE:-all}" != "$model" ]]; then continue; fi
   runtime=$(python3 - "$model" <<'PY'
 import json, sys
 runtimes = [r for r in json.load(open(".build/runtimes.json"))["runtimes"]

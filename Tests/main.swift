@@ -156,6 +156,10 @@ for i in 0..<65 { history = Trip.adding(tripMeter.summary(start: epoch, elapsed:
 expect(history.count == 60 && history.first?.seconds == 64 && history.last?.seconds == 5, "history bounded to latest sixty")
 expect(Trip.clock(3723) == "01:02:03", "duration formatting")
 
+var utc = Calendar(identifier: .gregorian)
+utc.timeZone = TimeZone(secondsFromGMT: 0)!
+expect(Trip.timeOfDay(Date(timeIntervalSince1970: 7 * 3600 + 120), calendar: utc) == "07:02", "zero-pad dashboard minutes")
+expect(Trip.timeOfDay(Date(timeIntervalSince1970: 86400), calendar: utc) == "00:00", "dashboard midnight")
 let poi = Companions.amap(" 滨江 + 科技园&一号门 ")
 let entries = poi.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
 expect(poi?.scheme == "iosamap" && poi?.host == "poi", "AMap iOS search URI")

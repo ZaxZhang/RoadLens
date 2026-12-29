@@ -54,7 +54,7 @@ struct StartScreen: View {
 
     private func clock(size: CGFloat) -> some View {
         TimelineView(.everyMinute) { timeline in
-            Text(timeline.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+            Text(Trip.timeOfDay(timeline.date))
                 .font(.system(size: size, weight: .medium, design: .rounded)).monospacedDigit()
         }
     }

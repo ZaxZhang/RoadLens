@@ -13,6 +13,10 @@ struct Trip: Identifiable, Codable, Equatable {
     var average: Double? { sampledSeconds > 0 ? meters * 3.6 / sampledSeconds : nil }
     var distance: String { sampledSeconds > 0 ? String(format: "%.2f", meters / 1000) : "–" }
 
+    static func timeOfDay(_ date: Date, calendar: Calendar = .current) -> String {
+        String(format: "%02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
+    }
+
     static func clock(_ seconds: Int) -> String {
         String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }

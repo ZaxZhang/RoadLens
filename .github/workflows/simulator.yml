@@ -5,7 +5,16 @@ on:
       apple_silicon:
         description: Use a macOS 26 ARM runner instead of Intel
         type: boolean
-        default: false
+        default: true
+      device:
+        description: Device to check
+        type: choice
+        options:
+          - all
+          - iPhone-17
+          - iPhone-SE-3rd-generation
+          - iPhone-17-Pro-Max
+        default: all
 
 permissions:
   contents: read
@@ -13,12 +22,14 @@ permissions:
 jobs:
   screenshots:
     runs-on: ${{ inputs.apple_silicon && 'macos-26' || 'macos-26-intel' }}
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash Scripts/simulator.sh
+        env:
+          SIM_DEVICE: ${{ inputs.device }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
