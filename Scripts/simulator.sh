@@ -11,6 +11,7 @@ app="$PWD/.build/simulator/Build/Products/Debug-iphonesimulator/RoadLens.app"
 bundle=com.personal.roadlens.app
 out="$PWD/.build/screenshots"
 mkdir -p "$out"
+xcrun swiftc Scripts/CheckScreenshot.swift -o .build/check-screenshot
 xcrun simctl list runtimes -j > .build/runtimes.json
 udid=""
 cleanup() {
@@ -50,8 +51,17 @@ PY
     esac
     xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
       -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus"
-    sleep 4
-    xcrun simctl io "$udid" screenshot "$out/$model-$scene.png"
+    file="$out/$model-$scene.png"
+    for attempt in 1 2 3 4 5; do
+      sleep 6
+      xcrun simctl io "$udid" screenshot "$file"
+      if .build/check-screenshot "$file"; then break; fi
+      if [[ "$attempt" == 5 ]]; then
+        echo "No usable preview for $model $scene" >&2
+        exit 1
+      fi
+      echo "Waiting for the app to finish launching"
+    done
     xcrun simctl terminate "$udid" "$bundle"
   done
   cleanup
