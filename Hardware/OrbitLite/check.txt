@@ -1,0 +1,4 @@
+STL/cradle.stl 21.471 True [60.  56.5 64. ] 1
+STL/jaw.stl 7.75 True [60. 13. 35.] 1
+STL/tape.stl 22.915 True [72.  72.  72.5] 1
+done
