@@ -152,6 +152,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     private var trafficWatch = TrafficWatch()
     private var trafficCue: TrafficCue?
+    @Published var detailedPaint = UserDefaults.standard.bool(forKey: "detailedPaint") {
+        didSet { UserDefaults.standard.set(detailedPaint, forKey: "detailedPaint") }
+    }
     @Published var detectUsers = UserDefaults.standard.bool(forKey: "detectUsers") {
         didSet { UserDefaults.standard.set(detectUsers, forKey: "detectUsers") }
     }
@@ -193,7 +196,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if settings.speak && !voice.isSpeaking && (alert == nil || alert == .near) { speak(title) }
     }
     private var sceneStart = 0
-    var demoStep: Int { demoScene ?? (elapsed / 5) % 7 }
+    var demoStep: Int { demoScene ?? (elapsed / 5) % 8 }
     private var queuePhase: Int { demoScene == nil ? elapsed % 5 : (elapsed - sceneStart) % 7 }
     var queueMessage: String? {
         if mode == .demo && demoStep == 4 {
@@ -221,7 +224,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     func chooseScene(_ value: Int?) {
         guard mode == .demo else { return }
         sceneStart = elapsed
-        demoScene = value.map { min(6, max(0, $0)) }
+        demoScene = value.map { min(7, max(0, $0)) }
         simulate()
     }
     func removeTrips(_ ids: Set<UUID>) {
@@ -362,7 +365,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                 }
             }
         }
-        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, laneWidth: laneWidth, measureMotion: visualEnabled, detectUsers: detectUsers, lateral: Double(settings.lensPosition) / 100)
+        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, laneWidth: laneWidth, measureMotion: visualEnabled, detailedPaint: detailedPaint, detectUsers: detectUsers, lateral: Double(settings.lensPosition) / 100)
         camera.start(id: run, mount: mount, rate: effectiveMode, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
     func demo() {
@@ -375,8 +378,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     private func simulate() {
         let step = demoStep
-        speed = [68, 72, 66, 31, 0, 60, 25][step]
-        road = RoadState(distance: [64.0, 24, 63, 32, 8 + Double(max(0, queuePhase - 2)) * 3, 46 - Double(mergePhase) * 7, 42][step],
+        speed = [68, 72, 66, 31, 0, 60, 25, 48][step]
+        road = RoadState(distance: [64.0, 24, 63, 32, 8 + Double(max(0, queuePhase - 2)) * 3, 46 - Double(mergePhase) * 7, 42, 36][step],
                          lamp: step == 3 ? .red : nil, arrow: step == 3 ? .left : .straight,
                          edge: step == 2 ? .right : nil)
     }

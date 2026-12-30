@@ -39,6 +39,7 @@ struct Mount: Equatable {
     var calibrated = false
     var laneWidth = 3.5
     var measureMotion = false
+    var detailedPaint = false
     var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
     func vehicleOffset(_ lanes: Lanes) -> Double {
@@ -83,6 +84,7 @@ struct RoadState {
     var visualSpeed: Double?
     var boxes = [CGRect]()
     var users = [RoadUser]()
+    var traces = [PaintTrace]()
 }
 struct Settings: Codable, Equatable {
     // Optional so installations from before vehicle selection keep all preferences.

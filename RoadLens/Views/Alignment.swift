@@ -96,7 +96,17 @@ struct RoadOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
-            if let lanes = drive.road.lanes {
+            if !drive.road.traces.isEmpty {
+                ForEach(drive.road.traces, id: \.index) { line in
+                    let warn = (line.index == 0 && drive.road.edge == .left) || (line.index == 1 && drive.road.edge == .right)
+                    Path { path in
+                        path.addLines(line.points.map { CGPoint(x: $0.x*w, y: $0.y*h) })
+                    }.stroke(warn ? Color.orange : (line.outer ? Color.white : Color.cyan),
+                             style: StrokeStyle(lineWidth: line.outer ? 2 : 3, lineCap: .round,
+                                                dash: line.style == .broken ? [12,9] : []))
+                        .opacity(line.style == .uncertain && !warn ? 0.4 : 1)
+                }
+            } else if let lanes = drive.road.lanes {
                 let top = max(0.54, lanes.vanishingY + 0.06)
                 let bottom = 0.945
                 Path { path in

@@ -209,7 +209,17 @@ PASS no ghost crossing on reappearance
 PASS overlapping tracks remain unconfirmed
 PASS no crossing cue without lane geometry
 PASS project person independently of vehicles
-211/211 checks passed
+PASS continuous paint without invented neighbor
+PASS two clean gaps mark dashed paint
+PASS detect two supported outer boundaries
+PASS curved pair follows stripe samples
+PASS opposite curve sign
+PASS occlusion cannot create a dashed road
+PASS one frame cannot confirm curve
+PASS confirm consistent bend
+PASS lost paint resets continuity
+PASS 3D trace projection
+221/221 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

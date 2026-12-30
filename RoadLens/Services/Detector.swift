@@ -8,6 +8,8 @@ final class Detector {
     private var buffer: CVPixelBuffer?
     private var tracker = RoadTracker()
     private var quality = ImageGate()
+    private var paintMonitor = PaintMonitor()
+    private var paintTime = -Double.infinity
     private var crossing = CrossingWatch()
     private lazy var model: MLModel? = {
         guard let url = Bundle.main.url(forResource: "RoadObjects", withExtension: "mlmodelc") else { return nil }
@@ -18,7 +20,7 @@ final class Detector {
 
     private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
-    func reset() { tracker = RoadTracker(); quality = ImageGate(); boxes = []; crossing = CrossingWatch() }
+    func reset() { paintMonitor = PaintMonitor(); tracker = RoadTracker(); quality = ImageGate(); boxes = []; crossing = CrossingWatch() }
 
     func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
         process(CIImage(cvPixelBuffer: source), mount: mount, now: now)
@@ -37,6 +39,7 @@ final class Detector {
         let condition = quality.check(qualitySample, time: now)
         if condition.blocksVision {
             tracker = RoadTracker()
+            paintMonitor = PaintMonitor()
             crossing = CrossingWatch()
             var paused = RoadState()
             paused.hasModel = model != nil
@@ -47,8 +50,17 @@ final class Detector {
         predictionCount += 1
         let result = try? predict(buffer, users: mount.detectUsers && condition == .normal)
         let objects = result?.vehicles
-        guard var state = read(buffer, { frame in
-            tracker.analyze(frame, objects: objects, mount: mount, now: now)
+        let users = result?.users ?? []
+        guard var state = read(buffer, { frame -> RoadState in
+            var road = tracker.analyze(frame, objects: objects, mount: mount, now: now)
+            if mount.detailedPaint, let lanes = road.lanes, objects != nil, condition == .normal {
+                if now <= paintTime || now - paintTime > 0.5 { paintMonitor = PaintMonitor() }
+                paintTime = now
+                let masks = road.boxes + users.map(\.rect)
+                let lines = (-1...2).compactMap { frame.paintTrace($0, lanes: lanes, masks: masks) }
+                road.traces = paintMonitor.update(lines)
+            } else { paintMonitor = PaintMonitor() }
+            return road
         }) else { return nil }
         state.condition = condition
         boxes = state.boxes

@@ -82,20 +82,33 @@ struct RoadWorld: View {
                 path.closeSubpath()
                 context.fill(path, with: .color(color))
             }
-            band(space.left,space.right,-6,80,.blue.opacity(night ? 0.32 : 0.24))
-            for side in [space.left,space.right] {
-                let inset = side < 0 ? 0.13 : -0.13
-                band(side, side+inset, -6, 80, .white.opacity(night ? 0.10 : 0.16))
-                let active = side < 0 ? edge == .left : edge == .right
-                let tint: Color = active ? .orange : .white
-                band(side-0.06,side+0.06,-6,80,tint.opacity(0.93))
-                if space.demo {
-                    let outer = side + (side < 0 ? -3.6 : 3.6)
-                    band(outer-0.05,outer+0.05,-6,80,.white.opacity(0.6))
-                    for i in 0..<15 {
-                        let z = Double(i)*6 - travel.truncatingRemainder(dividingBy: 6)
-                        let mark = side + (side < 0 ? -0.24 : 0.24)
-                        band(mark-0.05,mark+0.05,z,z+2.9,.white.opacity(0.86))
+            if !space.traces.isEmpty {
+                for line in space.traces {
+                    let warn = (line.index == 0 && edge == .left) || (line.index == 1 && edge == .right)
+                    var path = Path()
+                    path.addLines(line.points.map { camera.point(Double($0.x),Double($0.y)) })
+                    let tint: Color = warn ? .orange : (line.outer ? .white : .cyan)
+                    let alpha = line.style == .uncertain && !warn ? 0.4 : 0.95
+                    context.stroke(path, with: .color(tint.opacity(alpha)),
+                                   style: StrokeStyle(lineWidth: line.outer ? 1.5 : 2.5, lineCap: .round,
+                                                      dash: line.style == .broken ? [10,7] : []))
+                }
+            } else {
+                band(space.left,space.right,-6,80,.blue.opacity(night ? 0.32 : 0.24))
+                for side in [space.left,space.right] {
+                    let inset = side < 0 ? 0.13 : -0.13
+                    band(side, side+inset, -6, 80, .white.opacity(night ? 0.10 : 0.16))
+                    let active = side < 0 ? edge == .left : edge == .right
+                    let tint: Color = active ? .orange : .white
+                    band(side-0.06,side+0.06,-6,80,tint.opacity(0.93))
+                    if space.demo {
+                        let outer = side + (side < 0 ? -3.6 : 3.6)
+                        band(outer-0.05,outer+0.05,-6,80,.white.opacity(0.6))
+                        for i in 0..<15 {
+                            let z = Double(i)*6 - travel.truncatingRemainder(dividingBy: 6)
+                            let mark = side + (side < 0 ? -0.24 : 0.24)
+                            band(mark-0.05,mark+0.05,z,z+2.9,.white.opacity(0.86))
+                        }
                     }
                 }
             }
@@ -106,10 +119,14 @@ struct RoadWorld: View {
             if let car = space.cars.first(where: { $0.lead }) {
                 let tip = camera.point(car.x,car.z,1.8)
                 let label = String(format: "≈ %.0f m", car.z)
-                let obstacles = space.cars.map { vehicle -> CGRect in
+                var obstacles = space.cars.map { vehicle -> CGRect in
                     let top = camera.point(vehicle.x-vehicle.width*0.55, vehicle.z, vehicle.width*0.85)
                     let bottom = camera.point(vehicle.x+vehicle.width*0.55, vehicle.z)
                     return CGRect(x: top.x, y: top.y-3, width: bottom.x-top.x, height: bottom.y-top.y+6)
+                }
+                for marker in space.markers.prefix(8) {
+                    let foot = camera.point(marker.x, marker.z)
+                    obstacles.append(CGRect(x: foot.x-16,y: foot.y-32,width: 32,height: 34))
                 }
                 let center = LabelPlacement.center(tip: tip, size: size, obstacles: obstacles)
                 if let center {
@@ -121,6 +138,8 @@ struct RoadWorld: View {
                 let foot = camera.point(marker.x, marker.z)
                 let spot = CGPoint(x: foot.x, y: foot.y - 16)
                 let color: Color = marker.user.crossing ? .orange : .cyan
+                context.fill(Path(ellipseIn: CGRect(x: foot.x-11,y: foot.y-2,width: 22,height: 5)), with: .color(.black.opacity(0.35)))
+                context.fill(Path(ellipseIn: CGRect(x: spot.x-15,y: spot.y-15,width: 30,height: 30)), with: .color(.black.opacity(0.6)))
                 context.fill(Path(ellipseIn: CGRect(x: spot.x-14, y: spot.y-14, width: 28, height: 28)), with: .color(color))
                 let symbol = marker.user.kind == .motorcycle ? Text("摩") : Text(Image(systemName: marker.user.icon))
                 context.draw(symbol.font(.system(size: 15, weight: .bold)).foregroundColor(.black), at: spot)
@@ -140,6 +159,20 @@ struct SimulatedRoad: View {
             scene.cars[0] = .init(x: x, z: drive.road.distance ?? 46, width: 1.88,
                                   lead: drive.mergePhase >= 2, highlighted: drive.mergePhase >= 2)
         }
+        if drive.demoStep == 7 {
+            let phase = reduce ? 0 : drive.mergeProgress(at: date)
+            let bend = 0.004 + 0.001 * sin(phase * .pi / 3)
+            func shift(_ z: Double) -> Double { bend * pow(max(0, z), 2) }
+            scene.cars = scene.cars.map { car in
+                RoadSpace.Car(x: car.x + shift(car.z), z: car.z, width: car.width, lead: car.lead)
+            }
+            for index in -1...2 {
+                let x = Double(index) * 3.6 - 1.8
+                let points = (-5...55).map { CGPoint(x: x + shift(Double($0)), y: Double($0)) }
+                scene.traces.append(PaintTrace(index: index, style: index == 0 ? .broken : .solid,
+                                               points: points, bend: bend))
+            }
+        }
         if drive.demoStep == 6 {
             let phase = reduce ? Double(drive.mergePhase) : drive.mergeProgress(at: date)
             let person = RoadUser(kind: .person, rect: .zero, crossing: drive.crossingTitle != nil)
@@ -154,7 +187,7 @@ struct SimulatedRoad: View {
     @AppStorage("demo3D") private var enabled = true
     @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
-        if enabled || drive.demoStep == 6 {
+        if enabled || drive.demoStep >= 6 {
             TimelineView(.animation(minimumInterval: 1.0/24, paused: reduce)) { tick in
                 let seconds = tick.date.timeIntervalSinceReferenceDate
                 let space = demoSpace(at: tick.date)

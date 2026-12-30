@@ -255,3 +255,88 @@ struct RoadTracker {
         return result
     }
 }
+
+enum PaintStyle: String { case solid = "实", broken = "虚", uncertain = "待定" }
+
+/// Display-only. Locations are normalized pixels before projection, metres afterwards.
+struct PaintTrace {
+    let index: Int // -1, 0, 1, 2 from left to right
+    var style: PaintStyle
+    let points: [CGPoint]
+    let bend: Double
+    var outer: Bool { index == -1 || index == 2 }
+}
+
+extension Pixels {
+    func paintTrace(_ index: Int, lanes: Lanes, masks: [CGRect]) -> PaintTrace? {
+        let start = max(0.54, lanes.vanishingY + 0.07)
+        guard start < 0.72, width >= 320, height >= 180 else { return nil }
+        let outer = index < 0 || index > 1
+        var samples = [(row: Int, dx: Double)]()
+        var occluded = Set<Int>()
+        func y(_ i: Int) -> Double { start + (0.94 - start) * Double(i) / 64 }
+        func base(_ v: Double) -> Double { lanes.left.x(v) + Double(index) * lanes.width(v) }
+        for i in 0...64 {
+            let v = y(i), predicted = base(v)
+            let py = Int(v * Double(height))
+            let radius = max(5, Int((v - lanes.vanishingY) * Double(width) * 0.06))
+            let center = Int(predicted * Double(width))
+            let window = Int(Double(width) * (outer ? 0.024 : 0.03))
+            guard center >= window + radius, center + window + radius < width else { continue }
+            let area = CGRect(x: predicted-0.03, y: v-0.003, width: 0.06, height: 0.006)
+            if masks.contains(where: { $0.intersects(area) }) { occluded.insert(i); continue }
+            var hits = 0, sum = 0
+            for px in (center-window)...(center+window) {
+                let value = light(px, py)
+                guard value > 110, value - light(px-radius,py) > 37,
+                      value - light(px+radius,py) > 37 else { continue }
+                hits += 1; sum += px
+            }
+            if hits >= 2 && hits <= 2*radius {
+                samples.append((i, Double(sum)/Double(hits*width) - predicted))
+            }
+        }
+        guard let first = samples.first?.row, let last = samples.last?.row,
+              last-first >= (outer ? 14 : 42), samples.count >= (outer ? 12 : 28) else { return nil }
+        // Fit residuals to three well-separated groups, rejecting unsupported bends.
+        let span = Double(last-first)
+        func t(_ i: Int) -> Double { Double(i-first)/span }
+        var anchors = [(Double, Double)]()
+        for target in [0.1, 0.5, 0.9] {
+            let group = samples.filter { abs(t($0.row)-target) <= 0.14 }
+            guard group.count >= 3 else { return nil }
+            anchors.append((group.reduce(0.0) { $0+t($1.row) }/Double(group.count),
+                            group.reduce(0.0) { $0+$1.dx }/Double(group.count)))
+        }
+        let (a,u) = anchors[0], (b,v) = anchors[1], (c,w) = anchors[2]
+        let slope = (v-u)/(b-a)
+        let q = ((w-v)/(c-b)-slope)/(c-a)
+        func residual(_ i: Int) -> Double { u + (t(i)-a)*(slope + q*(t(i)-b)) }
+        guard abs(q) < 0.18, samples.allSatisfy({ abs($0.dx-residual($0.row)) < 0.009 }) else { return nil }
+        guard !zip(samples, samples.dropFirst()).contains(where: { $0.1.row - $0.0.row > 15 }) else { return nil }
+        let gaps = zip(samples, samples.dropFirst()).filter { pair in
+            let lo = pair.0.row, hi = pair.1.row
+            return hi-lo >= 4 && hi-lo <= 15 && !(lo...hi).contains(where: occluded.contains)
+        }.count
+        let style: PaintStyle = samples.count >= Int(span*0.90) && gaps == 0 ? .solid :
+            (gaps >= 2 && occluded.isEmpty ? .broken : .uncertain)
+        let points = (first...last).map { CGPoint(x: base(y($0))+residual($0), y: y($0)) }
+        return PaintTrace(index: index, style: style, points: points, bend: q)
+    }
+}
+
+struct PaintMonitor {
+    private var prior = [Int: PaintTrace]()
+    mutating func update(_ traces: [PaintTrace]) -> [PaintTrace] {
+        defer { prior = Dictionary(uniqueKeysWithValues: traces.map { ($0.index,$0) }) }
+        let stable = traces.filter { line in
+            guard let old = prior[line.index], old.style == line.style,
+                  let a = old.points.last, let b = line.points.last else { return false }
+            return abs(old.bend-line.bend) < 0.05 && abs(a.x-b.x) < 0.045 && abs(a.y-b.y) < 0.04
+        }
+        guard let l = stable.first(where: { $0.index == 0 }),
+              let r = stable.first(where: { $0.index == 1 }),
+              abs(l.bend-r.bend) < 0.06 else { return [] }
+        return stable
+    }
+}

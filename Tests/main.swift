@@ -593,5 +593,42 @@ expect(walking("no lane").first?.crossing == false, "no crossing cue without lan
 var userRoad = three
 userRoad.users = walking("left")
 expect(RoadSpace.project(userRoad, boxes: [], mount: mount)?.markers.count == 1, "project person independently of vehicles")
+func stripeTrial(bend: Double = 0, broken: Bool = false, adjacent: Bool = false, masks: [CGRect] = []) -> [PaintTrace] {
+    var frame = [UInt8](repeating: 40, count: 640*352*4)
+    for row in 188...333 {
+        let v = Double(row)/352
+        let t = (v-0.54)/0.40
+        if broken && ((0.26...0.36).contains(t) || (0.64...0.74).contains(t)) { continue }
+        for i in -1...2 where adjacent || i == 0 || i == 1 {
+            let x = lines.left.x(v)+Double(i)*lines.width(v)+bend*(t-0.5)*(t-0.5)
+            let center = Int((640*x).rounded())
+            for col in center-2...center+2 where (0..<640).contains(col) {
+                for c in 0...2 { frame[(row*640+col)*4+c] = 232 }
+            }
+        }
+    }
+    return frame.withUnsafeBufferPointer { data in
+        let p = Pixels(data: data.baseAddress!, stride: 2560, width: 640, height: 352)
+        return (-1...2).compactMap { p.paintTrace($0, lanes: lines, masks: masks) }
+    }
+}
+let striped = stripeTrial()
+expect(striped.count == 2 && striped.allSatisfy { $0.style == .solid }, "continuous paint without invented neighbor")
+let dashedPaint = stripeTrial(broken: true)
+expect(dashedPaint.count == 2 && dashedPaint.allSatisfy { $0.style == .broken }, "two clean gaps mark dashed paint")
+let neighbors = stripeTrial(adjacent: true)
+expect(neighbors.count == 4, "detect two supported outer boundaries")
+let curvedPaint = stripeTrial(bend: 0.08)
+expect(curvedPaint.count == 2 && curvedPaint.allSatisfy { $0.bend > 0.05 }, "curved pair follows stripe samples")
+expect(stripeTrial(bend: -0.08).first.map { $0.bend < -0.05 } == true, "opposite curve sign")
+let hiddenPaint = stripeTrial(masks: [CGRect(x:0,y:0.6,width:1,height:0.25)])
+expect(hiddenPaint.isEmpty, "occlusion cannot create a dashed road")
+var paintTest = PaintMonitor()
+expect(paintTest.update(curvedPaint).isEmpty, "one frame cannot confirm curve")
+expect(paintTest.update(curvedPaint).count == 2, "confirm consistent bend")
+expect(paintTest.update([]).isEmpty && paintTest.update(curvedPaint).isEmpty, "lost paint resets continuity")
+var paintRoad = three
+paintRoad.traces = neighbors
+expect(RoadSpace.project(paintRoad, boxes: [], mount: mount)?.traces.count == 4, "3D trace projection")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

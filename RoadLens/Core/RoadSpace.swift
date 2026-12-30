@@ -23,6 +23,7 @@ struct RoadSpace {
         let user: RoadUser
     }
     var markers = [Marker]()
+    var traces = [PaintTrace]()
 
     static func project(_ road: RoadState, boxes: [CGRect], mount: Mount) -> RoadSpace? {
         guard mount.calibrated, let lanes = road.lanes, (35...100).contains(mount.fieldOfView),
@@ -55,6 +56,20 @@ struct RoadSpace {
             cars = cars.map { Car(x: $0.x + shift, z: $0.z, width: $0.width, lead: $0.lead, source: $0.source) }
         }
         var space = RoadSpace(left: left + shift, right: right + shift, heading: heading, cars: cars)
+        for line in road.traces {
+            let projected = line.points.compactMap { point -> CGPoint? in
+                let y = Double(point.y)
+                guard y > mount.horizon + 0.04 else { return nil }
+                let z = mount.height * (fy - (y - 0.5)*pitch) / (y - mount.horizon)
+                let x = (Double(point.x) - 0.5) * (z + mount.height * pitch) * cosine / fx + shift
+                guard (2...45).contains(z), abs(x - heading*z) < 8 else { return nil }
+                return CGPoint(x: x, y: z)
+            }
+            if projected.count >= 6 {
+                space.traces.append(PaintTrace(index: line.index, style: line.style, points: projected, bend: line.bend))
+            }
+        }
+        if space.traces.filter({ !$0.outer }).count != 2 { space.traces.removeAll() }
         for user in road.users {
             let y = user.rect.maxY
             guard y > mount.horizon + 0.04, y < 0.97 else { continue }

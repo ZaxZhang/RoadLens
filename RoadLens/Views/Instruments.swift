@@ -166,6 +166,20 @@ struct PerformanceBadge: View {
     }
 }
 
+struct PaintBadge: View {
+    let traces: [PaintTrace]
+    private var text: String {
+        guard let left = traces.first(where: { $0.index == 0 }),
+              let right = traces.first(where: { $0.index == 1 }) else { return "基础直线" }
+        return "估计 · 左" + left.style.rawValue + "  右" + right.style.rawValue
+    }
+    var body: some View {
+        Text(text).font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.white).padding(.horizontal, 9).padding(.vertical, 5)
+            .background(.black.opacity(0.65), in: Capsule()).allowsHitTesting(false)
+    }
+}
+
 private struct RoadPanel: View {
     @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
@@ -185,6 +199,10 @@ private struct RoadPanel: View {
                 VStack(alignment: .leading, spacing: 6) {
                     StatusRow().environment(\.colorScheme, .dark)
                     PerformanceBadge()
+                    if drive.mode == .live && drive.detailedPaint && drive.road.lanes != nil {
+                        let traces = monitor3D ? (drive.road.space?.traces ?? drive.road.traces) : drive.road.traces
+                        PaintBadge(traces: traces)
+                    }
                     Spacer(minLength: 0)
                     EventStrip().frame(maxWidth: .infinity)
                 }.padding(11)
@@ -322,6 +340,7 @@ struct EventStrip: View {
     private var status: String? {
         if let title = drive.trafficTitle, drive.alert == nil || drive.alert == .near { return title }
         if let crossing = drive.crossingTitle, drive.alert == nil { return crossing }
+        if drive.mode == .demo && drive.demoStep == 7 { return "模拟缓弯 · 左虚右实" }
         if drive.mode == .demo { return drive.alert?.rawValue ?? drive.queueMessage ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
@@ -352,18 +371,33 @@ struct EventStrip: View {
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
     @State private var ending = false
-    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入", "横穿"]
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入", "横穿", "弯道"]
+    private var sceneButtons: some View {
+        ForEach(scenes.indices, id: \.self) { index in
+            let selected = (drive.demoScene ?? -1) + 1 == index
+            Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
+                Text(scenes[index]).font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(selected ? Color.white : Color.primary)
+                    .frame(minWidth: 30, maxWidth: .infinity, minHeight: 46)
+                    .background(selected ? Color.actionBlue : Color.slate, in: Capsule())
+            }.accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
     var body: some View {
         HStack(spacing: drive.mode == .demo ? 3 : 6) {
             if drive.mode == .demo {
-                ForEach(scenes.indices, id: \.self) { index in
-                    let selected = (drive.demoScene ?? -1) + 1 == index
-                    Button { drive.chooseScene(index == 0 ? nil : index - 1) } label: {
-                        Text(scenes[index]).font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(selected ? Color.white : Color.primary)
-                            .frame(minWidth: 30, maxWidth: .infinity, minHeight: 46)
-                            .background(selected ? Color.actionBlue : Color.slate, in: Capsule())
-                    }.accessibilityAddTraits(selected ? .isSelected : [])
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 3) {
+                        sceneButtons
+                    }.frame(minWidth: 390)
+                    Menu {
+                        ForEach(scenes.indices, id: \.self) { index in
+                            Button(scenes[index]) { drive.chooseScene(index == 0 ? nil : index - 1) }
+                        }
+                    } label: {
+                        Label("场景 · " + scenes[(drive.demoScene ?? -1) + 1], systemImage: "rectangle.stack")
+                            .frame(maxWidth: .infinity, minHeight: 46).background(Color.slate, in: Capsule())
+                    }
                 }
                 Button { drive.finish() } label: {
                     Image(systemName: "xmark").font(.system(size: 16, weight: .bold))
