@@ -943,6 +943,30 @@ do {
         let trace = frame.paintTrace(0,lanes:lines,masks:[],reviewBottom:0.76)
         expect((trace?.bend ?? 0) > 0.025 && (trace?.points.last?.y ?? 1) <= 0.76, "review follows curved paired paint and respects hood")
         expect(frame.paintTrace(0,lanes:lines,masks:[CGRect(x:0,y:0,width:1,height:1)],reviewBottom:0.76) == nil, "never fit across fully occluded paint")
+        let single = RoadState(markings:[lines.left],visibleBottom:0.76)
+        let oneTrace = frame.reviewTraces(single,masks:[])
+        expect(oneTrace.count == 1 && oneTrace.first?.index == 0 && (oneTrace.first?.bend ?? 0) > 0.025, "fit a curved left marking without a right boundary")
+        expect(frame.reviewTraces(RoadState(),masks:[]).isEmpty, "missing markings cannot create a curve")
+        expect(frame.reviewTraces(single,masks:[CGRect(x:0,y:0,width:1,height:1)]).isEmpty, "occluded single marking has no trace")
+        expect(frame.reviewTraces(RoadState(markings:[lines.left],visibleBottom:0.55),masks:[]).isEmpty, "short visible road cannot support single curve")
+    }
+}
+do {
+    var straight = [UInt8](repeating: 55, count: 640*352*4)
+    for y in 176...269 where y % 15 < 11 {
+        let x = Int((lines.right.x(Double(y)/352)*640).rounded())
+        for center in [x,x+12] {
+            for col in center-2...center+2 {
+                for c in 0...2 { straight[(640*y+col)*4+c] = 240 }
+            }
+        }
+    }
+    straight.withUnsafeBufferPointer {
+        let frame = Pixels(data:$0.baseAddress!,stride:2560,width:640,height:352)
+        let traces = frame.reviewTraces(RoadState(markings:[lines.right],visibleBottom:0.76),masks:[])
+        expect(traces.count == 1 && traces.first?.index == 1, "right-only dashed marking stays on right")
+        expect(abs(traces.first?.bend ?? 1) < 0.01, "straight paired dashes stay straight")
+        expect(traces.first?.points.allSatisfy { abs($0.x-lines.right.x($0.y)) < 0.005 } == true, "trace follows inner paint stripe")
     }
 }
 print("\(count - failures)/\(count) checks passed")

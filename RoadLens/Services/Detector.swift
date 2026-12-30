@@ -82,12 +82,9 @@ final class Detector {
             } else { hoodHistory = HoodEvidence() }
             let filtered = objects?.filter { !HoodEvidence.rejects($0, edge: hoodEdge) }
             var road = tracker.analyze(frame, objects: filtered, mount: mount, now: now)
-            if mount.reviewBottom != nil, let lanes = road.lanes, objects != nil, condition == .normal {
+            if mount.reviewBottom != nil, objects != nil, condition == .normal {
                 let masks = road.boxes + users.map(\.rect)
-                let bottom = road.visibleBottom
-                road.traces = [0,1].compactMap {
-                    frame.paintTrace($0, lanes: lanes, masks: masks, reviewBottom: bottom)
-                }
+                road.traces = frame.reviewTraces(road, masks: masks)
             } else if mount.detailedPaint, let lanes = road.lanes, objects != nil, condition == .normal {
                 if now <= paintTime || now - paintTime > 0.5 { paintMonitor = PaintMonitor() }
                 paintTime = now

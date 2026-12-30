@@ -369,21 +369,50 @@ struct PaintTrace {
 
 extension Pixels {
     func paintTrace(_ index: Int, lanes: Lanes, masks: [CGRect], reviewBottom: Double? = nil) -> PaintTrace? {
+        fitPaint(index, horizon: lanes.vanishingY, masks: masks, reviewBottom: reviewBottom) { v in
+            lanes.left.x(v) + Double(index)*lanes.width(v)
+        }
+    }
+
+    func reviewTraces(_ road: RoadState, masks: [CGRect]) -> [PaintTrace] {
+        if let lanes = road.lanes {
+            return [0,1].compactMap {
+                paintTrace($0, lanes: lanes, masks: masks, reviewBottom: road.visibleBottom)
+            }
+        }
+        // A lone boundary supplies only a search corridor for its own side.
+        // No second line or ranging geometry is inferred.
+        guard road.markings.count == 1, let line = road.markings.first,
+              abs(line.slope) >= 0.13 else { return [] }
+        let horizon = (0.5-line.intercept)/line.slope
+        guard (0.28...0.60).contains(horizon),
+              let trace = fitPaint(line.slope < 0 ? 0 : 1, horizon: horizon,
+                                   masks: masks, reviewBottom: road.visibleBottom, base: line.x) else { return [] }
+        return [trace]
+    }
+
+    private func fitPaint(_ index: Int, horizon: Double, masks: [CGRect],
+                          reviewBottom: Double?, base: (Double) -> Double) -> PaintTrace? {
         let review = reviewBottom != nil
-        let start = max(review ? 0.36 : 0.54, lanes.vanishingY + (review ? 0.035 : 0.07))
-        let end = reviewBottom.map { min($0, lanes.vanishingY + 0.34) } ?? 0.94
+        let start = max(review ? 0.36 : 0.54, horizon + (review ? 0.035 : 0.07))
+        let end = reviewBottom.map { min($0, horizon + 0.34) } ?? 0.94
         guard end-start >= 0.12 else { return nil }
         guard start < 0.72, width >= 320, height >= 180 else { return nil }
         let outer = index < 0 || index > 1
         var samples = [(row: Int, dx: Double)]()
         var paired = [(row: Int, dx: Double)]()
         var occluded = Set<Int>()
-        func y(_ i: Int) -> Double { start + (end - start) * Double(i) / 64 }
-        func base(_ v: Double) -> Double { lanes.left.x(v) + Double(index) * lanes.width(v) }
-        for i in 0...64 {
+        // Use denser row sampling in replay so short dashes do not fall
+        // between sample rows. Keep live sampling and geometry unchanged.
+        let steps = review ? min(112, Int((end-start)*Double(height))) : 64
+        let minSpan = review ? (steps*28+63)/64 : 28
+        let maxGap = steps*15/64
+        func y(_ i: Int) -> Double { start + (end-start)*Double(i)/Double(steps) }
+
+        for i in 0...steps {
             let v = y(i), predicted = base(v)
             let py = Int(v * Double(height))
-            let radius = max(5, Int((v - lanes.vanishingY) * Double(width) * 0.06))
+            let radius = max(5, Int((v - horizon) * Double(width) * 0.06))
             let center = Int(predicted * Double(width))
             let window = Int(Double(width) * (outer ? 0.024 : 0.03))
             guard center >= window + radius, center + window + radius < width else { continue }
@@ -430,13 +459,13 @@ extension Pixels {
                 samples.append((i, Double(sum)/Double(hits*width) - predicted))
             }
         }
-        if paired.count >= 12, let first = paired.first?.row, let last = paired.last?.row, last-first >= 28 {
+        if paired.count >= 12, let first = paired.first?.row, let last = paired.last?.row, last-first >= minSpan {
             // Fit only across observed paint. Three separated samples propose
             // a quadratic residual; require supporting points in each third.
             let span = Double(last-first)
             func normalized(_ i: Int) -> Double { Double(i-first)/span }
             var best = 0.0
-            var trace: PaintTrace?
+            var support = [(row: Int, dx: Double)]()
             let seeds = paired.enumerated().compactMap { $0.offset % max(1,paired.count/12) == 0 ? $0.element : nil }
             for a in seeds where normalized(a.row) < 0.25 {
                 for b in seeds where (0.36...0.64).contains(normalized(b.row)) {
@@ -455,18 +484,44 @@ extension Pixels {
                             return total + 1 - error*error
                         }
                         guard score > best, valid.count >= max(11,paired.count*2/3),
-                              let lo = valid.first?.row, let hi = valid.last?.row, hi-lo >= 28,
-                              !zip(valid,valid.dropFirst()).contains(where: { $1.row-$0.row > 15 }) else { continue }
+                              let lo = valid.first?.row, let hi = valid.last?.row, hi-lo >= minSpan,
+                              !zip(valid,valid.dropFirst()).contains(where: { $1.row-$0.row > maxGap }) else { continue }
                         best = score
-                        let points = (lo...hi).map { CGPoint(x:base(y($0))+fit($0),y:y($0)) }
-                        trace = PaintTrace(index:index,style:.uncertain,points:points,bend:bend)
+                        support = valid
                     }
                 }
             }
-            if let trace { return trace }
+            if let lo = support.first?.row, let hi = support.last?.row {
+                // Refit to all inliers, not just the three seed pixels. Centering
+                // the coordinates keeps the quadratic solve well conditioned.
+                let n = Double(support.count)
+                let meanT = support.reduce(0.0) { $0 + normalized($1.row) } / n
+                let meanX = support.reduce(0.0) { $0 + $1.dx } / n
+                var tt = 0.0, tu = 0.0, uu = 0.0, tx = 0.0, ux = 0.0
+                for sample in support {
+                    let t = normalized(sample.row)-meanT, u = t*t, x = sample.dx-meanX
+                    tt += u
+                    tu += t*u
+                    uu += u*u
+                    tx += t*x
+                    ux += u*x
+                }
+                uu -= tt*tt/n
+                let determinant = tt*uu-tu*tu
+                guard determinant > 1e-8 else { return nil }
+                let bend = (tt*ux-tu*tx)/determinant
+                guard abs(bend) < 0.09 else { return nil }
+                let slope = (tx-tu*bend)/tt
+                let points = (lo...hi).map { i -> CGPoint in
+                    let t = normalized(i)-meanT
+                    let offset = meanX + slope*t + bend*(t*t-tt/n)
+                    return CGPoint(x: base(y(i))+offset, y: y(i))
+                }
+                return PaintTrace(index:index,style:.uncertain,points:points,bend:bend)
+            }
         }
         guard let first = samples.first?.row, let last = samples.last?.row,
-              last-first >= (outer ? 14 : (review ? 28 : 42)), samples.count >= (outer ? 12 : (review ? 12 : 28)) else { return nil }
+              last-first >= (outer ? 14 : (review ? minSpan : 42)), samples.count >= (outer ? 12 : (review ? 12 : 28)) else { return nil }
         // Fit residuals to three well-separated groups, rejecting unsupported bends.
         let span = Double(last-first)
         func t(_ i: Int) -> Double { Double(i-first)/span }
@@ -482,10 +537,10 @@ extension Pixels {
         let q = ((w-v)/(c-b)-slope)/(c-a)
         func residual(_ i: Int) -> Double { u + (t(i)-a)*(slope + q*(t(i)-b)) }
         guard abs(q) < 0.18, samples.allSatisfy({ abs($0.dx-residual($0.row)) < (review ? 0.014 : 0.009) }) else { return nil }
-        guard !zip(samples, samples.dropFirst()).contains(where: { $0.1.row - $0.0.row > 15 }) else { return nil }
+        guard !zip(samples, samples.dropFirst()).contains(where: { $0.1.row - $0.0.row > maxGap }) else { return nil }
         let gaps = zip(samples, samples.dropFirst()).filter { pair in
             let lo = pair.0.row, hi = pair.1.row
-            return hi-lo >= 4 && hi-lo <= 15 && !(lo...hi).contains(where: occluded.contains)
+            return hi-lo >= max(4,steps/16) && hi-lo <= maxGap && !(lo...hi).contains(where: occluded.contains)
         }.count
         let style: PaintStyle = samples.count >= Int(span*0.90) && gaps == 0 ? .solid :
             (gaps >= 2 && occluded.isEmpty ? .broken : .uncertain)

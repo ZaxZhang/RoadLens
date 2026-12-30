@@ -331,7 +331,14 @@ PASS shared camera and lane movement is not lateral motion
 PASS abrupt reassociation cannot trigger lateral cue
 PASS review follows curved paired paint and respects hood
 PASS never fit across fully occluded paint
-333/333 checks passed
+PASS fit a curved left marking without a right boundary
+PASS missing markings cannot create a curve
+PASS occluded single marking has no trace
+PASS short visible road cannot support single curve
+PASS right-only dashed marking stays on right
+PASS straight paired dashes stay straight
+PASS trace follows inner paint stripe
+340/340 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345
