@@ -105,3 +105,54 @@ enum LabelPlacement {
         return nil
     }
 }
+
+/// Replay only. Observe the same car relative to the lane at its contact row.
+/// A lateral movement is not proof that a lane change has finished.
+struct ReplayLateralWatch {
+    private struct Sample {
+        let time: Double
+        let position: Double
+        let x: Double
+    }
+    private var history = [Int: [Sample]]()
+    private var held = [Int: (until: Double, title: String)]()
+    private var last = -Double.infinity
+
+    mutating func update(_ cars: [TrackedCar], lanes: Lanes?, time: Double) -> [Int: String] {
+        guard time.isFinite, let lanes else { self = Self(); return [:] }
+        if time <= last || time-last > 0.3 { self = Self() }
+        last = time
+        var next = [Int: [Sample]]()
+        var result = [Int: String]()
+        held = held.filter { id, event in event.until >= time && cars.contains { $0.id == id } }
+        for car in cars {
+            let box = car.rect, y = box.maxY
+            let width = lanes.width(y)
+            guard y > lanes.vanishingY + 0.04, y < 0.94, width > 0.07,
+                  (0.24...0.94).contains(box.width / width) else { held[car.id] = nil; continue }
+            let position = (box.midX - lanes.left.x(y)) / width
+            var path = history[car.id] ?? []
+            if let prior = path.last, abs(prior.position - position) > 0.22 {
+                path.removeAll()
+                held[car.id] = nil
+            }
+            path.removeAll { time - $0.time > 1.5 }
+            path.append(Sample(time: time, position: position, x: box.midX))
+            next[car.id] = path
+            if let event = held[car.id] { result[car.id] = event.title; continue }
+            guard path.count >= 5, let start = path.first, time-start.time >= 0.3,
+                  path.prefix(2).allSatisfy({ (0.28...0.72).contains($0.position) }) else { continue }
+            let sign = position < 0.5 ? -1.0 : 1.0
+            guard (position-start.position)*sign > 0.32,
+                  (box.midX-start.x)*sign > 0.22*width,
+                  path.suffix(2).allSatisfy({ ($0.position-0.5)*sign > 0.34 }),
+                  !zip(path,path.dropFirst()).contains(where: { ($1.position-$0.position)*sign < -0.09 }) else { continue }
+            let title = sign < 0 ? "疑似前车左移" : "疑似前车右移"
+            held[car.id] = (time + 0.85, title)
+            result[car.id] = title
+            next[car.id] = []
+        }
+        history = next
+        return result
+    }
+}

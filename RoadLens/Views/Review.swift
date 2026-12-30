@@ -186,7 +186,7 @@ private struct ReviewPlayer: View {
             if !f.road.condition.blocksVision && !f.observations.isEmpty {
                 Text(f.observations.joined(separator: " · ")).foregroundStyle(Color.caution).bold()
             }
-            Text("紫框为疑似行人。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
+            Text("紫框为疑似行人。横移不代表完成变道。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
             if f.measured {
                 LabeledContent("本车视觉估速", value: f.road.visualSpeed.map { String(format: "%.0f km/h", $0) } ?? "–")
                 if f.road.travelMetres > 0 {
@@ -337,6 +337,12 @@ private struct ReviewPicture: View {
                         if !frame.road.markings.isEmpty {
                             Path { path in
                                 for lane in frame.road.markings {
+                                    let side = lane.slope < 0 ? 0 : 1
+                                    if let trace = frame.road.traces.first(where: { $0.index == side }) {
+                                        if let first = trace.points.first { path.move(to: CGPoint(x:first.x*w,y:first.y*h)) }
+                                        for point in trace.points.dropFirst() { path.addLine(to: CGPoint(x:point.x*w,y:point.y*h)) }
+                                        continue
+                                    }
                                     let y = (frame.road.lanes?.vanishingY ?? ((0.5 - lane.intercept) / lane.slope)) + 0.06
                                     path.move(to: CGPoint(x: lane.x(y)*w, y: y*h))
                                     path.addLine(to: CGPoint(x: lane.x(bottom)*w, y: bottom*h))
@@ -366,7 +372,7 @@ private struct ReviewPicture: View {
                             Rectangle().stroke((car.id == frame.lead || frame.entries[car.id] != nil) ? Color.orange : Color.white, lineWidth: 1.5)
                                 .frame(width: box.width*w, height: box.height*h)
                                 .position(x: box.midX*w, y: box.midY*h)
-                            Text("#\(car.id)").font(.caption2.bold()).foregroundStyle(.white).padding(2).background(.black.opacity(0.7))
+                            Text(frame.entries[car.id] ?? "#\(car.id)").font(.caption2.bold()).foregroundStyle(.white).padding(2).background(.black.opacity(0.7))
                                 .position(x: box.midX*w, y: max(9, box.minY*h-9))
                         }
                     }.clipped()

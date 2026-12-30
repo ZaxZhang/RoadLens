@@ -31,6 +31,7 @@ actor VideoReview {
     private var output: AVAssetReaderTrackOutput?
     private var transform = CGAffineTransform.identity
     private var street = StreetVision()
+    private var lateral = ReplayLateralWatch()
     private var entry = EntryWatch()
     private var tracks = CarTracker()
     private var ranges = RangeHistory()
@@ -57,7 +58,7 @@ actor VideoReview {
         reader?.cancelReading()
         guard source.startReading() else { throw source.error ?? CocoaError(.fileReadCorruptFile) }
         reader = source; output = video; transform = rotation
-        street = StreetVision(); entry = EntryWatch()
+        street = StreetVision(); entry = EntryWatch(); lateral = ReplayLateralWatch()
         travel = ReviewTravel(); detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
         return length
     }
@@ -90,7 +91,9 @@ actor VideoReview {
                 street = StreetVision()
                 reading = StreetReading()
             } else { reading = street.scan(image, time: time) }
-            let entries = entry.update(cars, lanes: road.lanes, time: time)
+            var entries = entry.update(cars, lanes: road.lanes, time: time)
+            let movement = lateral.update(cars, lanes: road.condition == .normal ? road.lanes : nil, time: time)
+            entries.merge(movement) { existing, _ in existing }
             return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
                                approach: result, measured: camera.calibrated, street: reading, entries: entries)
         }

@@ -368,13 +368,17 @@ struct PaintTrace {
 }
 
 extension Pixels {
-    func paintTrace(_ index: Int, lanes: Lanes, masks: [CGRect]) -> PaintTrace? {
-        let start = max(0.54, lanes.vanishingY + 0.07)
+    func paintTrace(_ index: Int, lanes: Lanes, masks: [CGRect], reviewBottom: Double? = nil) -> PaintTrace? {
+        let review = reviewBottom != nil
+        let start = max(review ? 0.36 : 0.54, lanes.vanishingY + (review ? 0.035 : 0.07))
+        let end = reviewBottom.map { min($0, lanes.vanishingY + 0.34) } ?? 0.94
+        guard end-start >= 0.12 else { return nil }
         guard start < 0.72, width >= 320, height >= 180 else { return nil }
         let outer = index < 0 || index > 1
         var samples = [(row: Int, dx: Double)]()
+        var paired = [(row: Int, dx: Double)]()
         var occluded = Set<Int>()
-        func y(_ i: Int) -> Double { start + (0.94 - start) * Double(i) / 64 }
+        func y(_ i: Int) -> Double { start + (end - start) * Double(i) / 64 }
         func base(_ v: Double) -> Double { lanes.left.x(v) + Double(index) * lanes.width(v) }
         for i in 0...64 {
             let v = y(i), predicted = base(v)
@@ -385,6 +389,36 @@ extension Pixels {
             guard center >= window + radius, center + window + radius < width else { continue }
             let area = CGRect(x: predicted-0.03, y: v-0.003, width: 0.06, height: 0.006)
             if masks.contains(where: { $0.intersects(area) }) { occluded.insert(i); continue }
+            if review {
+                // Paired white dashes often merge inside the ordinary contrast window.
+                // Follow the inner stripe only where both bright runs are visible.
+                let reach = Int(0.09 * Double(width))
+                let lo = max(1,center-reach), hi = min(width-2,center+reach)
+                var runs = [(center: Double, size: Int)]()
+                var px = lo
+                while px < hi {
+                    if light(px,py) < 165 { px += 1; continue }
+                    let first = px
+                    while px < hi && light(px,py) >= 165 { px += 1 }
+                    let size = px-first
+                    if size >= 3 && size <= 28 && first > lo && px < hi &&
+                        light(first-2,py) < 150 && light(px+1,py) < 150 {
+                        runs.append((Double(first+px-1)/2,size))
+                    }
+                }
+                if let pair = zip(runs,runs.dropFirst()).first(where: { a,b in
+                    let spacing = b.center-a.center
+                    let ratio = spacing / Double(a.size+b.size)
+                    return spacing >= 7 && spacing <= 50 && (0.68...1.65).contains(ratio) &&
+                        max(a.size,b.size) <= 2*min(a.size,b.size) &&
+                        abs((a.center+b.center)/2-Double(center)) < 34
+                }) {
+                    let x = (index == 0 ? pair.1.center : pair.0.center)/Double(width)
+                    if !masks.contains(where: { $0.contains(CGPoint(x:x,y:v)) }) {
+                        paired.append((i,x-predicted))
+                    }
+                }
+            }
             var hits = 0, sum = 0
             for px in (center-window)...(center+window) {
                 let value = light(px, py)
@@ -396,15 +430,50 @@ extension Pixels {
                 samples.append((i, Double(sum)/Double(hits*width) - predicted))
             }
         }
+        if paired.count >= 12, let first = paired.first?.row, let last = paired.last?.row, last-first >= 28 {
+            // Fit only across observed paint. Three separated samples propose
+            // a quadratic residual; require supporting points in each third.
+            let span = Double(last-first)
+            func normalized(_ i: Int) -> Double { Double(i-first)/span }
+            var best = 0.0
+            var trace: PaintTrace?
+            let seeds = paired.enumerated().compactMap { $0.offset % max(1,paired.count/12) == 0 ? $0.element : nil }
+            for a in seeds where normalized(a.row) < 0.25 {
+                for b in seeds where (0.36...0.64).contains(normalized(b.row)) {
+                    for c in seeds where normalized(c.row) > 0.75 {
+                        let ta = normalized(a.row), tb = normalized(b.row), tc = normalized(c.row)
+                        let slope = (b.dx-a.dx)/(tb-ta)
+                        let bend = ((c.dx-b.dx)/(tc-tb)-slope)/(tc-ta)
+                        guard abs(bend) < 0.09 else { continue }
+                        func fit(_ i: Int) -> Double {
+                            let t = normalized(i)
+                            return a.dx + (t-ta)*(slope+bend*(t-tb))
+                        }
+                        let valid = paired.filter { abs($0.dx-fit($0.row)) < 0.009 }
+                        let score = valid.reduce(0.0) { total, hit in
+                            let error = (hit.dx-fit(hit.row))/0.009
+                            return total + 1 - error*error
+                        }
+                        guard score > best, valid.count >= max(11,paired.count*2/3),
+                              let lo = valid.first?.row, let hi = valid.last?.row, hi-lo >= 28,
+                              !zip(valid,valid.dropFirst()).contains(where: { $1.row-$0.row > 15 }) else { continue }
+                        best = score
+                        let points = (lo...hi).map { CGPoint(x:base(y($0))+fit($0),y:y($0)) }
+                        trace = PaintTrace(index:index,style:.uncertain,points:points,bend:bend)
+                    }
+                }
+            }
+            if let trace { return trace }
+        }
         guard let first = samples.first?.row, let last = samples.last?.row,
-              last-first >= (outer ? 14 : 42), samples.count >= (outer ? 12 : 28) else { return nil }
+              last-first >= (outer ? 14 : (review ? 28 : 42)), samples.count >= (outer ? 12 : (review ? 12 : 28)) else { return nil }
         // Fit residuals to three well-separated groups, rejecting unsupported bends.
         let span = Double(last-first)
         func t(_ i: Int) -> Double { Double(i-first)/span }
         var anchors = [(Double, Double)]()
         for target in [0.1, 0.5, 0.9] {
             let group = samples.filter { abs(t($0.row)-target) <= 0.14 }
-            guard group.count >= 3 else { return nil }
+            guard group.count >= (review ? 2 : 3) else { return nil }
             anchors.append((group.reduce(0.0) { $0+t($1.row) }/Double(group.count),
                             group.reduce(0.0) { $0+$1.dx }/Double(group.count)))
         }
@@ -412,7 +481,7 @@ extension Pixels {
         let slope = (v-u)/(b-a)
         let q = ((w-v)/(c-b)-slope)/(c-a)
         func residual(_ i: Int) -> Double { u + (t(i)-a)*(slope + q*(t(i)-b)) }
-        guard abs(q) < 0.18, samples.allSatisfy({ abs($0.dx-residual($0.row)) < 0.009 }) else { return nil }
+        guard abs(q) < 0.18, samples.allSatisfy({ abs($0.dx-residual($0.row)) < (review ? 0.014 : 0.009) }) else { return nil }
         guard !zip(samples, samples.dropFirst()).contains(where: { $0.1.row - $0.0.row > 15 }) else { return nil }
         let gaps = zip(samples, samples.dropFirst()).filter { pair in
             let lo = pair.0.row, hi = pair.1.row

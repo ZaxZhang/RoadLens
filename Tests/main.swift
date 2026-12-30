@@ -905,5 +905,45 @@ do {
     for i in 1...3 { _ = sample(Double(i)/10, Mount()) }
     expect(sample(0.4, Mount()).boxes.count == 1, "alignment never applies live rejection")
 }
+do {
+    func lateralTrial(_ positions: [Double], split: Bool = false, pan: Bool = false) -> String? {
+        var watch = ReplayLateralWatch()
+        var result: String?
+        for (i,p) in positions.enumerated() {
+            let y = 0.64, width = lines.width(y)
+            let shift = pan ? (p-0.5)*width : 0
+            let moved = Lanes(left: Boundary(slope: lines.left.slope, intercept: lines.left.intercept+shift),
+                              right: Boundary(slope: lines.right.slope, intercept: lines.right.intercept+shift))
+            let box = CGRect(x: lines.left.x(y) + p*width - 0.04, y: y-0.09, width: 0.08, height: 0.09)
+            let id = split && i >= 3 ? 2 : 1
+            let cues = watch.update([TrackedCar(id:id,rect:box)], lanes:moved, time:Double(i)/10)
+            result = result ?? cues[id]
+        }
+        return result
+    }
+    let leftward = [0.5,0.47,0.35,0.24,0.14,0.06,-0.04]
+    expect(lateralTrial(leftward) == "疑似前车左移", "replay front car moves left")
+    expect(lateralTrial(leftward.map { 1-$0 }) == "疑似前车右移", "replay front car moves right")
+    expect(lateralTrial(leftward, split:true) == nil, "replay does not join separate IDs")
+    expect(lateralTrial(leftward, pan:true) == nil, "shared camera and lane movement is not lateral motion")
+    expect(lateralTrial([0.5,0.48,0.52,0.5,0.12,0.1]) == nil, "abrupt reassociation cannot trigger lateral cue")
+    var paired = [UInt8](repeating: 50, count: 640*352*4)
+    for y in 176...269 {
+        let v = Double(y)/352
+        let u = (v - 0.63)/0.26
+        let x = Int((lines.left.x(v) + 0.052*u*u)*640)
+        for center in [x-12,x] {
+            for col in center-2...center+2 {
+                for c in 0...2 { paired[(640*y+col)*4+c] = 240 }
+            }
+        }
+    }
+    paired.withUnsafeBufferPointer {
+        let frame = Pixels(data:$0.baseAddress!,stride:2560,width:640,height:352)
+        let trace = frame.paintTrace(0,lanes:lines,masks:[],reviewBottom:0.76)
+        expect((trace?.bend ?? 0) > 0.025 && (trace?.points.last?.y ?? 1) <= 0.76, "review follows curved paired paint and respects hood")
+        expect(frame.paintTrace(0,lanes:lines,masks:[CGRect(x:0,y:0,width:1,height:1)],reviewBottom:0.76) == nil, "never fit across fully occluded paint")
+    }
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
