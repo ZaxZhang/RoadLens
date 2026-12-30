@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.6.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.6.0-alpha.1/RoadLens-1.6.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.7.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.0-alpha.1/RoadLens-1.7.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 14:13 | [v1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) | 分级风险提醒与行程时间轴 |
+| 2026-12-30 14:13 | [v1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) | 新增三级风险提醒、持续快速接近时的 TTC 估算、语音优先级和风险时间轴。 |
 | 2026-12-30 12:37 | [v1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) | 新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。 |
 | 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。 |
 | 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 查看风险等级与时间轴
+
+「… → 体验演示 → 风险」依次展示黄色注意、橙色警告和红色紧急。示例使用预设数据，不播报、不写入行程。停车后打开「今日行程 → 示例报告 → 风险提醒」查看时间轴和估算值。
+
+跟车时距用车距除以本车速度，TTC 用车距除以相对接近速度。快速接近分析需在设置中单独开启。TTC 不预测制动距离，风险等级也不代表碰撞概率。[触发条件与局限](Guide/GettingStarted.md#分级风险提醒)
 
 ## 体验缓弯与相邻标线
 

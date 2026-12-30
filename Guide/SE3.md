@@ -2,7 +2,7 @@
 
 [Apple 的 iOS 27 兼容列表](https://support.apple.com/zh-cn/guide/iphone/iphe3fa5df43/ios)包含 iPhone SE（第 3 代）。路眸面向 iOS 17 起的 iPhone，使用后置广角相机，不需要激光雷达。收到 iPhone 17、iOS 27.2.1 上升级前版本安装成功的反馈，巡航辅助未测试。请单独验证新版。
 
-[下载 1.6.0-alpha.1 未签名 IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.6.0-alpha.1/RoadLens-1.6.0-alpha.1-unsigned.ipa) · [查看版本说明和 SHA-256 校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1)
+[下载 1.7.0-alpha.1 未签名 IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.0-alpha.1/RoadLens-1.7.0-alpha.1-unsigned.ipa) · [查看版本说明和 SHA-256 校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1)
 
 ## 用自己的账号签名
 

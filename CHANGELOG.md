@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) · 2026-12-30 14:13（北京时间）
+
+**摘要**　新增三级风险提醒、持续快速接近时的 TTC 估算、语音优先级和风险时间轴。
+
+- 支持无车风险演示与示例报告，旧行程保留原有事件。
+- [构建 21](https://github.com/ZaxZhang/RoadLens/actions/runs/52691853412)通过 233 项核心检查。分级阈值未实车验证。
+
 ## [1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) · 2026-12-30 12:37（北京时间）
 
 **摘要**　新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。
