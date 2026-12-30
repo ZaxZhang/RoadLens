@@ -1,6 +1,6 @@
 import Foundation
 
-/// Coordinates in metres. The camera is the lateral origin. Positive Z is forward.
+/// Coordinates in metres. The vehicle center is the lateral origin. Positive Z is forward.
 struct RoadSpace {
     struct Car {
         let x: Double
@@ -44,7 +44,12 @@ struct RoadSpace {
             let lead = road.vehicle == box && road.distance != nil
             cars.append(Car(x: x, z: lead ? road.distance ?? z : z, width: width, lead: lead, source: box))
         }
-        return RoadSpace(left: left, right: right, heading: heading, cars: cars)
+        let shift = mount.lateral
+        guard abs(shift) <= 0.4, left + shift < 0, right + shift > 0 else { return nil }
+        if shift != 0 {
+            cars = cars.map { Car(x: $0.x + shift, z: $0.z, width: $0.width, lead: $0.lead, source: $0.source) }
+        }
+        return RoadSpace(left: left + shift, right: right + shift, heading: heading, cars: cars)
     }
 
     static func example(distance: Double, offset: Double) -> RoadSpace {

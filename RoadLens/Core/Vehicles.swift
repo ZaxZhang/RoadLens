@@ -39,6 +39,7 @@ struct Vehicles: Codable, Equatable {
     struct Calibration: Codable, Equatable {
         let height: Double
         let horizon: Double
+        var lensCM: Int?
     }
 
     static let standard = Vehicle(.standard)
@@ -81,10 +82,11 @@ extension Settings {
     mutating func selectVehicle(_ id: String) {
         var list = vehicles
         guard let next = list.find(id), next.id != list.selected.id else { return }
-        list.saved[list.selected.id] = .init(height: height, horizon: horizon)
+        list.saved[list.selected.id] = .init(height: height, horizon: horizon, lensCM: lensCM)
         let previous = list.saved.removeValue(forKey: next.id)
         height = previous?.height ?? Mount().height
         horizon = previous?.horizon ?? Mount().horizon
+        lensCM = previous?.lensCM
         list.select(next)
         vehicleData = list
     }

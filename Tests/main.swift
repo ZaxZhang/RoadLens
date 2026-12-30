@@ -532,5 +532,35 @@ func compareDecode(rowStep: Int, colStep: Int) -> Bool {
 expect(compareDecode(rowStep: 8, colStep: 1), "unaligned contiguous decode matches scalar")
 expect(compareDecode(rowStep: 11, colStep: 1), "padded row decode matches scalar")
 expect(compareDecode(rowStep: 16, colStep: 2), "strided columns use scalar fallback")
+let gib: UInt64 = 1 << 30
+expect(AnalysisMode.automatic.resolved(memory: 4*gib) == .balanced, "small memory auto mode")
+expect(AnalysisMode.automatic.resolved(memory: 8*gib) == .fast, "large memory auto mode")
+expect(AnalysisMode.economy.resolved(memory: 8*gib) == .economy, "manual mode overrides hardware")
+expect(AnalysisRate.interval(heat: 0, lowPower: false, mode: .fast) < 0.1, "fast rate")
+expect(AnalysisRate.interval(heat: 1, lowPower: false, mode: .economy) == 0.26, "heat never speeds up economy mode")
+expect(AnalysisMode.allCases.allSatisfy { AnalysisRate.interval(heat: 2, lowPower: true, mode: $0) == 0.4 }, "thermal cap in all modes")
+var perfTest = FrameStats()
+perfTest.append(start: 0, end: 0.05)
+expect(perfTest.fps == nil, "no instantaneous FPS")
+for i in 1...30 { perfTest.append(start: Double(i)/10, end: Double(i)/10 + 0.05) }
+expect(close(perfTest.fps, 10) && close(perfTest.milliseconds, 50), "two second throughput and average delay")
+perfTest.append(start: 5, end: 5.1)
+expect(perfTest.fps == nil && close(perfTest.milliseconds, 100), "stale gap restarts measurement")
+var offPrefs = Settings()
+offPrefs.lensPosition = 21
+offPrefs.selectVehicle("suv")
+expect(offPrefs.lensPosition == 0, "new vehicle centered")
+offPrefs.lensPosition = -80
+expect(offPrefs.lensPosition == -40, "limit mount offset")
+let offData = try JSONEncoder().encode(offPrefs)
+offPrefs = try JSONDecoder().decode(Settings.self, from: offData)
+offPrefs.selectVehicle("standard")
+expect(offPrefs.lensPosition == 21, "offset survives persisted vehicle switch")
+var shiftedMount = mount
+shiftedMount.lateral = 0.35
+expect(close(shiftedMount.vehicleOffset(lines), lines.offset - 0.1), "lens right moves estimated ego left")
+let movedSpace = RoadSpace.project(three, boxes: [rect], mount: shiftedMount)
+expect(close(movedSpace?.left, (scene3D?.left ?? 0) + 0.35) && close(movedSpace?.cars.first?.x, (scene3D?.cars.first?.x ?? 0) + 0.35), "road and cars shift together")
+expect(close(movedSpace?.cars.first?.z, three.distance ?? 0), "offset preserves range")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

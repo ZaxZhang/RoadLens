@@ -185,7 +185,22 @@ PASS 3D highlights matched vehicle
 PASS unaligned contiguous decode matches scalar
 PASS padded row decode matches scalar
 PASS strided columns use scalar fallback
-187/187 checks passed
+PASS small memory auto mode
+PASS large memory auto mode
+PASS manual mode overrides hardware
+PASS fast rate
+PASS heat never speeds up economy mode
+PASS thermal cap in all modes
+PASS no instantaneous FPS
+PASS two second throughput and average delay
+PASS stale gap restarts measurement
+PASS new vehicle centered
+PASS limit mount offset
+PASS offset survives persisted vehicle switch
+PASS lens right moves estimated ego left
+PASS road and cars shift together
+PASS offset preserves range
+202/202 checks passed
 Linux CPU graph sanity check using bundled model weights, not the Apple runtime
 YOLOX Tiny reference sample dog.jpg (car in background)
 Expected [1, 4620, 8], peak car row 3750, score 0.8533

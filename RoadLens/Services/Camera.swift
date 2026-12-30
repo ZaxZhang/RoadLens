@@ -18,6 +18,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var configured = false
     private var fov = 0.0
     private var mount = Mount()
+    private var rate = AnalysisMode.balanced
     private var last = -Double.infinity
     private var activeID: UUID?
     private var analyze = false
@@ -72,7 +73,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         case noCamera
         var errorDescription: String? { "无法使用后置广角相机。请用 iPhone 真机，或先体验演示。" }
     }
-    func start(id: UUID, mount: Mount, live: Bool, record: Bool, quota: Int, angle: CGFloat, fullHD: Bool) {
+    func start(id: UUID, mount: Mount, rate: AnalysisMode, live: Bool, record: Bool, quota: Int, angle: CGFloat, fullHD: Bool) {
         setup.async {
             do {
                 try self.configure()
@@ -91,6 +92,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                 self.frames.async {
                     self.activeID = id
                     self.analyze = live
+                    self.rate = rate
                     self.mount = mount
                     self.mount.fieldOfView = fov
                     self.vision.async { self.detector.reset() }
@@ -130,7 +132,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         if analyze { recorder.write(sample) }
         let now = ProcessInfo.processInfo.systemUptime
         let system = ProcessInfo.processInfo
-        let interval = AnalysisRate.interval(heat: system.thermalState.rawValue, lowPower: system.isLowPowerModeEnabled)
+        let interval = AnalysisRate.interval(heat: system.thermalState.rawValue, lowPower: system.isLowPowerModeEnabled, mode: rate)
         guard now - last >= interval, let buffer = CMSampleBufferGetImageBuffer(sample),
               slot.wait(timeout: .now()) == .success else { return }
         last = now

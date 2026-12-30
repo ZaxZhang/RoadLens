@@ -229,7 +229,8 @@ struct RoadTracker {
         }
         var danger: RoadAlert?, paint: Arrow?, target: CGRect?, gap: Double?
         if let lanes, mount.calibrated {
-            if abs(lanes.offset) >= 0.22 { danger = lanes.offset < 0 ? .left : .right }
+            let offset = mount.vehicleOffset(lanes)
+            if abs(offset) >= 0.22 { danger = offset < 0 ? .left : .right }
             paint = pixels.arrow(in: lanes, cars: cars)
             for car in cars {
                 if let d = mount.range(to: car, lanes: lanes), d < (gap ?? .infinity) {

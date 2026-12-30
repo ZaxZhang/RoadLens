@@ -47,6 +47,17 @@ private struct ChaseCamera {
         strip(0.47,0,0.43,0.47,0,0.36,glass)
         strip(0.46,0,0.417,0.46,0,0.38,.red)
         strip(0.12,0,0.32,0.12,0,0.24,glass)
+        // Keep extra surfaces on nearby vehicles only.
+        if ego || z < 22 {
+            strip(0.33,0.265,0.75,0.40,0.17,0.60,.white.opacity(night ? 0.07 : 0.16))
+            strip(0.105,0,0.31,0.105,0,0.25,.white.opacity(0.75))
+            for side in [-1.0, 1.0] {
+                face([p(side*0.28,0,0.42),p(side*0.46,0,0.42),
+                      p(side*0.44,0,0.36),p(side*0.34,0,0.36)], Color(red: 1, green: 0.28, blue: 0.20))
+                face([p(side*0.44,0.62,0.54),p(side*0.57,0.6,0.56),
+                      p(side*0.57,0.57,0.51),p(side*0.44,0.57,0.50)],body)
+            }
+        }
     }
 }
 
@@ -73,6 +84,8 @@ struct RoadWorld: View {
             }
             band(space.left,space.right,-6,80,.blue.opacity(night ? 0.32 : 0.24))
             for side in [space.left,space.right] {
+                let inset = side < 0 ? 0.13 : -0.13
+                band(side, side+inset, -6, 80, .white.opacity(night ? 0.10 : 0.16))
                 let active = side < 0 ? edge == .left : edge == .right
                 let tint: Color = active ? .orange : .white
                 band(side-0.06,side+0.06,-6,80,tint.opacity(0.93))

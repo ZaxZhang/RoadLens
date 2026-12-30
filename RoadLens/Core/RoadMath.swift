@@ -39,6 +39,11 @@ struct Mount: Equatable {
     var calibrated = false
     var laneWidth = 3.5
     var measureMotion = false
+    var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
+    func vehicleOffset(_ lanes: Lanes) -> Double {
+        guard (2.8...4.2).contains(laneWidth), abs(lateral) <= 0.4 else { return lanes.offset }
+        return lanes.offset - lateral / laneWidth
+    }
 
     func range(to rect: CGRect, lanes: Lanes) -> Double? {
         let bottom = rect.maxY
@@ -80,6 +85,14 @@ struct RoadState {
 struct Settings: Codable, Equatable {
     // Optional so installations from before vehicle selection keep all preferences.
     var vehicleData: Vehicles?
+    var lensCM: Int?
+    var lensPosition: Int {
+        get { min(40, max(-40, lensCM ?? 0)) }
+        set { lensCM = min(40, max(-40, newValue)) }
+    }
+    var lensLabel: String {
+        lensPosition == 0 ? "居中" : (lensPosition < 0 ? "左 " : "右 ") + String(abs(lensPosition)) + " cm"
+    }
     var seconds = 3.0
     var laneWarning = true
     var gapWarning = true

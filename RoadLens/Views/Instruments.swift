@@ -153,6 +153,19 @@ private struct Instruments: View {
     }
 }
 
+struct PerformanceBadge: View {
+    @EnvironmentObject var drive: Drive
+    @AppStorage("showAnalysisStats") private var show = false
+    var body: some View {
+        if show && (drive.mode == .live || drive.mode == .aligning) {
+            Text(drive.performanceText).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 9).padding(.vertical, 5).background(.black.opacity(0.68), in: Capsule())
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 private struct RoadPanel: View {
     @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
@@ -171,6 +184,7 @@ private struct RoadPanel: View {
                 } else { SimulatedRoad() }
                 VStack(alignment: .leading, spacing: 6) {
                     StatusRow().environment(\.colorScheme, .dark)
+                    PerformanceBadge()
                     Spacer(minLength: 0)
                     EventStrip().frame(maxWidth: .infinity)
                 }.padding(11)

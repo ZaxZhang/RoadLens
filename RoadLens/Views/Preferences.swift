@@ -3,6 +3,7 @@ import SwiftUI
 struct Preferences: View {
     @EnvironmentObject var drive: Drive
     @AppStorage("appearance") private var appearance = 0
+    @AppStorage("showAnalysisStats") private var showStats = false
     @AppStorage("demo3D") private var demo3D = true
     @AppStorage("monitor3D") private var monitor3D = false
     var body: some View {
@@ -17,6 +18,15 @@ struct Preferences: View {
                         Label("车型", systemImage: "car.fill").fixedSize()
                     }
                 }
+            }
+            Section {
+                Picker("分析模式", selection: $drive.analysisMode) {
+                    ForEach(AnalysisMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
+                }.pickerStyle(.segmented)
+                Toggle("显示分析帧率与延迟", isOn: $showStats)
+            } header: { Text("识别性能") }
+            footer: {
+                Text("当前档位 · " + drive.effectiveMode.title + "。自动按内存选择。温度升高或低电量时优先降频。省电模式可能漏掉短暂事件。录像帧率独立。")
             }
             Section("座舱与外观") {
                 Picker("外观", selection: $appearance) {
@@ -34,6 +44,8 @@ struct Preferences: View {
                 Text("蓝色为本车。仅显示部分已识别车辆和车道线，空白区域仍可能有障碍。标定异常或丢线时回到相机画面。仅限封闭场地测试。")
             }
             Section {
+                Stepper("镜头横向位置 · " + drive.settings.lensLabel, value: $drive.settings.lensPosition, in: -40...40)
+                Text("面向前方，测量后摄镜头相对车身中线的左右距离。按车型保存，影响压线提示与 3D 位置。请同时核对下方车道宽度。").font(.caption).foregroundStyle(.secondary)
                 Toggle("支架姿态检测", isOn: $drive.monitorMount)
             } header: { Text("相机自检") }
             footer: {

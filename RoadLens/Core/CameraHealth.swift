@@ -117,10 +117,43 @@ extension RoadState {
     }
 }
 
+enum AnalysisMode: String, CaseIterable {
+    case automatic, fast, balanced, economy
+    var title: String {
+        switch self {
+        case .automatic: return "自动"
+        case .fast: return "高性能"
+        case .balanced: return "均衡"
+        case .economy: return "省电"
+        }
+    }
+    func resolved(memory: UInt64) -> AnalysisMode {
+        self == .automatic ? (memory >= 6 * 1024 * 1024 * 1024 ? .fast : .balanced) : self
+    }
+}
+
+struct FrameStats {
+    private var samples = [(end: Double, delay: Double)]()
+    mutating func append(start: Double, end: Double) {
+        guard start.isFinite, end.isFinite, end >= start else { return }
+        if let last = samples.last, end <= last.end || end - last.end > 0.8 { samples.removeAll() }
+        samples.removeAll { end - $0.end > 2 }
+        samples.append((end, end - start))
+    }
+    var fps: Double? {
+        guard let a = samples.first, let b = samples.last, b.end - a.end >= 0.5 else { return nil }
+        return Double(samples.count - 1) / (b.end - a.end)
+    }
+    var milliseconds: Double? {
+        samples.isEmpty ? nil : samples.reduce(0) { $0 + $1.delay } * 1000 / Double(samples.count)
+    }
+}
+
 enum AnalysisRate {
-    static func interval(heat: Int, lowPower: Bool) -> Double {
+    static func interval(heat: Int, lowPower: Bool, mode: AnalysisMode = .balanced) -> Double {
         if heat >= 2 { return 0.4 }
         if lowPower { return 0.30 }
-        return heat == 1 ? 0.22 : 0.16
+        let base = mode == .fast ? 0.095 : (mode == .economy ? 0.26 : 0.16)
+        return heat == 1 ? max(base, 0.22) : base
     }
 }

@@ -48,6 +48,7 @@ struct FocusView: View {
                 VStack(spacing: 4) {
                     status
                     if tall { EventStrip() }
+                    PerformanceBadge()
                     Spacer(minLength: 0)
                     if tall {
                         readout(font: 71)

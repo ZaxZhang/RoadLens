@@ -40,6 +40,24 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     @Published var elapsed = 0
     @Published var clips: [Clip] = []
     @Published var warming = false
+    @Published var analysisMode = AnalysisMode(rawValue: UserDefaults.standard.string(forKey: "analysisMode") ?? "") ?? .automatic {
+        didSet { UserDefaults.standard.set(analysisMode.rawValue, forKey: "analysisMode") }
+    }
+    var effectiveMode: AnalysisMode { analysisMode.resolved(memory: ProcessInfo.processInfo.physicalMemory) }
+    private var stats = FrameStats()
+    var performanceText: String {
+        let heat: String
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: heat = "正常"
+        case .fair: heat = "温热"
+        case .serious: heat = "较热"
+        default: heat = "高温"
+        }
+        let name = ProcessInfo.processInfo.isLowPowerModeEnabled ? "低电量" : effectiveMode.title
+        guard !stale, now - lastFrame < 0.8, !road.condition.blocksVision,
+              let fps = stats.fps, let delay = stats.milliseconds else { return name + " · — FPS · " + heat }
+        return String(format: "%@ · %.1f FPS · %.0f ms · %@", name, fps, delay, heat)
+    }
     @Published var saving = false
     @Published var stale = true
 
@@ -235,6 +253,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     self.checkQueue(at: time)
                     self.announce()
                 }
+                if self.road.condition.blocksVision { self.stats = FrameStats() }
+                else { self.stats.append(start: time, end: self.now) }
             }
         }
         camera.onSegment = { [weak self] id, start in
@@ -288,7 +308,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             ready = false
             UIApplication.shared.isIdleTimerDisabled = true
             requestLocation()
-            camera.start(id: token, mount: Mount(horizon: settings.horizon, laneWidth: laneWidth), live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
+            camera.start(id: token, mount: Mount(horizon: settings.horizon, laneWidth: laneWidth), rate: effectiveMode, live: false, record: false, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
         }
     }
     func startLive() {
@@ -297,6 +317,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if let reference, reference.roll > 4 || reference.rotation > 0.35 { return }
         watch = MountWatch(origin: reference)
         run = UUID()
+        stats = FrameStats()
         meter = TripMeter()
         tripEvents.removeAll()
         incidents = IncidentMonitor()
@@ -322,8 +343,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                 }
             }
         }
-        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, measureMotion: visualEnabled)
-        camera.start(id: run, mount: mount, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
+        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, laneWidth: laneWidth, measureMotion: visualEnabled, lateral: Double(settings.lensPosition) / 100)
+        camera.start(id: run, mount: mount, rate: effectiveMode, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
     func demo() {
         guard mode == .parked, !openingCamera, !saving else { return }
@@ -344,6 +365,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if motion.isAccelerometerActive { motion.stopAccelerometerUpdates() }
         if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
         trafficWatch = TrafficWatch(); trafficCue = nil; lastTraffic.removeAll()
+        stats = FrameStats()
         queueWatch = QueueWatch(); queueUntil = 0
         incidentBanner = nil; segment = nil
         watch = MountWatch(origin: nil)

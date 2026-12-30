@@ -44,12 +44,13 @@ struct AlignmentScreen: View {
                     HStack(spacing: 6) {
                         Label(drive.settings.vehicles.selected.title, systemImage: "car.fill")
                             .foregroundStyle(Color.ocean).lineLimit(1)
-                        Text("· \(drive.captureHeight)p · 镜头朝正前方并保持水平").fixedSize()
+                        Text("· \(drive.captureHeight)p · 镜头\(drive.settings.lensLabel) · 朝正前方").fixedSize()
                     }
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.mist)
                     CameraSurface(session: drive.camera.session, angle: drive.rotation, ready: drive.ready)
                         .aspectRatio(16/9, contentMode: .fit)
+                        .overlay(alignment: .topLeading) { PerformanceBadge().padding(6) }
                         .overlay {
                             GeometryReader { frame in
                                 let w = frame.size.width, h = frame.size.height
