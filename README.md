@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-30 21:29 | [v1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) | 实时增强车辆识别 |
 | 2026-12-30 21:12 | [v1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) | GPS 速度时效保护 |
 | 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。 |
 | 2026-12-30 18:02 | [v1.8.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) | 增强回放可选大车漏检复核，蓝色虚框仅供人工查看。 |
 | 2026-12-30 17:47 | [v1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) | 视频回放新增局部标线候选和前车估距像素敏感度。 |
-| 2026-12-30 17:18 | [v1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) | 前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
