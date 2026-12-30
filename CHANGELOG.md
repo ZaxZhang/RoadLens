@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.7.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) · 2026-12-30 16:52（北京时间）
+
+**摘要**　回放增加多帧地平线建议和可选的侧方成排亮点标注。
+
+- 采用建议需要手动确认，不自动开启估距。夜间货车仍可能漏检。
+- [构建 24](https://github.com/ZaxZhang/RoadLens/actions/runs/52715023196)通过 251 项核心检查。未实车验证。
+
 ## [1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) · 2026-12-30 16:27（北京时间）
 
 **摘要**　增加回放弱光车辆复检、弱对比标线网络、机位一致性检查和有效片段位移。
