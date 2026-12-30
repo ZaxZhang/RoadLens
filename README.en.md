@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.10.1-alpha.1/RoadLens-1.10.1-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.1-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.11.0-alpha.1/RoadLens-1.11.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -36,7 +36,7 @@ Tap 今日行程 to filter saved trips by local start date and export matching C
 
 ## 3D road view
 
-Try **… → 体验演示** for simulated traffic. Switch between raw video, overlays and 3D in calibrated offline review. Experimental live 3D is off by default under 设置 → 道路视图. Unreliable lane geometry triggers a camera fallback. The visualization approximates a flat, straight road with partial detections. Empty space does not imply clearance.
+Try **… → 体验演示** for simulated traffic. Use the full-screen control in offline review. Switch between raw video, cockpit, calibrated 3D and inspection with numbered boxes. Experimental live 3D is off by default under 设置 → 道路视图. Unreliable lane geometry triggers a camera fallback. The visualization approximates a flat, straight road with partial detections. Empty space does not imply clearance.
 
 ## Offline video review
 

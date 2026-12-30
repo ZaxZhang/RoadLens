@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.11.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) · 2026-12-31 00:46（北京时间）
+
+**摘要**　实时与回放改用车底短弧和半透明车道，回放新增全屏，检测框移至「复核」。
+
+- [构建 37](https://github.com/ZaxZhang/RoadLens/actions/runs/52790654857)通过 346 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.10.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.1-alpha.1) · 2026-12-31 00:12（北京时间）
 
 **摘要**　回放支持单侧标线独立拟合，加密采样并用多点复核双排虚线。
