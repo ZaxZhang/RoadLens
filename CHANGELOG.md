@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.8.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) · 2026-12-30 18:02（北京时间）
+
+**摘要**　增强回放可选大车漏检复核，蓝色虚框仅供人工查看。
+
+- [构建 28](https://github.com/ZaxZhang/RoadLens/actions/runs/52725961497)通过 284 项核心检查。实时识别与预警门槛未变，未实车验证。
+
 ## [1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) · 2026-12-30 17:47（北京时间）
 
 **摘要**　视频回放新增局部标线候选和前车估距像素敏感度。
