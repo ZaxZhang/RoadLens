@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.9.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) · 2026-12-30 21:56（北京时间）
+
+**摘要**　未标定回放增加车道线位置复核，减少并排车辆经过时的标线跳动。
+
+- [构建 32](https://github.com/ZaxZhang/RoadLens/actions/runs/52763447330)通过 309 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) · 2026-12-30 21:29（北京时间）
 
 **摘要**　实时巡航可选 YOLOX M，性能面板显示当前模型，持续延迟或过热时退回 Tiny。

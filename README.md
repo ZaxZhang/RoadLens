@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.9.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.9.0-alpha.1/RoadLens-1.9.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.9.1-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.9.1-alpha.1/RoadLens-1.9.1-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 21:56 | [v1.9.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) | 回放车道线位置复核 |
+| 2026-12-30 21:56 | [v1.9.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) | 未标定回放增加车道线位置复核，减少并排车辆经过时的标线跳动。 |
 | 2026-12-30 21:29 | [v1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) | 实时巡航可选 YOLOX M，性能面板显示当前模型，持续延迟或过热时退回 Tiny。 |
 | 2026-12-30 21:12 | [v1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) | 接收 GPS 速度时拒绝采集时间超过 1.6 秒的数据。 |
 | 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。 |
