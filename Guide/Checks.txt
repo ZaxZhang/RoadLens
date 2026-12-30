@@ -316,7 +316,15 @@ PASS keep passing truck at image edge
 PASS gap requires three new seam observations
 PASS seek discards old hood evidence
 PASS flat road breaks seam sequence
-318/318 checks passed
+PASS live preserves boxes inside ranging borders
+PASS live waits for seam confirmation
+PASS confirmed live hood limits the visible road
+PASS recover paint above seam without creating lead distance
+PASS live keeps eligible vehicle near seam
+PASS missing prediction clears live seam
+PASS changed camera configuration resets seam
+PASS alignment never applies live rejection
+326/326 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

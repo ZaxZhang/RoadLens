@@ -228,6 +228,7 @@ private struct Stable<T: Equatable> {
 struct RoadTracker {
     private var previousLights: CGRect?
     private var stripeSearch = StripeSearch()
+    private var liveHood = HoodEvidence()
     private var paintHistory = ReplayPaintHistory()
     private var replayHorizon = ReviewHorizon()
     private var calibration = LaneCalibration()
@@ -248,10 +249,27 @@ struct RoadTracker {
         let lights = (objects ?? []).filter { $0.kind == .signal && $0.rect.midY < 0.58 && abs($0.rect.midX - 0.5) < 0.33 }
         let colors = lights.compactMap { pixels.color(in: $0.rect) }
         result.lamp = color.update(colors.count == lights.count && colors.allSatisfy({ $0 == colors.first }) ? colors.first : nil)
-        let boxes = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
+        var liveCutoff: Double?
+        let hoodEdge: Double?
+        if mount.reviewBottom == nil, mount.calibrated, objects != nil {
+            hoodEdge = liveHood.observe(pixels, at: now)
+        } else {
+            liveHood = HoodEvidence()
+            hoodEdge = nil
+        }
+        let boxes = (objects ?? []).compactMap { detection -> CGRect? in
+            if detection.kind == .signal { return nil }
+            if HoodEvidence.rejectsLive(detection, edge: hoodEdge) {
+                liveCutoff = hoodEdge
+                return nil
+            }
+            return detection.rect
+        }
         let hood = boxes.filter(mount.probableHood).map(\.minY).min()
-        let limit = min(mount.reviewBottom ?? 1, hood ?? 1)
+        let limit = min(mount.reviewBottom ?? 1, hood ?? 1, liveCutoff ?? 1)
         let cars = boxes.filter { !mount.probableHood($0) && $0.midY < limit }
+        // Keep the hood masked without hiding road paint above the seam.
+        let roadMasks = liveCutoff == nil ? cars : cars + [CGRect(x: 0, y: limit, width: 1, height: 1-limit)]
         result.boxes = cars
         result.visibleBottom = min(0.94, limit)
         if mount.reviewBottom != nil && mount.showLightRows {
@@ -275,7 +293,7 @@ struct RoadTracker {
                     result.markings = [l, r].compactMap { $0 }
                 }
             } else {
-                lanes = pixels.boundaries(horizon: seed, ignoring: cars)
+                lanes = pixels.boundaries(horizon: seed, ignoring: roadMasks)
             }
             if lanes != nil && !scan { break }
         }
@@ -319,7 +337,7 @@ struct RoadTracker {
         if let lanes, mount.calibrated {
             let offset = mount.vehicleOffset(lanes)
             if abs(offset) >= 0.22 { danger = offset < 0 ? .left : .right }
-            paint = pixels.arrow(in: lanes, cars: cars)
+            paint = pixels.arrow(in: lanes, cars: roadMasks)
             for car in cars where car.maxY < limit {
                 if let d = mount.range(to: car, lanes: lanes), d < (gap ?? .infinity) {
                     target = car; gap = d
@@ -581,7 +599,7 @@ struct ReplayPaintHistory {
     }
 }
 
-// Replay only. Look for a persistent dark step below the road before
+// Look for a persistent dark step below the road before
 // rejecting an ambiguous, low-confidence box attached to the image edges.
 struct HoodEvidence {
     private var row: Int?
@@ -614,6 +632,12 @@ struct HoodEvidence {
         last = time
         if !stable { row = y }
         return count == 3 ? Double(y) / 352 : nil
+    }
+
+    // A live rejection must already be ineligible for geometric ranging.
+    static func rejectsLive(_ d: Detection, edge: Double?) -> Bool {
+        let b = d.rect
+        return (b.maxY >= 0.98 || b.minX <= 0.01 || b.maxX >= 0.99) && rejects(d, edge: edge)
     }
 
     static func rejects(_ d: Detection, edge: Double?) -> Bool {

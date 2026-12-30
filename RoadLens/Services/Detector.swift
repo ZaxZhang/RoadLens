@@ -85,7 +85,10 @@ final class Detector {
             if mount.detailedPaint, let lanes = road.lanes, objects != nil, condition == .normal {
                 if now <= paintTime || now - paintTime > 0.5 { paintMonitor = PaintMonitor() }
                 paintTime = now
-                let masks = road.boxes + users.map(\.rect)
+                var masks = road.boxes + users.map(\.rect)
+                if mount.reviewBottom == nil, road.visibleBottom < 0.94 {
+                    masks.append(CGRect(x: 0, y: road.visibleBottom, width: 1, height: 1 - road.visibleBottom))
+                }
                 let lines = (-1...2).compactMap { frame.paintTrace($0, lanes: lanes, masks: masks) }
                 road.traces = paintMonitor.update(lines)
             } else { paintMonitor = PaintMonitor() }
@@ -112,7 +115,7 @@ final class Detector {
         boxes = state.boxes
         state.users = crossing.update(result?.users ?? [], lanes: state.lanes, time: now)
         if objects != nil && !state.poseMismatch {
-            let visible = mount.reviewBottom == nil ? boxes : boxes.filter { $0.maxY < state.visibleBottom }
+            let visible = mount.reviewBottom == nil && state.visibleBottom >= 0.94 ? boxes : boxes.filter { $0.maxY < state.visibleBottom }
             state.space = RoadSpace.project(state, boxes: visible, mount: mount)
         }
         return state

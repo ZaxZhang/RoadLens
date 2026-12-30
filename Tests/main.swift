@@ -879,5 +879,31 @@ do {
     expect(sample(0.3) == nil, "seek discards old hood evidence")
     expect(sample(0.4, step: false) == nil && sample(0.5) == nil && sample(0.6) == nil, "flat road breaks seam sequence")
 }
+do {
+    let low = Detection(rect: CGRect(x: 0.005, y: 0.572, width: 0.77, height: 0.413), kind: .car, score: 0.54)
+    let interior = Detection(rect: CGRect(x: 0.018, y: 0.572, width: 0.77, height: 0.4), kind: .car, score: 0.54)
+    expect(HoodEvidence.rejects(interior, edge: 0.77) && !HoodEvidence.rejectsLive(interior, edge: 0.77), "live preserves boxes inside ranging borders")
+    var tracker = RoadTracker()
+    var scene = road(withLamp: false)
+    for i in scene.indices where scene[i] == 45 && i < 270*2560 { scene[i] = 85 }
+    func sample(_ time: Double, _ config: Mount = mount, _ list: [Detection]? = [low]) -> RoadState {
+        scene.withUnsafeBufferPointer {
+            tracker.analyze(Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352),
+                            objects: list, mount: config, now: time)
+        }
+    }
+    expect(sample(0).boxes.count == 1 && sample(0.1).boxes.count == 1, "live waits for seam confirmation")
+    let filtered = sample(0.2)
+    expect(filtered.boxes.isEmpty && (0.74...0.79).contains(filtered.visibleBottom), "confirmed live hood limits the visible road")
+    expect(filtered.lanes != nil && filtered.distance == nil, "recover paint above seam without creating lead distance")
+    expect(sample(0.3, mount, [interior]).boxes == [interior.rect], "live keeps eligible vehicle near seam")
+    _ = sample(0.4, mount, nil)
+    expect(sample(0.5).boxes.count == 1, "missing prediction clears live seam")
+    _ = sample(0.6)
+    expect(sample(0.7, Mount(calibrated: true, enhancedLive: true)).boxes.count == 1, "changed camera configuration resets seam")
+    tracker = RoadTracker()
+    for i in 1...3 { _ = sample(Double(i)/10, Mount()) }
+    expect(sample(0.4, Mount()).boxes.count == 1, "alignment never applies live rejection")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
