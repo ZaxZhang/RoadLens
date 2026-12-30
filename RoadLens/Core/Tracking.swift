@@ -166,3 +166,65 @@ struct TrafficWatch {
         return TrafficCue(title: cue.title, box: car.rect)
     }
 }
+
+/// Match only unambiguous same-class boxes. A missing frame breaks the track.
+struct CrossingWatch {
+    private struct Track {
+        var detection: Detection
+        var count = 1
+        var start: (lane: Double, x: Double, time: Double)?
+        var inside = 0
+        var entered = false
+    }
+    private var tracks = [Track]()
+    private var last = -Double.infinity
+
+    mutating func update(_ boxes: [Detection], lanes: Lanes?, time: Double) -> [RoadUser] {
+        if time <= last || time - last > 0.45 { tracks.removeAll() }
+        last = time
+        var next = [Track]()
+        var confirmed = [RoadUser]()
+        let current = boxes.filter { $0.score >= 0.5 && $0.rect.height >= 0.045 && $0.rect.maxY < 0.99 }
+        func match(_ a: Detection, _ b: Detection) -> Bool {
+            a.kind == b.kind && Decoder.iou(a.rect, b.rect) >= 0.25
+        }
+        for box in current {
+            let candidates = tracks.filter { match($0.detection, box) }
+            var item = Track(detection: box)
+            if candidates.count == 1, let old = candidates.first,
+               current.filter({ match($0, old.detection) }).count == 1 {
+                item = old
+                item.count += 1
+                item.detection = box
+            }
+            let x = Double(box.rect.midX), y = Double(box.rect.maxY)
+            if let lanes, y > lanes.vanishingY + 0.08, lanes.width(y) > 0.1 {
+                let width = lanes.width(y)
+                let lane = (x - lanes.left.x(y)) / width
+                if lane < -0.04 || lane > 1.04 {
+                    item.start = (lane, x, time)
+                    item.inside = 0
+                    item.entered = false
+                } else if let start = item.start, time - start.time <= 1.6 {
+                    let inward = (x - start.x) * (start.lane < 0 ? 1 : -1)
+                    item.inside = (0.05...0.95).contains(lane) && inward > 0.08 * width ? item.inside + 1 : 0
+                    if item.inside >= 2 && item.count >= 4 && time - start.time >= 0.25 { item.entered = true }
+                } else { item.start = nil; item.entered = false; item.inside = 0 }
+            } else { item.start = nil; item.entered = false; item.inside = 0 }
+            if item.count >= 2 {
+                confirmed.append(RoadUser(kind: box.kind, rect: box.rect, crossing: item.entered && item.inside >= 2))
+            }
+            next.append(item)
+        }
+        tracks = next
+        return confirmed
+    }
+}
+
+struct RoadUser {
+    let kind: ObjectKind
+    let rect: CGRect
+    let crossing: Bool
+    var title: String { kind == .person ? "行人" : (kind == .bicycle ? "自行车" : "摩托车") }
+    var icon: String { kind == .person ? "figure.walk" : (kind == .bicycle ? "bicycle" : "motorcycle") }
+}

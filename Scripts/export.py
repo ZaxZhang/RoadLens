@@ -24,8 +24,8 @@ class Road(torch.nn.Module):
         self.net.head.decode_in_inference=False
     def forward(self, x):
         z=self.net(x)
-        # Four raw box channels followed by car, bus, truck, traffic light.
-        return torch.cat([z[:,:,:4]] + [z[:,:,4:5]*z[:,:,i+5:i+6] for i in (2,5,7,9)],dim=2)
+        # Four raw box channels followed by car, bus, truck, traffic light, person, bicycle, motorcycle.
+        return torch.cat([z[:,:,:4]] + [z[:,:,4:5]*z[:,:,i+5:i+6] for i in (2,5,7,9,0,1,3)],dim=2)
 net=Road().eval()
 img = Image.open('YOLOX-0.3.0/assets/dog.jpg').convert('RGB').resize((640,352))
 x=torch.from_numpy(np.asarray(img)[:,:,::-1].transpose(2,0,1).copy()).float()[None]
@@ -40,6 +40,6 @@ from coremltools.models.neural_network.quantization_utils import quantize_weight
 model=quantize_weights(model,nbits=16)
 model.author="Megvii Inc. (YOLOX), RoadLens conversion"
 model.license="Apache License 2.0"
-model.short_description="YOLOX Tiny COCO subset for RoadLens. BGR 640x352. Raw boxes and four confidence scores."
+model.short_description="YOLOX Tiny COCO subset for RoadLens. BGR 640x352. Raw boxes and seven confidence scores."
 print(model.get_spec().description)
 model.save("RoadObjects.mlmodel")

@@ -117,6 +117,14 @@ struct RoadWorld: View {
                     context.draw(Text(label).font(.caption.bold()).foregroundColor(warning ? .black : .white), at: center)
                 }
             }
+            for marker in space.markers.prefix(8) {
+                let foot = camera.point(marker.x, marker.z)
+                let spot = CGPoint(x: foot.x, y: foot.y - 16)
+                let color: Color = marker.user.crossing ? .orange : .cyan
+                context.fill(Path(ellipseIn: CGRect(x: spot.x-14, y: spot.y-14, width: 28, height: 28)), with: .color(color))
+                let symbol = marker.user.kind == .motorcycle ? Text("摩") : Text(Image(systemName: marker.user.icon))
+                context.draw(symbol.font(.system(size: 15, weight: .bold)).foregroundColor(.black), at: spot)
+            }
         }.clipped().allowsHitTesting(false)
     }
 }
@@ -132,12 +140,21 @@ struct SimulatedRoad: View {
             scene.cars[0] = .init(x: x, z: drive.road.distance ?? 46, width: 1.88,
                                   lead: drive.mergePhase >= 2, highlighted: drive.mergePhase >= 2)
         }
+        if drive.demoStep == 6 {
+            let phase = reduce ? Double(drive.mergePhase) : drive.mergeProgress(at: date)
+            let person = RoadUser(kind: .person, rect: .zero, crossing: drive.crossingTitle != nil)
+            scene.markers = [
+                .init(x: -3.3 + phase * 1.08, z: 11, user: person),
+                .init(x: 2.6, z: 20, user: .init(kind: .bicycle, rect: .zero, crossing: false)),
+                .init(x: -2.8, z: 27, user: .init(kind: .motorcycle, rect: .zero, crossing: false))
+            ]
+        }
         return scene
     }
     @AppStorage("demo3D") private var enabled = true
     @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
-        if enabled {
+        if enabled || drive.demoStep == 6 {
             TimelineView(.animation(minimumInterval: 1.0/24, paused: reduce)) { tick in
                 let seconds = tick.date.timeIntervalSinceReferenceDate
                 let space = demoSpace(at: tick.date)

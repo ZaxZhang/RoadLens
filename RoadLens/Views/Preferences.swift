@@ -86,6 +86,8 @@ struct Preferences: View {
                 Text("监测时根据 GPS 急剧降速标记疑似急刹。强冲击使用加速度计，颠簸或移动手机也可能触发。自动保护仅锁定正在录制的急刹或冲击片段，距分段点 12 秒内也尝试保护相邻片段。不会启动录像、确认事故或呼叫救援。")
             }
             Section {
+                Toggle("行人和两轮车（实验）", isOn: $drive.detectUsers)
+                Text("画面正常时标记疑似行人、自行车和摩托车。横穿提醒依赖车道线与 GPS。不能判断动力类型、是否有人骑行或通行权。").font(.caption).foregroundStyle(.secondary)
                 Toggle("车辆切入与快速接近（实验）", isOn: $drive.trafficEnabled)
                 Text("时速达到 15 km/h 后尝试追踪车辆。弯道、变道和估距误差可能导致误报或漏报。").font(.caption).foregroundStyle(.secondary)
                 Toggle("排队前车移动提醒（实验）", isOn: $drive.queueEnabled)

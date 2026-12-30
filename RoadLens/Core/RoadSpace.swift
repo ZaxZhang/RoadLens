@@ -18,6 +18,11 @@ struct RoadSpace {
         if let i = cars.firstIndex(where: { $0.source == box }) { cars[i].highlighted = true }
     }
     var demo = false
+    struct Marker {
+        let x, z: Double
+        let user: RoadUser
+    }
+    var markers = [Marker]()
 
     static func project(_ road: RoadState, boxes: [CGRect], mount: Mount) -> RoadSpace? {
         guard mount.calibrated, let lanes = road.lanes, (35...100).contains(mount.fieldOfView),
@@ -49,7 +54,17 @@ struct RoadSpace {
         if shift != 0 {
             cars = cars.map { Car(x: $0.x + shift, z: $0.z, width: $0.width, lead: $0.lead, source: $0.source) }
         }
-        return RoadSpace(left: left + shift, right: right + shift, heading: heading, cars: cars)
+        var space = RoadSpace(left: left + shift, right: right + shift, heading: heading, cars: cars)
+        for user in road.users {
+            let y = user.rect.maxY
+            guard y > mount.horizon + 0.04, y < 0.97 else { continue }
+            let z = mount.height * (fy - (y - 0.5)*pitch) / (y - mount.horizon)
+            let x = (user.rect.midX - 0.5) * (z + mount.height * pitch) * cosine / fx
+            if (3...45).contains(z), abs(x - heading*z) < 7 {
+                space.markers.append(Marker(x: x + shift, z: z, user: user))
+            }
+        }
+        return space
     }
 
     static func example(distance: Double, offset: Double) -> RoadSpace {

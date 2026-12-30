@@ -562,5 +562,36 @@ expect(close(shiftedMount.vehicleOffset(lines), lines.offset - 0.1), "lens right
 let movedSpace = RoadSpace.project(three, boxes: [rect], mount: shiftedMount)
 expect(close(movedSpace?.left, (scene3D?.left ?? 0) + 0.35) && close(movedSpace?.cars.first?.x, (scene3D?.cars.first?.x ?? 0) + 0.35), "road and cars shift together")
 expect(close(movedSpace?.cars.first?.z, three.distance ?? 0), "offset preserves range")
+
+let extraScores = Decoder.users { row, col in
+    if row == 901 && col == 8 { return 0.85 }
+    if row == 902 && col == 9 { return 0.75 }
+    if row == 903 && col == 10 { return 0.67 }
+    return 0
+}
+expect(extraScores.map(\.kind) == [.person,.bicycle,.motorcycle], "decode COCO person bicycle motorcycle")
+expect(Decoder.users { _,_ in 0.49 }.isEmpty, "reject weak road user scores")
+func walking(_ variant: String) -> [RoadUser] {
+    var watch = CrossingWatch()
+    var result = [RoadUser]()
+    for (i, delta) in [-0.08,-0.055,-0.03,0.0,0.025,0.046].enumerated() {
+        let x = variant == "right" ? 0.65-delta : 0.35+delta
+        let box = CGRect(x:x-0.035,y:0.5,width:0.07,height:0.26)
+        let item = Detection(rect:box,kind: variant == "switch" && i >= 4 ? .bicycle : .person,score:0.85)
+        let data = variant == "lost" && i == 4 ? [] : (variant == "ambiguous" ? [item,item] : [item])
+        result = watch.update(data,lanes:variant == "no lane" ? nil : mergeLanes,time:Double(i)*0.1)
+        if i == 0 && !result.isEmpty { fatalError("unconfirmed user") }
+    }
+    return result
+}
+expect(walking("left").first?.crossing == true, "left crossing after track confirmation")
+expect(walking("right").first?.crossing == true, "right crossing after track confirmation")
+expect(walking("switch").first?.crossing == false, "category switch resets entry")
+expect(walking("lost").isEmpty, "no ghost crossing on reappearance")
+expect(walking("ambiguous").isEmpty, "overlapping tracks remain unconfirmed")
+expect(walking("no lane").first?.crossing == false, "no crossing cue without lane geometry")
+var userRoad = three
+userRoad.users = walking("left")
+expect(RoadSpace.project(userRoad, boxes: [], mount: mount)?.markers.count == 1, "project person independently of vehicles")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

@@ -4,7 +4,7 @@ import CoreGraphics
 #endif
 
 // Normalized camera coordinates, top left origin. All distances are metres.
-enum ObjectKind: Int { case car, bus, truck, signal }
+enum ObjectKind: Int { case car, bus, truck, signal, person, bicycle, motorcycle }
 enum Lamp: String, CaseIterable { case red = "红", amber = "黄", green = "绿" }
 enum Arrow: String, CaseIterable {
     case left = "左转", straight = "直行", right = "右转"
@@ -39,6 +39,7 @@ struct Mount: Equatable {
     var calibrated = false
     var laneWidth = 3.5
     var measureMotion = false
+    var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
     func vehicleOffset(_ lanes: Lanes) -> Double {
         guard (2.8...4.2).contains(laneWidth), abs(lateral) <= 0.4 else { return lanes.offset }
@@ -81,6 +82,7 @@ struct RoadState {
     var suggestion: MountSuggestion?
     var visualSpeed: Double?
     var boxes = [CGRect]()
+    var users = [RoadUser]()
 }
 struct Settings: Codable, Equatable {
     // Optional so installations from before vehicle selection keep all preferences.
@@ -126,9 +128,12 @@ enum Driving {
     }
 }
 
-// Input is the raw [1,4620,8] output of the bundled YOLOX Tiny model.
+// Input is the raw [1,4620,11] output of the bundled YOLOX Tiny model.
 enum Decoder {
     static let rows = 4620
+    static func users(_ value: (Int, Int) -> Double) -> [Detection] {
+        decodeRows(users: true, skip: { _ in false }, value: value)
+    }
     static func decode(_ value: (Int, Int) -> Double) -> [Detection] {
         decodeRows(skip: { _ in false }, value: value)
     }
@@ -147,7 +152,7 @@ enum Decoder {
     }
 
     @inline(__always)
-    private static func decodeRows(skip: (Int) -> Bool, value: (Int, Int) -> Double) -> [Detection] {
+    private static func decodeRows(users: Bool = false, skip: (Int) -> Bool, value: (Int, Int) -> Double) -> [Detection] {
         var candidates = [Detection]()
         var row = 0
         for stride in [8, 16, 32] {
@@ -156,12 +161,12 @@ enum Decoder {
                 defer { row += 1 }
                 if skip(row) { continue }
                 var best = 0.0, label = 0
-                for col in 0..<4 {
+                for col in (users ? 4..<7 : 0..<4) {
                     let score = value(row, col + 4)
                     if score > best { label = col; best = score }
                 }
                 guard let kind = ObjectKind(rawValue: label), best <= 1,
-                      best >= (kind == .signal ? 0.32 : 0.42) else { continue }
+                      best >= (users ? 0.50 : (kind == .signal ? 0.32 : 0.42)) else { continue }
                 let x = (Double(i % w) + value(row, 0)) / Double(w)
                 let y = (Double(i / w) + value(row, 1)) / Double(h)
                 let width = exp(value(row, 2)) / Double(w), height = exp(value(row, 3)) / Double(h)
@@ -173,7 +178,7 @@ enum Decoder {
         }
         var kept = [Detection]()
         for d in candidates.sorted(by: { $0.score > $1.score }) {
-            if kept.contains(where: { ($0.kind == .signal) == (d.kind == .signal) && iou($0.rect, d.rect) > 0.45 }) { continue }
+            if kept.contains(where: { (users ? $0.kind == d.kind : ($0.kind == .signal) == (d.kind == .signal)) && iou($0.rect, d.rect) > 0.45 }) { continue }
             kept.append(d)
             if kept.count == 24 { break }
         }

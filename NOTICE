@@ -8,4 +8,4 @@ Copyright (c) 2021-2022 Megvii Inc. All rights reserved.
 The original Apache 2.0 license is in RoadLens/Resources/YOLOX-LICENSE.txt.
 
 Changes by the RoadLens contributors include conversion to Core ML, a fixed
-640 x 352 BGR input, 16-bit weights and raw box outputs with four class scores.
+640 x 352 BGR input, 16-bit weights and raw box outputs with seven class scores (car, bus, truck, signal, person, bicycle, motorcycle).

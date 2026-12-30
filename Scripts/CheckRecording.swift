@@ -30,9 +30,10 @@ enum CheckRecording {
                 "inputColor1": CIColor(red: 0.75, green: 0.75, blue: 0.75)
             ])!.outputImage!.cropped(to: bounds)
             for n in 5...11 {
-                let frame = detector.process(pattern, mount: Mount(), now: Double(n)/10)
+                let frame = detector.process(pattern, mount: Mount(detectUsers: true), now: Double(n)/10)
                 let expected: ViewCondition = n < 10 ? .recovering : .normal
                 precondition(frame?.condition == expected, "tick \(n): \(String(describing: frame?.condition))")
+                if n >= 10 { precondition(frame?.hasModel == true) }
                 precondition(detector.predictionCount == max(0, n - 9))
             }
             precondition(detector.predictionCount == 2)

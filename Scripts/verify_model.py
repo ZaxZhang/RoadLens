@@ -48,7 +48,7 @@ for layer in spec.neuralNetwork.layers:
     tensors[layer.output[0]] = evaluate(layer, [tensors[i] for i in layer.input])
 z = tensors['predictions']
 print('shape', z.shape)
-assert list(z.shape)==[1,4620,8] and t.isfinite(z).all()
+assert list(z.shape)==[1,4620,11] and t.isfinite(z).all()
 i=z[0,:,4].argmax().item()
 print('Peak car prediction',i,z[0,i])
 assert i in (3709,3750) and abs(float(z[0,i,4])-0.8533) < 0.02

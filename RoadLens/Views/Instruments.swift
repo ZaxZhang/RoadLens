@@ -321,6 +321,7 @@ struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
         if let title = drive.trafficTitle, drive.alert == nil || drive.alert == .near { return title }
+        if let crossing = drive.crossingTitle, drive.alert == nil { return crossing }
         if drive.mode == .demo { return drive.alert?.rawValue ?? drive.queueMessage ?? "模拟巡航 · 仅供体验" }
         if let alert = drive.alert { return alert.rawValue }
         if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
@@ -341,9 +342,9 @@ struct EventStrip: View {
         if let status {
             Text(status).font(.system(size: 15, weight: .bold))
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle((drive.alert != nil || drive.trafficTitle != nil) ? Color.black : .white)
+                .foregroundStyle((drive.alert != nil || drive.trafficTitle != nil || drive.crossingTitle != nil) ? Color.black : .white)
                 .padding(.horizontal, 15).frame(height: 32)
-                .background((drive.alert != nil || drive.trafficTitle != nil) ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
+                .background((drive.alert != nil || drive.trafficTitle != nil || drive.crossingTitle != nil) ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
         }
     }
 }
@@ -351,9 +352,9 @@ struct EventStrip: View {
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
     @State private var ending = false
-    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入"]
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入", "横穿"]
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: drive.mode == .demo ? 3 : 6) {
             if drive.mode == .demo {
                 ForEach(scenes.indices, id: \.self) { index in
                     let selected = (drive.demoScene ?? -1) + 1 == index

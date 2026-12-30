@@ -18,8 +18,8 @@ CVPixelBufferUnlockBaseAddress(image, [])
 let input = try MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: image)])
 let prediction = try model.prediction(from: input)
 guard let array = prediction.featureValue(for: "predictions")?.multiArrayValue,
-      array.count == 4620 * 8, array.dataType == .float32,
-      array.shape.last?.intValue == 8, array.shape.dropLast().last?.intValue == 4620 else {
+      array.count == 4620 * 11, array.dataType == .float32,
+      array.shape.last?.intValue == 11, array.shape.dropLast().last?.intValue == 4620 else {
     fatalError("Unexpected RoadObjects output format")
 }
 print("Core ML output", array.shape)

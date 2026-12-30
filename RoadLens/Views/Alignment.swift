@@ -115,6 +115,17 @@ struct RoadOverlay: View {
                     }.stroke(warn ? Color.caution : Color.ocean, lineWidth: 3)
                 }
             }
+            ForEach(Array(drive.road.users.prefix(8).enumerated()), id: \.offset) { _, user in
+                let rect = user.rect
+                let color: Color = user.crossing ? .orange : .cyan
+                RoundedRectangle(cornerRadius: 5).stroke(color, lineWidth: 2)
+                    .frame(width: rect.width * w, height: rect.height * h)
+                    .overlay(alignment: .top) {
+                        Text("疑似" + user.title).font(.system(size: 10, weight: .bold)).fixedSize()
+                            .foregroundStyle(.black).padding(3).background(color, in: Capsule()).offset(y: -18)
+                    }
+                    .position(x: rect.midX * w, y: rect.midY * h)
+            }
             if let box = drive.road.vehicle, let distance = drive.road.distance {
                 let color = drive.alert == .near ? Color.orange : Color.actionBlue
                 RoundedRectangle(cornerRadius: 5)

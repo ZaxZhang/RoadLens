@@ -8,6 +8,7 @@ final class Detector {
     private var buffer: CVPixelBuffer?
     private var tracker = RoadTracker()
     private var quality = ImageGate()
+    private var crossing = CrossingWatch()
     private lazy var model: MLModel? = {
         guard let url = Bundle.main.url(forResource: "RoadObjects", withExtension: "mlmodelc") else { return nil }
         let config = MLModelConfiguration()
@@ -17,7 +18,7 @@ final class Detector {
 
     private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
-    func reset() { tracker = RoadTracker(); quality = ImageGate(); boxes = [] }
+    func reset() { tracker = RoadTracker(); quality = ImageGate(); boxes = []; crossing = CrossingWatch() }
 
     func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
         process(CIImage(cvPixelBuffer: source), mount: mount, now: now)
@@ -36,6 +37,7 @@ final class Detector {
         let condition = quality.check(qualitySample, time: now)
         if condition.blocksVision {
             tracker = RoadTracker()
+            crossing = CrossingWatch()
             var paused = RoadState()
             paused.hasModel = model != nil
             paused.condition = condition
@@ -43,12 +45,14 @@ final class Detector {
         }
         // Release the CPU read lock before handing the buffer to Core ML.
         predictionCount += 1
-        let objects = try? predict(buffer)
+        let result = try? predict(buffer, users: mount.detectUsers && condition == .normal)
+        let objects = result?.vehicles
         guard var state = read(buffer, { frame in
             tracker.analyze(frame, objects: objects, mount: mount, now: now)
         }) else { return nil }
         state.condition = condition
         boxes = state.boxes
+        state.users = crossing.update(result?.users ?? [], lanes: state.lanes, time: now)
         if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
         return state
     }
@@ -62,17 +66,19 @@ final class Detector {
     }
 
     private enum PredictionError: Error { case unavailable, format }
-    private func predict(_ buffer: CVPixelBuffer) throws -> [Detection] {
+    private func predict(_ buffer: CVPixelBuffer, users: Bool) throws -> (vehicles: [Detection], users: [Detection]) {
         guard let model else { throw PredictionError.unavailable }
         let input = try MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: buffer)])
         let result = try model.prediction(from: input)
         guard let output = result.featureValue(for: "predictions")?.multiArrayValue,
-              output.count == Decoder.rows * 8, output.shape.count >= 2,
-              output.shape.last?.intValue == 8, output.shape.dropLast().last?.intValue == Decoder.rows,
+              output.count == Decoder.rows * 11, output.shape.count >= 2,
+              output.shape.last?.intValue == 11, output.shape.dropLast().last?.intValue == Decoder.rows,
               output.dataType == .float32 else { throw PredictionError.format }
         let rowStep = output.strides[output.strides.count - 2].intValue
         let colStep = output.strides[output.strides.count - 1].intValue
         let values = output.dataPointer.assumingMemoryBound(to: Float.self)
-        return Decoder.decode(values, rowStep: rowStep, colStep: colStep)
+        let vehicles = Decoder.decode(values, rowStep: rowStep, colStep: colStep)
+        let people = users ? Decoder.users { Double(values[$0 * rowStep + $1 * colStep]) } : []
+        return (vehicles, people)
     }
 }

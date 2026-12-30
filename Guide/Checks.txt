@@ -200,9 +200,18 @@ PASS offset survives persisted vehicle switch
 PASS lens right moves estimated ego left
 PASS road and cars shift together
 PASS offset preserves range
-202/202 checks passed
-Linux CPU graph sanity check using bundled model weights, not the Apple runtime
-YOLOX Tiny reference sample dog.jpg (car in background)
-Expected [1, 4620, 8], peak car row 3750, score 0.8533
-Observed [1, 4620, 8], peak car row 3750, score 0.85345
-No on-road accuracy measurement was performed.
+PASS decode COCO person bicycle motorcycle
+PASS reject weak road user scores
+PASS left crossing after track confirmation
+PASS right crossing after track confirmation
+PASS category switch resets entry
+PASS no ghost crossing on reappearance
+PASS overlapping tracks remain unconfirmed
+PASS no crossing cue without lane geometry
+PASS project person independently of vehicles
+211/211 checks passed
+Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
+Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
+Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345
+Peak bus.jpg person score 0.8731
+These are individual scores, not measured accuracy. No on-road validation.
