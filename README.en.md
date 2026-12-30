@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.3-alpha.1/RoadLens-1.7.3-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.0-alpha.1/RoadLens-1.8.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -57,6 +57,10 @@ Tap the diagonal arrows to expand or restore the map. The home music card opens 
 ## Analysis modes and camera position
 
 Choose Auto, Performance, Balanced or Economy from the home menu. Settings can show live analysis throughput, average latency and iOS thermal state. These readings exclude demo scenes and recording FPS. Enter the measured lateral lens displacement per vehicle to adjust lane-edge cues and the 3D projection. Positive values mean right when facing forward.
+
+## Replay and live detection
+
+Replay defaults to YOLOX M. Turn enhanced detection off to use Tiny and reduce compute. Live mode retains Tiny and clears visual readings in dim light, on model failure or when camera geometry is inconsistent. The 550 ms expiry starts at camera callback and UI scheduling can delay clearing. GPS speed is independent. Missed vehicles remain possible. Silence never indicates a clear road.
 
 ## Replay horizon
 

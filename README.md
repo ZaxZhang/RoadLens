@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.7.3-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.3-alpha.1/RoadLens-1.7.3-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.8.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.0-alpha.1/RoadLens-1.8.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 17:05 | [v1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) | 增强回放与实时视觉失效保护 |
+| 2026-12-30 17:05 | [v1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) | 回放默认切换到 YOLOX M，实时保留 Tiny，增加过期和异常视觉数据清理。 |
 | 2026-12-30 16:52 | [v1.7.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) | 回放增加多帧地平线建议和可选的侧方成排亮点标注。 |
 | 2026-12-30 16:27 | [v1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) | 增加回放弱光车辆复检、弱对比标线网络、机位一致性检查和有效片段位移。 |
 | 2026-12-30 15:20 | [v1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) | 过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。 |
@@ -57,6 +57,14 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 增强回放与实时限制
+
+视频回放默认启用 YOLOX M。手机发热或分析较慢时，可在回放里关闭「增强车辆识别」切回 Tiny。更换模型将从当前时间重新分析。两个模型均随安装包提供，无需联网。
+
+实时巡航仍使用 Tiny。收到暗光、模型不可用或机位明显不符的结果时，清除视觉估算。实时结果从相机回调开始计时，超过 0.55 秒会被丢弃，并安排清空过期显示。主线程阻塞可能延迟界面更新。有效 GPS 车速独立保留。
+
+**没有警报不能说明前方安全。** 识别可能漏掉整辆货车。请勿依赖本软件判断跟车距离、刹车或变道。
 
 ## 回放时核对地平线
 
@@ -204,4 +212,4 @@ open RoadLens.xcodeproj
 - [贡献指南](CONTRIBUTING.md)列出了适合首次参与的任务和测试要求。
 - [反馈问题](https://github.com/ZaxZhang/RoadLens/issues/new/choose)前请移除私人录像和位置信息。涉及隐私或安全漏洞，请先看[安全报告说明](SECURITY.md)。
 
-本项目使用 [Apache License 2.0](LICENSE)。车辆和信号灯检测模型改编自 Megvii 的 [YOLOX Tiny](https://github.com/Megvii-BaseDetection/YOLOX)，详见 [NOTICE](NOTICE) 和[上游许可证](RoadLens/Resources/YOLOX-LICENSE.txt)。
+本项目使用 [Apache License 2.0](LICENSE)。车辆和信号灯检测模型改编自 Megvii 的 [YOLOX Tiny & M](https://github.com/Megvii-BaseDetection/YOLOX)，详见 [NOTICE](NOTICE) 和[上游许可证](RoadLens/Resources/YOLOX-LICENSE.txt)。

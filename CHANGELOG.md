@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) · 2026-12-30 17:05（北京时间）
+
+**摘要**　回放默认切换到 YOLOX M，实时保留 Tiny，增加过期和异常视觉数据清理。
+
+- 回放可手动切换模型。暗光时暂停实时视觉估算和提醒，独立 GPS 功能保留。
+- [构建 25](https://github.com/ZaxZhang/RoadLens/actions/runs/52716932268)通过 260 项核心检查。未实车验证，仍会误检和漏检。
+
 ## [1.7.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) · 2026-12-30 16:52（北京时间）
 
 **摘要**　回放增加多帧地平线建议和可选的侧方成排亮点标注。
