@@ -658,5 +658,28 @@ expect(escalations.first == 18 || escalations.first == 19, "TTC escalation requi
 var riskMeter = TripMeter()
 riskMeter.countRisk()
 expect(riskMeter.summary(start: Date(), elapsed: 10).reminders == 1, "risk event counted in trip summary")
+let hoodBox = CGRect(x: 0.006, y: 0.642, width: 0.884, height: 0.343)
+let nearbyBox = CGRect(x: 0.1, y: 0.29, width: 0.8, height: 0.69)
+expect(mount.probableHood(hoodBox) && !mount.probableHood(nearbyBox), "reject broad lower hood but retain tall close vehicle")
+let faint = clear.map { $0 == 250 ? UInt8(78) : $0 }
+func reviewed(_ bytes: [UInt8], bottom: Double) -> RoadState {
+    var review = RoadTracker()
+    return bytes.withUnsafeBufferPointer {
+        let p = Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352)
+        return review.analyze(p, objects: [], mount: Mount(reviewBottom: bottom), now: 0)
+    }
+}
+expect(reviewed(faint, bottom: 0.76).lanes != nil, "faint paired markings above hood cutoff")
+expect(reviewed([UInt8](repeating: 78, count: clear.count), bottom: 0.76).markings.isEmpty, "flat dim road has no markings")
+var oneSide = faint
+for row in 0..<352 {
+    for x in 320..<640 { for c in 0...2 { oneSide[(row * 640 + x)*4+c] = 45 } }
+}
+let partialLane = reviewed(oneSide, bottom: 0.76)
+expect(partialLane.markings.count == 1 && partialLane.lanes == nil && partialLane.distance == nil, "single marking cannot authorize range")
+motion = VisualMotion()
+let highRate = (0...16).map { estimate(texture(Double($0)*0.5), Double($0)/30) }
+expect(close(highRate.last!, 54, tolerance: 4), "30 fps preserves motion baseline")
+expect(estimate(texture(8.5), 17.0/30, lines: nil) == nil, "loss of lanes clears high-rate speed")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

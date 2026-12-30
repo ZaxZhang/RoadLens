@@ -58,6 +58,7 @@ private struct ReviewPlayer: View {
     @State private var stationary = false
     @State private var height = 1.3
     @State private var horizon = 0.46
+    @State private var bottom = 0.94
     @State private var fov = 68.0
     @State private var log = ReviewLog()
     @State private var viewMode = 1
@@ -160,7 +161,7 @@ private struct ReviewPlayer: View {
                 Label("视觉分析暂停 · " + f.road.condition.rawValue, systemImage: "eye.slash").foregroundStyle(Color.caution)
             } else {
                 if f.road.condition == .dim { Text("光线较暗 · 请核实识别结果").foregroundStyle(Color.caution) }
-                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes == nil ? "未知" : "已识别")" : "车辆模型不可用")
+                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? "未知" : "单侧候选"))" : "车辆模型不可用")
             }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
             if f.street.unavailable {
@@ -171,6 +172,15 @@ private struct ReviewPlayer: View {
             }
             Text("紫框为疑似行人。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
             if f.measured {
+                LabeledContent("本车视觉估速", value: f.road.visualSpeed.map { String(format: "%.0f km/h", $0) } ?? "–")
+                if f.road.lanes == nil {
+                    Text("缺少双侧标线，暂停估速和估距。")
+                } else if f.road.distance == nil {
+                    Text("未确认本车道前车，或目标位置与标定不符。")
+                }
+                if f.road.visualSpeed == nil && f.road.lanes != nil {
+                    Text("估速需要连续帧、清晰路面纹理与稳定视角。").font(.caption)
+                }
                 LabeledContent("前车估距", value: f.road.distance.map { String(format: "%.1f m", $0) } ?? "–")
                 LabeledContent("接近速度", value: f.approach.map { String(format: "%+.1f km/h", $0.closing * 3.6) } ?? "–")
                 LabeledContent("预计碰撞时间", value: f.approach?.ttc.map { String(format: "%.1f s", $0) } ?? "–")
@@ -186,11 +196,24 @@ private struct ReviewPlayer: View {
             Text("视频标定").font(.headline)
             Text("请核对原片参数，未知时保持关闭。初始高度和地平线来自当前车款，水平视场角为示例。修改仅用于本次回放。").font(.caption)
             if !calibrated {
+                Stepper(String(format: "道路下沿 %.0f%%", bottom * 100), value: $bottom, in: 0.60...0.94, step: 0.01)
+                    .onChange(of: bottom) { _, _ in log = ReviewLog(); seek(cursor) }
+                Text("标注模式下，将黄线调到引擎盖上沿。下方不参与标线和测速采样。").font(.caption)
+                if let frame, abs(Double(frame.image.width) / Double(frame.image.height) - 16.0/9) < 0.025,
+                   let fit = frame.road.suggestion {
+                    Button(String(format: "采用建议 %.2f m · 地平线 %.1f%%", fit.height, fit.horizon * 100)) {
+                        height = fit.height
+                        horizon = fit.horizon
+                        seek(cursor)
+                    }
+                }
+                Text(String(format: "连续分析平直道路后可提供建议，假设车道宽 %.2f m。请核实视场角及实际高度。", drive.laneWidth)).font(.caption)
                 Stepper(String(format: "镜头高度 %.2f m", height), value: $height, in: 0.8...2.4, step: 0.05)
                 Stepper(String(format: "地平线 %.1f%%", horizon * 100), value: $horizon, in: 0.32...0.59, step: 0.005)
                 Stepper(String(format: "水平视场角 %.0f°", fov), value: $fov, in: 35...100)
+                    .onChange(of: fov) { _, _ in seek(cursor) }
             }
-            Toggle("已核对参数，启用实验估距", isOn: $calibrated)
+            Toggle("已核对参数，启用实验估距和估速", isOn: $calibrated)
                 .onChange(of: calibrated) { _, _ in log = ReviewLog(); seek(cursor) }
             if calibrated {
                 Toggle("本车静止，检查前车起步", isOn: $stationary)
@@ -214,7 +237,7 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 self.start = nil; ended = false
             }
-            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated)
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, reviewBottom: bottom)
             repeat {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
@@ -236,14 +259,17 @@ private struct ReviewPicture: View {
                 if overlay {
                     GeometryReader { geo in
                         let w = geo.size.width, h = geo.size.height
-                        if let lanes = frame.road.lanes {
+                        let bottom = frame.road.visibleBottom
+                        Rectangle().fill(Color.yellow.opacity(0.7)).frame(width: w, height: 1)
+                            .position(x: w / 2, y: bottom * h)
+                        if !frame.road.markings.isEmpty {
                             Path { path in
-                                for lane in [lanes.left, lanes.right] {
-                                    let y = lanes.vanishingY + 0.06
+                                for lane in frame.road.markings {
+                                    let y = (frame.road.lanes?.vanishingY ?? ((0.5 - lane.intercept) / lane.slope)) + 0.06
                                     path.move(to: CGPoint(x: lane.x(y)*w, y: y*h))
-                                    path.addLine(to: CGPoint(x: lane.x(0.94)*w, y: 0.94*h))
+                                    path.addLine(to: CGPoint(x: lane.x(bottom)*w, y: bottom*h))
                                 }
-                            }.stroke(.cyan, lineWidth: 2)
+                            }.stroke(frame.road.lanes == nil ? Color.orange : Color.cyan, lineWidth: 2)
                         }
                         ForEach(frame.street.people.indices, id: \.self) { index in
                             let rect = frame.street.people[index]

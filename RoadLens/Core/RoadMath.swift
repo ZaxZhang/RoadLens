@@ -42,6 +42,13 @@ struct Mount: Equatable {
     var detailedPaint = false
     var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
+    var reviewBottom: Double? = nil
+
+    func probableHood(_ box: CGRect) -> Bool {
+        box.minY >= 0.60 && box.maxY >= 0.94 && box.width >= 0.55 &&
+        box.width > 1.65 * box.height && abs(box.midX - 0.5) < 0.20
+    }
+
     func vehicleOffset(_ lanes: Lanes) -> Double {
         guard (2.8...4.2).contains(laneWidth), abs(lateral) <= 0.4 else { return lanes.offset }
         return lanes.offset - lateral / laneWidth
@@ -82,6 +89,8 @@ struct RoadState {
     var hasModel = true
     var suggestion: MountSuggestion?
     var visualSpeed: Double?
+    var markings = [Boundary]()
+    var visibleBottom = 0.94
     var boxes = [CGRect]()
     var users = [RoadUser]()
     var traces = [PaintTrace]()

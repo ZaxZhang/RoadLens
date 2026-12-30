@@ -39,6 +39,7 @@ struct LaneCalibration {
 /// Only grayscale samples are retained. Positive shift means forward travel.
 struct VisualMotion {
     private var last: [[Int]]?
+    private var reading: Double?
     private var lastTime = -Double.infinity
     private var recent = [Double]()
 
@@ -49,6 +50,8 @@ struct VisualMotion {
               (35...100).contains(mount.fieldOfView), (0.8...2.4).contains(mount.height), time.isFinite else {
             self = VisualMotion(); return nil
         }
+        // Keep a usable baseline even when replay supplies every 30/60 fps frame.
+        if time > lastTime && time - lastTime < 0.08 { return reading }
         let fy = 0.5 / tan(mount.fieldOfView * .pi / 360) * 16 / 9
         let pitch = (0.5 - mount.horizon) / fy
         let cosPitch = 1 / sqrt(1 + pitch * pitch)
@@ -69,7 +72,8 @@ struct VisualMotion {
                 strips[j][i] = (pixels.light(col - 1, row) + pixels.light(col, row) + pixels.light(col + 1, row)) / 3
             }
         }
-        return compare(strips, at: time)
+        reading = compare(strips, at: time)
+        return reading
     }
 
     // Normalize brightness separately in each strip. Reject repeated patterns,

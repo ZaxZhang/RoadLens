@@ -43,13 +43,20 @@ struct Pixels {
     // Find bright paint ridges with dark asphalt on both sides. A bounded consensus fit
     // rejects isolated reflections, vehicle edges and lines outside the driving corridor.
     func boundaries(horizon: Double, ignoring cars: [CGRect]) -> Lanes? {
+        let (left, right) = candidates(horizon: horizon, ignoring: cars, bottom: 0.94, compact: false)
+        guard let l = left, let r = right else { return nil }
+        return pair(l, r, horizon)
+    }
+
+    func candidates(horizon: Double, ignoring cars: [CGRect], bottom: Double, compact: Bool) -> (Boundary?, Boundary?) {
         var left = [[Double]](), right = [[Double]](), ys = [Double]()
-        let start = max(horizon + 0.065, 0.52)
+        let start = compact ? max(0.40, horizon + 0.04) : max(horizon + 0.065, 0.52)
+        guard bottom - start > 0.11 else { return (nil, nil) }
         for i in 0..<31 {
-            let y = start + (0.94 - start) * Double(i) / 30
+            let y = start + (bottom - start) * Double(i) / 30
             let py = Int(y * Double(height))
             let delta = y - horizon
-            let radius = max(4, Int(delta * Double(width) * 0.058))
+            let radius = max(4, Int(delta * Double(width) * (compact ? 0.085 : 0.058)))
             let spread = min(0.49, delta * 1.62 + 0.075)
             let xMax = min(width - radius - 1, Int((0.5 + spread) * Double(width)))
             var px = max(radius, Int((0.5 - spread) * Double(width)))
@@ -58,8 +65,9 @@ struct Pixels {
                 defer { px += 2 }
                 let (r, g, blue) = rgb(px, py)
                 let v = (r + 2 * g + blue) >> 2
-                guard v > 100, min(r, g) > 88, blue > 70 || r > blue + 35,
-                      v - light(px - radius, py) > 37, v - light(px + radius, py) > 37 else { continue }
+                let contrast = compact ? max(21, min(37, v / 4)) : 37
+                guard v > (compact ? 64 : 100), min(r, g) > (compact ? 57 : 88), blue > (compact ? 50 : 70) || r > blue + 35,
+                      v - light(px - radius, py) > contrast, v - light(px + radius, py) > contrast else { continue }
                 let x = Double(px) / Double(width)
                 guard !cars.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) else { continue }
                 if x < 0.5, a.count < 9 { a.append(x) }
@@ -68,7 +76,11 @@ struct Pixels {
             }
             left.append(a); right.append(b); ys.append(y)
         }
-        guard let l = fit(left, ys, -1, horizon), let r = fit(right, ys, 1, horizon) else { return nil }
+        let span = compact ? max(0.10, min(0.15, (bottom - start) * 0.47)) : 0.15
+        return (fit(left, ys, -1, horizon, span), fit(right, ys, 1, horizon, span))
+    }
+
+    func pair(_ l: Boundary, _ r: Boundary, _ horizon: Double) -> Lanes? {
         let pair = Lanes(left: l, right: r)
         guard (0.39...1.29).contains(pair.width(1)),
               abs(pair.vanishingY - horizon) < 0.075,
@@ -76,7 +88,7 @@ struct Pixels {
         return pair
     }
 
-    private func fit(_ rows: [[Double]], _ ys: [Double], _ sign: Double, _ horizon: Double) -> Boundary? {
+    private func fit(_ rows: [[Double]], _ ys: [Double], _ sign: Double, _ horizon: Double, _ span: Double) -> Boundary? {
         var winner = [CGPoint](), high = 0.0
         for first in strideFrom(0, to: rows.count - 9, by: 2) {
             for last in strideFrom(first + 9, to: rows.count, by: 3) {
@@ -94,7 +106,7 @@ struct Pixels {
                                 inliers.append(CGPoint(x: x, y: y))
                             }
                         }
-                        guard inliers.count >= 10, let a = inliers.first, let b = inliers.last, b.y - a.y > 0.15 else { continue }
+                        guard inliers.count >= 10, let a = inliers.first, let b = inliers.last, b.y - a.y > span else { continue }
                         let score = Double(inliers.count) - 36 * abs(line.x(horizon) - 0.5) - abs(slope)
                         if score > high { winner = inliers; high = score }
                     }
@@ -209,15 +221,25 @@ struct RoadTracker {
         let lights = (objects ?? []).filter { $0.kind == .signal && $0.rect.midY < 0.58 && abs($0.rect.midX - 0.5) < 0.33 }
         let colors = lights.compactMap { pixels.color(in: $0.rect) }
         result.lamp = color.update(colors.count == lights.count && colors.allSatisfy({ $0 == colors.first }) ? colors.first : nil)
-        let cars = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
+        let boxes = (objects ?? []).filter { $0.kind != .signal }.map(\.rect)
+        let hood = boxes.filter(mount.probableHood).map(\.minY).min()
+        let limit = min(mount.reviewBottom ?? 1, hood ?? 1)
+        let cars = boxes.filter { !mount.probableHood($0) && $0.midY < limit }
         result.boxes = cars
-        var lanes = pixels.boundaries(horizon: mount.horizon, ignoring: cars)
-        if !mount.calibrated && lanes == nil {
-            // Recover when the same phone has been mounted at a different pitch.
-            for seed in [0.46, 0.36, 0.56] where abs(seed - mount.horizon) > 0.025 {
+        result.visibleBottom = min(0.94, limit)
+        var lanes: Lanes?
+        let seeds = [mount.horizon] + (mount.calibrated ? [] : [0.46, 0.36, 0.56].filter { abs($0 - mount.horizon) > 0.025 })
+        for seed in seeds {
+            if mount.reviewBottom != nil {
+                let (l, r) = pixels.candidates(horizon: seed, ignoring: cars, bottom: result.visibleBottom, compact: true)
+                if let l, let r { lanes = pixels.pair(l, r, seed) }
+                if result.markings.isEmpty, (l == nil) != (r == nil) {
+                    result.markings = [l, r].compactMap { $0 }
+                }
+            } else {
                 lanes = pixels.boundaries(horizon: seed, ignoring: cars)
-                if lanes != nil { break }
             }
+            if let lanes { result.markings = [lanes.left, lanes.right]; break }
         }
         result.lanes = lanes
         if !mount.calibrated {
@@ -225,14 +247,14 @@ struct RoadTracker {
             return result
         }
         if mount.measureMotion {
-            result.visualSpeed = motion.measure(pixels, lanes: objects == nil ? nil : lanes, mount: mount, cars: cars, at: now)
+            result.visualSpeed = motion.measure(pixels, lanes: objects == nil ? nil : lanes, mount: mount, cars: cars + (limit < 1 ? [CGRect(x: 0, y: limit, width: 1, height: 1-limit)] : []), at: now)
         }
         var danger: RoadAlert?, paint: Arrow?, target: CGRect?, gap: Double?
         if let lanes, mount.calibrated {
             let offset = mount.vehicleOffset(lanes)
             if abs(offset) >= 0.22 { danger = offset < 0 ? .left : .right }
             paint = pixels.arrow(in: lanes, cars: cars)
-            for car in cars {
+            for car in cars where car.maxY < limit {
                 if let d = mount.range(to: car, lanes: lanes), d < (gap ?? .infinity) {
                     target = car; gap = d
                 }
