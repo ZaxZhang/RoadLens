@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-30 16:27 | [v1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) | 弱光复检与标线识别 |
 | 2026-12-30 15:20 | [v1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) | 过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。 |
 | 2026-12-30 14:13 | [v1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) | 新增三级风险提醒、持续快速接近时的 TTC 估算、语音优先级和风险时间轴。 |
 | 2026-12-30 12:37 | [v1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) | 新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。 |
 | 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。 |
-| 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
