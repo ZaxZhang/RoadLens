@@ -111,6 +111,9 @@ struct TripDetails: View {
                     stat("最高速度", speed(trip.peak), "arrow.up.right")
                     stat("行车提醒", "\(trip.reminders) 次", "bell.fill")
                 }
+                if let vision = trip.vision {
+                    VisionReport(vision: vision, seconds: trip.seconds)
+                }
                 if let events = trip.events {
                     EventReport(events: events, sample: sample, duration: trip.seconds)
                 }
@@ -265,5 +268,32 @@ private struct EventReport: View {
             Text(status).font(.caption.bold()).foregroundStyle(available ? Color.ocean : Color.mist)
             if available { Image(systemName: "play.circle.fill").foregroundStyle(Color.ocean) }
         }.frame(minHeight: 46).contentShape(Rectangle())
+    }
+}
+
+private struct VisionReport: View {
+    let vision: VisionDurations
+    let seconds: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("视觉分析时长", systemImage: "eye").font(.headline)
+            duration("可用画面", vision.available, .ocean)
+            duration("双侧标线", vision.lanes, .mint)
+            duration("前车估距", vision.range, .orange)
+            Text("按整段行程计时。暗光和超时不计入可用画面。无前车时也不会产生估距，时长不能代表准确率。")
+                .font(.caption).foregroundStyle(.secondary)
+        }.padding(16).panel()
+    }
+
+    private func duration(_ label: String, _ value: Double, _ color: Color) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(label)
+                Spacer()
+                Text(Trip.clock(min(seconds, Int(value)))).monospacedDigit()
+            }.font(.subheadline)
+            ProgressView(value: min(1, value / Double(max(1, seconds)))).tint(color)
+        }
     }
 }

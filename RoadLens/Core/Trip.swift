@@ -10,6 +10,7 @@ struct Trip: Identifiable, Codable, Equatable {
     let peak: Double?
     let reminders: Int
     var events: [TripEvent]? = nil
+    var vision: VisionDurations? = nil
 
     var average: Double? { sampledSeconds > 0 ? meters * 3.6 / sampledSeconds : nil }
     var distance: String { sampledSeconds > 0 ? String(format: "%.2f", meters / 1000) : "–" }
@@ -35,9 +36,11 @@ struct Trip: Identifiable, Codable, Equatable {
         let rows = trips.map { trip in
             [iso.string(from: trip.start), String(trip.seconds), number(trip.sampledSeconds),
              number(trip.sampledSeconds > 0 ? trip.meters / 1000 : nil),
-             number(trip.average), number(trip.peak), String(trip.reminders)].joined(separator: ",")
+             number(trip.average), number(trip.peak), String(trip.reminders),
+             number(trip.vision?.available), number(trip.vision?.lanes),
+             number(trip.vision?.range)].joined(separator: ",")
         }
-        return (["start_utc,elapsed_s,gps_s,estimated_km,average_kmh,peak_kmh,alerts"] + rows)
+        return (["start_utc,elapsed_s,gps_s,estimated_km,average_kmh,peak_kmh,alerts,vision_s,paired_lanes_s,lead_range_s"] + rows)
             .joined(separator: "\r\n") + "\r\n"
     }
 }
@@ -113,5 +116,43 @@ struct TripTotals {
         meters = trips.filter { $0.sampledSeconds > 0 }.reduce(0) { $0 + $1.meters }
         alerts = trips.reduce(0) { $0 + $1.reminders }
         peak = trips.compactMap(\.peak).max()
+    }
+}
+
+struct VisionDurations: Codable, Equatable {
+    var available = 0.0
+    var lanes = 0.0
+    var range = 0.0
+}
+
+/// Count only the usable interval after delivery. A new observation closes
+/// the previous interval even when the new observation is unusable.
+struct VisionMeter {
+    private var totals = VisionDurations()
+    private var last = -Double.infinity
+    private var until = -Double.infinity
+    private var paired = false
+    private var ranged = false
+
+    func summary(at now: Double) -> VisionDurations {
+        var result = totals
+        guard now.isFinite, last.isFinite, until > last else { return result }
+        let seconds = max(0, min(until, now) - last)
+        result.available += seconds
+        if paired { result.lanes += seconds }
+        if ranged { result.range += seconds }
+        return result
+    }
+
+    mutating func observe(_ state: RoadState, captured: Double, received: Double) {
+        guard received.isFinite, received >= last else { return }
+        totals = summary(at: received)
+        last = received
+        until = received
+        guard LiveVision.current(captured, at: received), state.hasModel,
+              state.condition == .normal, !state.poseMismatch else { return }
+        until = captured + LiveVision.lifetime
+        paired = state.lanes != nil
+        ranged = paired && state.vehicle != nil && state.distance != nil
     }
 }

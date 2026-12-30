@@ -794,5 +794,24 @@ expect(inspect([weakBus], 2.08, Mount()).isEmpty, "live mode cannot emit weak re
 let lowRow = [1.28,0.69,2.45,1.32,0.0,0.0,0.29,0.0]
 func weakValue(_ row: Int, _ col: Int) -> Double { row == 3709 ? lowRow[col] : 0 }
 expect(Decoder.decode(weakValue).isEmpty && Decoder.reviewDetections(weakValue).count == 1, "inspection does not change normal decoding threshold")
+let translated = LiveVision.captureTime(pts: 1100, sessionNow: 1100.40, uptime: 20)
+expect(close(translated, 19.6), "translate capture latency across clock epochs")
+expect(!LiveVision.current(translated ?? 0, at: 20.16), "queue and inference latency share one budget")
+expect(LiveVision.captureTime(pts: 10, sessionNow: 10.6, uptime: 99) == nil, "discard already expired sample")
+expect(LiveVision.captureTime(pts: 10, sessionNow: 9, uptime: 99) == nil && LiveVision.captureTime(pts: .nan, sessionNow: 10, uptime: 99) == nil, "reject invalid session times")
+var durations = VisionMeter()
+durations.observe(three, captured: 0, received: 0.1)
+durations.observe(RoadState(lanes: lines), captured: 0.2, received: 0.3)
+durations.observe(RoadState(condition: .dim), captured: 0.35, received: 0.4)
+durations.observe(RoadState(), captured: 1, received: 1.2)
+let summaryVision = durations.summary(at: 10)
+expect(close(summaryVision.available, 0.65) && close(summaryVision.lanes, 0.3) && close(summaryVision.range, 0.2), "no overlapping, dim, delayed or stale coverage")
+expect(durations.summary(at: 10) == summaryVision, "summary does not double-count held readings")
+var recordedVision = trip
+recordedVision.vision = summaryVision
+let decodedVision = try! JSONDecoder().decode(Trip.self, from: JSONEncoder().encode(recordedVision))
+expect(decodedVision.vision == summaryVision && Trip.csv([recordedVision]).contains(",0.65,0.30,0.20"), "history and CSV retain vision times")
+let legacyVisionTrip = try! JSONDecoder().decode(Trip.self, from: JSONEncoder().encode(trip))
+expect(legacyVisionTrip.vision == nil && Trip.csv([legacyVisionTrip]).contains(",,,\r\n"), "absent coverage is unknown on old trips")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

@@ -44,6 +44,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         didSet { UserDefaults.standard.set(analysisMode.rawValue, forKey: "analysisMode") }
     }
     var effectiveMode: AnalysisMode { analysisMode.resolved(memory: ProcessInfo.processInfo.physicalMemory) }
+    private var coverageMeter = VisionMeter()
     private var stats = FrameStats()
     var performanceText: String {
         let heat: String
@@ -322,6 +323,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     if self.road.condition != .normal || !self.road.hasModel {
                         self.clearVisualHistory()
                     }
+                    self.coverageMeter.observe(self.road, captured: time, received: self.now)
                     self.checkTraffic(at: time)
                     self.checkQueue(at: time)
                     if let title = self.leadSpeech {
@@ -401,6 +403,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         run = UUID()
         stats = FrameStats()
         meter = TripMeter()
+        coverageMeter = VisionMeter()
         tripEvents.removeAll()
         incidents = IncidentMonitor()
         segment = nil
@@ -458,6 +461,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if mode == .live {
             let seconds = max(0, Int(now - startedAt))
             var result = meter.summary(start: began, elapsed: seconds)
+            result.vision = coverageMeter.summary(at: now)
             result.events = tripEvents
             tripEvents.removeAll()
             if saveHistory && seconds >= 5 {

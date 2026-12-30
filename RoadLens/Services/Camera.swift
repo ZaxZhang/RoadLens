@@ -19,6 +19,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private var fov = 0.0
     private var mount = Mount()
     private var rate = AnalysisMode.balanced
+    private var previousPTS = -Double.infinity
     private var last = -Double.infinity
     private var activeID: UUID?
     private var analyze = false
@@ -90,6 +91,8 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                 }
                 let fov = self.fov
                 self.frames.async {
+                    self.last = -.infinity
+                    self.previousPTS = -.infinity
                     self.activeID = id
                     self.analyze = live
                     self.rate = rate
@@ -129,26 +132,41 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         guard let id = activeID else { return }
         let timestamp = CMSampleBufferGetPresentationTimeStamp(sample).seconds
         guard timestamp.isFinite else { return }
+        let arrival = ProcessInfo.processInfo.systemUptime
+        let clockTime = session.synchronizationClock.map { CMClockGetTime($0).seconds }
         if analyze { recorder.write(sample) }
+        guard let clockTime,
+              let captured = LiveVision.captureTime(pts: timestamp, sessionNow: clockTime, uptime: arrival) else { return }
         let now = ProcessInfo.processInfo.systemUptime
+        guard LiveVision.current(captured, at: now) else { return }
         let system = ProcessInfo.processInfo
         let interval = AnalysisRate.interval(heat: system.thermalState.rawValue, lowPower: system.isLowPowerModeEnabled, mode: rate)
         guard now - last >= interval, let buffer = CMSampleBufferGetImageBuffer(sample),
               slot.wait(timeout: .now()) == .success else { return }
+        let discontinuity = timestamp <= previousPTS || timestamp - previousPTS >= LiveVision.lifetime
+        previousPTS = timestamp
         last = now
         let current = mount
         let image = ReadOnlyFrame(pixels: buffer)
         vision.async {
             defer { self.slot.signal() }
             autoreleasepool {
+                if discontinuity { self.detector.resetTracking() }
+                guard LiveVision.current(captured, at: ProcessInfo.processInfo.systemUptime) else {
+                    self.detector.resetTracking()
+                    return
+                }
                 if let result = self.detector.process(image.pixels, mount: current, now: timestamp) {
                     let checked = LiveVision.validated(result, mount: current)
-                    if !LiveVision.current(now, at: ProcessInfo.processInfo.systemUptime) ||
-                        (current.calibrated && (!checked.hasModel || checked.condition != .normal)) {
+                    guard LiveVision.current(captured, at: ProcessInfo.processInfo.systemUptime) else {
+                        self.detector.resetTracking()
+                        return
+                    }
+                    if current.calibrated && (!checked.hasModel || checked.condition != .normal) {
                         self.detector.resetTracking()
                     }
-                    self.onFrame?(id, checked, now)
-                }
+                    self.onFrame?(id, checked, captured)
+                } else { self.detector.resetTracking() }
             }
         }
     }

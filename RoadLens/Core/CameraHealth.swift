@@ -161,6 +161,14 @@ enum AnalysisRate {
 enum LiveVision {
     static let lifetime = 0.55
 
+    // PTS and sessionNow share the capture session clock. Only the age
+    // crosses into systemUptime, so the two clocks need not share an epoch.
+    static func captureTime(pts: Double, sessionNow: Double, uptime: Double) -> Double? {
+        let age = sessionNow - pts
+        guard uptime.isFinite, age.isFinite, age >= 0, age < lifetime, uptime >= age else { return nil }
+        return uptime - age
+    }
+
     static func current(_ timestamp: Double, at now: Double) -> Bool {
         let age = now - timestamp
         return age >= 0 && age < lifetime
