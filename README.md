@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.4.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.4.0-alpha.1/RoadLens-1.4.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.5.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.5.0-alpha.1/RoadLens-1.5.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 行人和两轮车实验识别 |
+| 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。 |
 | 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。 |
 | 2026-12-30 08:24 | [v1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) | 新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。 |
 | 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 行人与两轮车
+
+点「… → 体验演示 → 横穿」查看模拟横穿。开启「设置 → 行人和两轮车（实验）」后，实时画面可标注疑似行人、自行车、摩托车，3D 视图用图标示意位置。无法区分动力类型或确认骑行状态。
+
+默认关闭，仅供封闭场地测试。未出现标记也可能有人或车辆。[样本检查与局限](Guide/Engineering.md#行人与两轮车)
 
 ## 大地图与极简专注模式
 

@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) · 2026-12-30 12:26（北京时间）
+
+**摘要**　新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。
+
+- 使用原有模型权重，实拍功能默认关闭。不能判断动力类型和通行权。
+- [构建 19](https://github.com/ZaxZhang/RoadLens/actions/runs/52677888400)通过 211 项核心检查。未实车验证。
+
 ## [1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) · 2026-12-30 10:28（北京时间）
 
 **摘要**　首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。

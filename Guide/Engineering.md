@@ -59,6 +59,14 @@ flowchart LR
 
 镜头右偏记为正。车身相对车道的偏移比例等于相机偏移比例减去镜头横移量与车道宽度之比。投影时为车道与车辆横坐标加上镜头横移量，纵向车距不变。
 
+## 行人与两轮车
+
+[ExtendModel.py](../Scripts/ExtendModel.py) 接受 v1.4 原模型和目标文件路径两个参数。它核对原模型摘要，从已有输出张量提取 COCO 类别 0、1、3 的分数与目标存在概率相乘，追加到原八个字段之后。没有新增网络或重新训练。车辆与信号灯沿用原解码路径。
+
+新类别按 0.50 最低分数预筛，同类框按 IoU 0.45 去重，再按连续两帧、同类别且唯一匹配确认。四帧以上且从车道外向内移动并连续两帧进入车道才考虑横穿。帧间隔超过 0.45 秒时重置。单目位置取自检测框底边，遮挡、弯道、镜头振动和本车变道均会干扰结果。
+
+在 Linux CPU 上对 [COCO128](https://github.com/ultralytics/assets/releases/download/v0.0.0/coco128.zip) 的 128 张图片进行单帧检查，逐图对比 v1.4 原八个字段，结果一致。按同类 IoU ≥ 0.5 一对一匹配，行人 143 个预测框匹配 254 个标注中的 128 个，自行车 2 个预测框匹配 6 个标注中的 1 个，摩托车 7 个预测框匹配 5 个标注中的 5 个。未应用后续多帧确认，未测量横穿提醒。这是小规模训练集样本检查，不能代表真实道路准确率，自行车漏检尤其明显。
+
 ## 识别性能测试
 
 使用 Scripts/DecoderBench.swift 文件头的命令运行。Swift 6.1.2，Linux x86_64，-O。合成输入包含 4620 行及 24 个高分候选。两条路径使用相同数据，每轮各执行 1000 次，交替顺序取 11 轮中位数。两次独立运行中，标量解码为 99.72、88.77 微秒/帧，SIMD 路径为 10.18、10.05 微秒/帧。非连续列使用标量回退，核心测试按顺序比对类别、置信度和检测框。
@@ -116,19 +124,19 @@ QueueWatch 要求 GPS 速度不超过 0.3 m/s、速度精度误差不超过 1 m/
 
 ## 模型来源与复现
 
-[RoadObjects.mlmodel](../RoadLens/Resources/RoadObjects.mlmodel) 来自 Megvii 的 [YOLOX 0.3.0](https://github.com/Megvii-BaseDetection/YOLOX/tree/0.3.0) 和官方 [YOLOX Tiny 权重](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.pth)。RoadLens 没有重新训练模型。转换保留四个框参数与小汽车、公交车、卡车、信号灯四类分数，权重以半精度存储。请保留 [NOTICE](../NOTICE) 和[原始许可证](../RoadLens/Resources/YOLOX-LICENSE.txt)。
+[RoadObjects.mlmodel](../RoadLens/Resources/RoadObjects.mlmodel) 来自 Megvii 的 [YOLOX 0.3.0](https://github.com/Megvii-BaseDetection/YOLOX/tree/0.3.0) 和官方 [YOLOX Tiny 权重](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_tiny.pth)。RoadLens 没有重新训练模型。转换保留四个框参数与小汽车、公交车、卡车、信号灯、行人、自行车、摩托车七类分数，权重以半精度存储。请保留 [NOTICE](../NOTICE) 和[原始许可证](../RoadLens/Resources/YOLOX-LICENSE.txt)。
 
 | 接口 | 格式 |
 | --- | --- |
 | 输入 `image` | 640 × 352，BGR，通道值 0 至 255 |
-| 输出 `predictions` | Float32，形状 1 × 4620 × 8 |
+| 输出 `predictions` | Float32，形状 1 × 4620 × 11 |
 | 解码 | 步幅 8、16、32，非极大值抑制的 IoU 阈值为 0.45 |
 
 仅在需要复现转换时准备以下文件。将上游源码解压为 `YOLOX-0.3.0/`，把权重改名为 `model.pth`，再将 [export.py](../Scripts/export.py) 和 [verify_model.py](../Scripts/verify_model.py) 放到同一工作目录。先核对权重摘要，勿加载来历不明的文件。
 
 ```text
 model.pth              9de513de589ac98bb92d3bca53b5af7b9acfa9b0bacb831f7999d0f7afaee8f0
-RoadObjects.mlmodel    7dce04a17519e8f5566a20f086fed81b7118246d835ecca9328da20a592f42f8
+RoadObjects.mlmodel    fb4861bf912b7416f0dab513d90f2fb4fce731bb17630bbce8f4cd12508675ed
 ```
 
 在 Linux 上使用 Python 3.12 和 CPU 版 PyTorch 的示例环境如下。
