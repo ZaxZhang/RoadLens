@@ -136,6 +136,22 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private let voice = AVSpeechSynthesizer()
     private var run = UUID()
     private var needsGPS = false
+    private var visualSpeech = false
+    private func clearVisualHistory() {
+        trafficWatch = TrafficWatch(); trafficCue = nil
+        queueWatch = QueueWatch(); queueUntil = 0
+        stats = FrameStats()
+        lastBlocked = now
+        if visualSpeech && voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
+        visualSpeech = false
+    }
+    private func expireVision() {
+        guard mode == .live, !stale else { return }
+        stale = true
+        road = RoadState()
+        clearVisualHistory()
+    }
+
     private var lastFrame = -Double.infinity
     private var began = Date()
     private var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -194,7 +210,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if stale || now - lastFrame > 0.55 { return "画面延迟 · 视觉提醒暂停" }
         if road.condition.blocksVision { return road.condition.rawValue + " · 视觉暂停" }
         if !road.hasModel { return "模型不可用 · 目标检测暂停" }
-        if road.condition == .dim { return "暗光 · 动态分析暂停" }
+        if road.condition == .dim { return "暗光 · 视觉估算及提醒暂停" }
         guard trafficEnabled || detectUsers else { return nil }
         if speed == nil || abs(location?.timestamp.timeIntervalSinceNow ?? 99) > 1.6 { return "定位受限 · 动态提醒暂停" }
         if road.lanes == nil { return "未识别双线 · 动态提醒暂停" }
@@ -242,7 +258,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         guard queueWatch.observe(road, stopped: stopped, at: time) else { return }
         queueUntil = now + 2.5
         addEvent("前车疑似移动")
-        if settings.speak && primaryRisk == nil && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察") }
+        if settings.speak && primaryRisk == nil && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察", visual: true) }
     }
 
     func chooseScene(_ value: Int?) {
@@ -280,7 +296,15 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         }
         camera.onFrame = { [weak self] id, state, time in
             DispatchQueue.main.async {
-                guard let self, self.run == id, self.mode == .live || self.mode == .aligning, self.now - time < 1.0 else { return }
+                guard let self, self.run == id, self.mode == .live || self.mode == .aligning, time > self.lastFrame else { return }
+                if self.mode == .live {
+                    let remaining = LiveVision.lifetime - (self.now - time)
+                    guard remaining > 0 else { self.expireVision(); return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + remaining) { [weak self] in
+                        guard let self, self.run == id, self.lastFrame == time else { return }
+                        self.expireVision()
+                    }
+                } else if self.now - time >= 0.8 { return }
                 self.lastFrame = time
                 self.stale = false
                 let attitude = self.attitude
@@ -293,7 +317,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     let error = state.lanes.map { $0.vanishingY - self.settings.horizon }
                     let reason = self.watch.observe(attitude, horizonError: error, time: time)
                     self.road = reason.map { state.suppressingVision($0) } ?? state
-                    if self.road.condition.blocksVision { self.lastBlocked = time }
+                    if self.road.condition != .normal || !self.road.hasModel {
+                        self.clearVisualHistory()
+                    }
                     self.checkTraffic(at: time)
                     self.checkQueue(at: time)
                     self.announce()
@@ -476,7 +502,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             }
         }
         showRest = now < restUntil
-        if now - lastFrame > 1.2 { road = RoadState(); stale = true }
+        if !LiveVision.current(lastFrame, at: now) { expireVision() }
         if let location, abs(location.timestamp.timeIntervalSinceNow) > 3 {
             speed = nil; remaining = ""; meter.observe(kmh: nil, at: now)
         }
@@ -519,9 +545,10 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         guard settings.speak, let top = items.first,
               speechGate.maySpeak(top, at: time, busy: voice.isSpeaking) else { return }
         if voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
-        speak(top.level == .urgent ? "紧急提醒，" + top.title : top.title)
+        speak(top.level == .urgent ? "紧急提醒，" + top.title : top.title, visual: top.title != RoadAlert.speed.rawValue)
     }
-    private func speak(_ message: String) {
+    private func speak(_ message: String, visual: Bool = false) {
+        visualSpeech = visual
         let text = AVSpeechUtterance(string: message)
         text.voice = AVSpeechSynthesisVoice(language: "zh-CN")
         voice.speak(text)

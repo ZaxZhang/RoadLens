@@ -42,6 +42,8 @@ struct Mount: Equatable {
     var detailedPaint = false
     var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
+    var detailedReview = false
+    var modelName: String { reviewBottom != nil && detailedReview ? "RoadReview" : "RoadObjects" }
     var showLightRows = false
     var reviewBottom: Double? = nil
 
@@ -95,6 +97,7 @@ struct RoadState {
     var lamp: Lamp?
     var arrow: Arrow?
     var edge: RoadAlert?
+    var reviewFallback = false
     var hasModel = true
     var suggestion: MountSuggestion?
     var visualSpeed: Double?

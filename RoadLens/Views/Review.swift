@@ -58,6 +58,7 @@ private struct ReviewPlayer: View {
     @State private var stationary = false
     @State private var height = 1.3
     @State private var horizon = 0.46
+    @State private var detailedReview = true
     @State private var showLights = false
     @State private var lastHint: Double?
     @State private var bottom = 0.94
@@ -166,6 +167,9 @@ private struct ReviewPlayer: View {
                 Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? "未知" : "单侧候选"))" : "车辆模型不可用")
             }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
+            if f.road.reviewFallback && f.road.hasModel {
+                Text("增强模型加载失败，已使用 Tiny。").foregroundStyle(Color.caution)
+            }
             if !f.road.nightCandidates.isEmpty {
                 Text("黄色虚框为提亮后发现的疑似车辆，不参与估距或碰撞时间计算。").foregroundStyle(Color.yellow)
             }
@@ -204,6 +208,9 @@ private struct ReviewPlayer: View {
     private var options: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
+            Toggle("增强车辆识别 · YOLOX M", isOn: $detailedReview)
+                .onChange(of: detailedReview) { _, _ in log = ReviewLog(); seek(cursor) }
+            Text("仅影响视频回放。分析较慢或发热时，关闭可切回 Tiny。").font(.caption)
             Toggle("标出侧方成排亮点", isOn: $showLights)
                 .onChange(of: showLights) { _, _ in seek(cursor) }
             if showLights {
@@ -261,7 +268,7 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 self.start = nil; ended = false
             }
-            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, showLightRows: showLights, reviewBottom: bottom)
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, detailedReview: detailedReview, showLightRows: showLights, reviewBottom: bottom)
             repeat {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()

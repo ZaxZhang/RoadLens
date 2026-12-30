@@ -157,3 +157,23 @@ enum AnalysisRate {
         return heat == 1 ? max(base, 0.22) : base
     }
 }
+
+enum LiveVision {
+    static let lifetime = 0.55
+
+    static func current(_ timestamp: Double, at now: Double) -> Bool {
+        let age = now - timestamp
+        return age >= 0 && age < lifetime
+    }
+
+    static func validated(_ state: RoadState, mount: Mount) -> RoadState {
+        guard mount.calibrated, mount.reviewBottom == nil else { return state }
+        guard state.hasModel, state.condition == .normal else {
+            return state.suppressingVision(state.condition)
+        }
+        if let lines = state.lanes, !mount.matchesRoad(lines) {
+            return state.suppressingVision(.tilted)
+        }
+        return state
+    }
+}

@@ -142,7 +142,12 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             defer { self.slot.signal() }
             autoreleasepool {
                 if let result = self.detector.process(image.pixels, mount: current, now: timestamp) {
-                    self.onFrame?(id, result, now)
+                    let checked = LiveVision.validated(result, mount: current)
+                    if !LiveVision.current(now, at: ProcessInfo.processInfo.systemUptime) ||
+                        (current.calibrated && (!checked.hasModel || checked.condition != .normal)) {
+                        self.detector.resetTracking()
+                    }
+                    self.onFrame?(id, checked, now)
                 }
             }
         }

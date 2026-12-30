@@ -14,6 +14,7 @@ xcodebuild -project RoadLens.xcodeproj -scheme RoadLens -configuration Release \
 app="$build/Build/Products/Release-iphoneos/RoadLens.app"
 test -x "$app/RoadLens"
 test -d "$app/RoadObjects.mlmodelc"
+test -d "$app/RoadReview.mlmodelc"
 plutil -lint "$app/Info.plist"
 mkdir -p "$stage/Payload"
 ditto "$app" "$stage/Payload/RoadLens.app"

@@ -359,6 +359,7 @@ struct EventStrip: View {
         if drive.speed == nil { return "暂无可靠车速 · 行车预警暂停" }
         if drive.road.condition == .dim { return "光线较暗 · 识别受限" }
         if let route = drive.route, !drive.prefersAmap { return route.name + "  " + drive.remaining }
+        if drive.mode == .live && drive.road.distance == nil { return "前车距离未知 · 请自行观察" }
         if drive.powerSaving { return "低电量模式 · 已降低检测频率" }
         return nil
     }

@@ -11,16 +11,35 @@ final class Detector {
     private var paintMonitor = PaintMonitor()
     private var paintTime = -Double.infinity
     private var crossing = CrossingWatch()
-    private lazy var model: MLModel? = {
-        guard let url = Bundle.main.url(forResource: "RoadObjects", withExtension: "mlmodelc") else { return nil }
+    private var model: MLModel?
+    private var requested: String?
+    private var fallback = false
+
+    private func load(_ name: String) -> MLModel? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "mlmodelc") else { return nil }
         let config = MLModelConfiguration()
         config.computeUnits = .all
         return try? MLModel(contentsOf: url, configuration: config)
-    }()
+    }
+
+    private func selectModel(_ mount: Mount) {
+        guard requested != mount.modelName else { return }
+        requested = mount.modelName
+        model = nil
+        model = load(mount.modelName)
+        fallback = model == nil && mount.modelName == "RoadReview"
+        if fallback { model = load("RoadObjects") }
+    }
 
     private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
-    func reset() { paintMonitor = PaintMonitor(); tracker = RoadTracker(); quality = ImageGate(); boxes = []; crossing = CrossingWatch() }
+    func resetTracking() {
+        paintMonitor = PaintMonitor()
+        tracker = RoadTracker()
+        boxes = []
+        crossing = CrossingWatch()
+    }
+    func reset() { resetTracking(); quality = ImageGate() }
 
     func process(_ source: CVPixelBuffer, mount: Mount, now: Double) -> RoadState? {
         process(CIImage(cvPixelBuffer: source), mount: mount, now: now)
@@ -37,6 +56,7 @@ final class Detector {
         boxes = []
         guard let qualitySample = read(buffer, { $0.condition() }) else { return nil }
         let condition = quality.check(qualitySample, time: now)
+        selectModel(mount)
         if condition.blocksVision {
             tracker = RoadTracker()
             paintMonitor = PaintMonitor()
@@ -71,6 +91,7 @@ final class Detector {
                     bottom: state.visibleBottom, mount: mount)
             }
         }
+        state.reviewFallback = fallback
         state.condition = condition
         boxes = state.boxes
         state.users = crossing.update(result?.users ?? [], lanes: state.lanes, time: now)

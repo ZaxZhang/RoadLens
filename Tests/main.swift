@@ -717,5 +717,18 @@ func rowCheck(_ xs: [Int], limit: Double) -> CGRect? {
 expect(rowCheck([340,360,395,455],limit: 0.76) != nil, "aligned side lights visible above hood")
 expect(rowCheck([340,360,395],limit: 0.76) == nil, "three points do not form a row")
 expect(rowCheck([340,360,395,455],limit: 0.55) == nil, "ignore lights below cutoff")
+expect(Mount(detailedReview: true).modelName == "RoadObjects", "live detection always uses Tiny")
+expect(Mount(detailedReview: true, reviewBottom: 0.76).modelName == "RoadReview", "enhanced replay uses M")
+expect(Mount(reviewBottom: 0.76).modelName == "RoadObjects", "lightweight replay uses Tiny")
+expect(LiveVision.current(0, at: 0.54) && !LiveVision.current(0, at: 0.55) && !LiveVision.current(1, at: 0), "reject expired or future camera readings")
+var dimLive = RoadState(condition: .dim, lanes: lines, vehicle: rect, distance: 10, lamp: .red, visualSpeed: 60)
+let gated = LiveVision.validated(dimLive, mount: mount)
+expect(gated.distance == nil && gated.visualSpeed == nil && gated.vehicle == nil && gated.lamp == nil, "dark live frame suppresses estimates and signals")
+expect(LiveVision.validated(dimLive, mount: Mount(calibrated: true, reviewBottom: 0.76)).distance == 10, "replay keeps separate inspection mode")
+dimLive.condition = .normal
+expect(LiveVision.validated(dimLive, mount: mount).distance == 10, "matched pose keeps fresh observations")
+expect(LiveVision.validated(dimLive, mount: Mount(height: 2.3, calibrated: true)).distance == nil, "live pose mismatch clears range")
+dimLive.hasModel = false
+expect(LiveVision.validated(dimLive, mount: mount).distance == nil, "model failure removes live distance")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
