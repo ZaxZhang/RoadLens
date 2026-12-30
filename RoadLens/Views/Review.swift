@@ -164,6 +164,9 @@ private struct ReviewPlayer: View {
                 Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? "未知" : "单侧候选"))" : "车辆模型不可用")
             }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
+            if !f.road.nightCandidates.isEmpty {
+                Text("黄色虚框为提亮后发现的疑似车辆，不参与估距或碰撞时间计算。").foregroundStyle(Color.yellow)
+            }
             if f.street.unavailable {
                 Text("行人和标牌识别暂不可用").foregroundStyle(Color.caution)
             }
@@ -173,12 +176,18 @@ private struct ReviewPlayer: View {
             Text("紫框为疑似行人。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
             if f.measured {
                 LabeledContent("本车视觉估速", value: f.road.visualSpeed.map { String(format: "%.0f km/h", $0) } ?? "–")
-                if f.road.lanes == nil {
+                if f.road.travelMetres > 0 {
+                    LabeledContent("有效片段累计位移", value: String(format: "约 %.0f m", f.road.travelMetres))
+                    Text("仅累计连续有效估速片段，跳转后清零。").font(.caption)
+                }
+                if f.road.poseMismatch {
+                    Text("地平线或推算车道宽度与标定不符，已暂停测量。").foregroundStyle(Color.caution)
+                } else if f.road.lanes == nil {
                     Text("缺少双侧标线，暂停估速和估距。")
                 } else if f.road.distance == nil {
                     Text("未确认本车道前车，或目标位置与标定不符。")
                 }
-                if f.road.visualSpeed == nil && f.road.lanes != nil {
+                if f.road.visualSpeed == nil && f.road.lanes != nil && !f.road.poseMismatch {
                     Text("估速需要连续帧、清晰路面纹理与稳定视角。").font(.caption)
                 }
                 LabeledContent("前车估距", value: f.road.distance.map { String(format: "%.1f m", $0) } ?? "–")
@@ -270,6 +279,12 @@ private struct ReviewPicture: View {
                                     path.addLine(to: CGPoint(x: lane.x(bottom)*w, y: bottom*h))
                                 }
                             }.stroke(frame.road.lanes == nil ? Color.orange : Color.cyan, lineWidth: 2)
+                        }
+                        ForEach(frame.road.nightCandidates.indices, id: \.self) { index in
+                            let box = frame.road.nightCandidates[index]
+                            Rectangle().stroke(Color.yellow, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                                .frame(width: box.width*w, height: box.height*h)
+                                .position(x: box.midX*w, y: box.midY*h)
                         }
                         ForEach(frame.street.people.indices, id: \.self) { index in
                             let rect = frame.street.people[index]

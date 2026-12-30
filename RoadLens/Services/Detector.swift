@@ -62,11 +62,37 @@ final class Detector {
             } else { paintMonitor = PaintMonitor() }
             return road
         }) else { return nil }
+        // The source was consumed by the tracker. Modify only our private
+        // resize buffer, overwritten by render on the next call.
+        if mount.reviewBottom != nil, condition == .dim, objects != nil, liftShadows(buffer) {
+            predictionCount += 1
+            if let second = try? predict(buffer, users: false) {
+                state.nightCandidates = Decoder.additionalVehicles(second.vehicles, original: state.boxes,
+                    bottom: state.visibleBottom, mount: mount)
+            }
+        }
         state.condition = condition
         boxes = state.boxes
         state.users = crossing.update(result?.users ?? [], lanes: state.lanes, time: now)
-        if objects != nil { state.space = RoadSpace.project(state, boxes: boxes, mount: mount) }
+        if objects != nil && !state.poseMismatch {
+            let visible = mount.reviewBottom == nil ? boxes : boxes.filter { $0.maxY < state.visibleBottom }
+            state.space = RoadSpace.project(state, boxes: visible, mount: mount)
+        }
         return state
+    }
+
+    private static let curve = (0...255).map { UInt8(255 * pow(Double($0)/255, 0.55)) }
+    private func liftShadows(_ buffer: CVPixelBuffer) -> Bool {
+        guard CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else { return false }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        guard let address = CVPixelBufferGetBaseAddress(buffer) else { return false }
+        for y in 0..<352 {
+            let row = address.advanced(by: y * CVPixelBufferGetBytesPerRow(buffer)).assumingMemoryBound(to: UInt8.self)
+            for i in Swift.stride(from: 0, to: 640*4, by: 4) {
+                for c in 0..<3 { row[i+c] = Self.curve[Int(row[i+c])] }
+            }
+        }
+        return true
     }
 
     private func read<T>(_ buffer: CVPixelBuffer, _ body: (Pixels) -> T) -> T? {

@@ -34,6 +34,7 @@ actor VideoReview {
     private var entry = EntryWatch()
     private var tracks = CarTracker()
     private var ranges = RangeHistory()
+    private var travel = ReviewTravel()
     private var scoped: URL?
     deinit { scoped?.stopAccessingSecurityScopedResource() }
 
@@ -57,7 +58,7 @@ actor VideoReview {
         guard source.startReading() else { throw source.error ?? CocoaError(.fileReadCorruptFile) }
         reader = source; output = video; transform = rotation
         street = StreetVision(); entry = EntryWatch()
-        detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
+        travel = ReviewTravel(); detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
         return length
     }
 
@@ -77,8 +78,10 @@ actor VideoReview {
                 .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             var camera = mount
             camera.calibrated = mount.calibrated && abs(box.width / box.height - 16.0/9) < 0.025
-            guard time.isFinite, let road = detector.process(frame, mount: camera, now: time),
+            guard time.isFinite, var road = detector.process(frame, mount: camera, now: time),
                   let image = context.createCGImage(frame, from: frame.extent) else { throw CocoaError(.fileReadCorruptFile) }
+            travel.update(speed: road.visualSpeed, time: time)
+            road.travelMetres = travel.metres
             let cars = tracks.update(detector.boxes, at: time)
             let lead = cars.first { $0.rect == road.vehicle }?.id
             let result = ranges.observe(id: lead, distance: road.distance, at: time, stationary: stationary)

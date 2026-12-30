@@ -681,5 +681,20 @@ motion = VisualMotion()
 let highRate = (0...16).map { estimate(texture(Double($0)*0.5), Double($0)/30) }
 expect(close(highRate.last!, 54, tolerance: 4), "30 fps preserves motion baseline")
 expect(estimate(texture(8.5), 17.0/30, lines: nil) == nil, "loss of lanes clears high-rate speed")
+let shadow = Detection(rect: rect, kind: .truck, score: 0.76)
+let boostSet = [shadow,shadow,lamp,Detection(rect: hoodBox, kind: .car, score: 0.85)]
+expect(Decoder.additionalVehicles(boostSet, original: [], bottom: 0.94, mount: mount) == [rect], "shadow pass rejects hood, lamp and duplicate")
+expect(Decoder.additionalVehicles(boostSet, original: [rect], bottom: 0.94, mount: mount).isEmpty, "shadow pass preserves original boxes")
+expect(mount.matchesRoad(lines) && !Mount(height: 2.2).matchesRoad(lines), "reject inconsistent projected lane width")
+expect(!Mount(horizon: 0.49).matchesRoad(lines), "reject horizon drift")
+var odometry = ReviewTravel()
+odometry.update(speed: 36, time: 0)
+odometry.update(speed: 36, time: 0.2)
+odometry.update(speed: nil, time: 0.3)
+odometry.update(speed: 36, time: 0.4)
+odometry.update(speed: 36, time: 1)
+expect(close(odometry.metres, 2), "integrate only contiguous measured intervals")
+let weakPaint = clear.map { $0 == 250 ? UInt8(63) : $0 }
+expect(reviewed(weakPaint, bottom: 0.76).lanes != nil, "learned scanline mask recovers low contrast paint")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

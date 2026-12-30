@@ -19,6 +19,26 @@ struct Pixels {
         return (r + 2 * g + b) >> 2
     }
 
+    // Shared 7-tap network at each candidate pixel. Center subtraction
+    // removes exposure bias. Only the weaker replay ridges need inference.
+    func paintPixel(_ x: Int, _ y: Int, radius: Int) -> Bool {
+        typealias W = PaintWeights
+        let center = light(x,y)
+        var a = SIMD8<Float>.zero
+        for j in 0..<8 { a[j] = W.bias0[j] }
+        for k in 0..<7 {
+            let f = max(-2, min(2, Float(light(x + (k-3)*radius/3,y)-center)/32))
+            for j in 0..<8 { a[j] += f * W.weight0[j*7+k] }
+        }
+        var score = W.bias4[0]
+        for j in 0..<4 {
+            var b = W.bias2[j]
+            for k in 0..<8 { b += max(0,a[k])*W.weight2[j*8+k] }
+            score += max(0,b)*W.weight4[j]
+        }
+        return score > 3
+    }
+
     func color(in box: CGRect) -> Lamp? {
         let x0 = max(0, Int(box.minX * Double(width)))
         let x1 = min(width, Int(box.maxX * Double(width)))
@@ -66,8 +86,11 @@ struct Pixels {
                 let (r, g, blue) = rgb(px, py)
                 let v = (r + 2 * g + blue) >> 2
                 let contrast = compact ? max(21, min(37, v / 4)) : 37
-                guard v > (compact ? 64 : 100), min(r, g) > (compact ? 57 : 88), blue > (compact ? 50 : 70) || r > blue + 35,
-                      v - light(px - radius, py) > contrast, v - light(px + radius, py) > contrast else { continue }
+                let lower = min(v - light(px - radius, py), v - light(px + radius, py))
+                let standard = v > (compact ? 64 : 100) && min(r,g) > (compact ? 57 : 88) &&
+                    (blue > (compact ? 50 : 70) || r > blue + 35) && lower > contrast
+                guard standard || (compact && lower >= 12 && min(r,g) >= 35 &&
+                    abs(r-g) < 38 && paintPixel(px, py, radius: radius)) else { continue }
                 let x = Double(px) / Double(width)
                 guard !cars.contains(where: { $0.contains(CGPoint(x: x, y: y)) }) else { continue }
                 if x < 0.5, a.count < 9 { a.append(x) }
@@ -214,7 +237,7 @@ struct RoadTracker {
     private var edge = Stable<RoadAlert>()
 
     mutating func analyze(_ pixels: Pixels, objects: [Detection]?, mount: Mount, now: Double) -> RoadState {
-        if now - lastTime > 0.85 || mount != oldMount { self = RoadTracker() }
+        if now <= lastTime || now - lastTime > 0.85 || mount != oldMount { self = RoadTracker() }
         lastTime = now; oldMount = mount
         var result = RoadState()
         result.hasModel = objects != nil
@@ -244,6 +267,13 @@ struct RoadTracker {
         result.lanes = lanes
         if !mount.calibrated {
             result.suggestion = calibration.observe(lanes, mount: mount, at: now)
+            return result
+        }
+        if mount.reviewBottom != nil, let lines = lanes, !mount.matchesRoad(lines) {
+            result.poseMismatch = true
+            motion = VisualMotion()
+            ranges.removeAll()
+            oldBox = nil
             return result
         }
         if mount.measureMotion {

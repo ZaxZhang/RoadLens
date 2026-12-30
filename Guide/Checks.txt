@@ -237,7 +237,13 @@ PASS flat dim road has no markings
 PASS single marking cannot authorize range
 PASS 30 fps preserves motion baseline
 PASS loss of lanes clears high-rate speed
-239/239 checks passed
+PASS shadow pass rejects hood, lamp and duplicate
+PASS shadow pass preserves original boxes
+PASS reject inconsistent projected lane width
+PASS reject horizon drift
+PASS integrate only contiguous measured intervals
+PASS learned scanline mask recovers low contrast paint
+245/245 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

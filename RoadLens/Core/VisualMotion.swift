@@ -39,6 +39,8 @@ struct LaneCalibration {
 /// Only grayscale samples are retained. Positive shift means forward travel.
 struct VisualMotion {
     private var last: [[Int]]?
+    private var older: [[Int]]?
+    private var olderTime = -Double.infinity
     private var reading: Double?
     private var lastTime = -Double.infinity
     private var recent = [Double]()
@@ -79,9 +81,28 @@ struct VisualMotion {
     // Normalize brightness separately in each strip. Reject repeated patterns,
     // weak texture, large time gaps, and disagreement across the lane.
     private mutating func compare(_ strips: [[Int]], at time: Double) -> Double? {
-        defer { last = strips; lastTime = time }
+        defer {
+            older = last; olderTime = lastTime
+            last = strips; lastTime = time
+        }
         let dt = time - lastTime
         guard let last, (0.08...0.43).contains(dt) else { recent.removeAll(); return nil }
+        guard var kmh = match(last, strips, dt) else { recent.removeAll(); return nil }
+        // Compare the same endpoint over two baselines to detect aliased texture.
+        let longer = time - olderTime
+        if let older, longer > dt, longer <= 0.32, kmh * longer < 38,
+           let other = match(older, strips, longer) {
+            guard abs(other - kmh) < max(7, kmh * 0.15) else { recent.removeAll(); return nil }
+            kmh = (kmh + 2*other)/3
+        }
+        recent.append(kmh)
+        if recent.count > 3 { recent.removeFirst() }
+        let ordered = recent.sorted()
+        guard ordered.count == 3, ordered[2] - ordered[0] < max(8, ordered[1] * 0.16) else { return nil }
+        return ordered[1]
+    }
+
+    private func match(_ last: [[Int]], _ strips: [[Int]], _ dt: Double) -> Double? {
         let maxStep = min(94, Int(dt * 8 * 150 / 3.6) + 2)
         var shifts = [Int]()
         for (a,b) in zip(last, strips) {
@@ -101,16 +122,27 @@ struct VisualMotion {
             shifts.append(k)
         }
         shifts.sort()
-        guard shifts.count >= 5 else { recent.removeAll(); return nil }
+        guard shifts.count >= 5 else { return nil }
         let middle = shifts[shifts.count / 2]
         let kmh = Double(middle) * 3.6 / (8 * dt)
         guard shifts.filter({ abs($0 - middle) <= 2 }).count >= 5, (5...135).contains(kmh) else {
-            recent.removeAll(); return nil
+            return nil
         }
-        recent.append(kmh)
-        if recent.count > 3 { recent.removeFirst() }
-        let ordered = recent.sorted()
-        guard ordered.count == 3, ordered[2] - ordered[0] < max(8, ordered[1] * 0.16) else { return nil }
-        return ordered[1]
+        return kmh
+    }
+}
+
+/// Integrate only contiguous, valid video samples. Never extrapolate across gaps.
+struct ReviewTravel {
+    private var previous: (Double, Double)?
+    private(set) var metres = 0.0
+    mutating func update(speed: Double?, time: Double) {
+        guard let speed, speed.isFinite, time.isFinite, (5...135).contains(speed) else {
+            previous = nil; return
+        }
+        if let (t, v) = previous, time > t, time - t <= 0.25 {
+            metres += (time - t) * (v + speed) / 7.2
+        }
+        previous = (time, speed)
     }
 }

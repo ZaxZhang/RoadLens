@@ -49,6 +49,14 @@ struct Mount: Equatable {
         box.width > 1.65 * box.height && abs(box.midX - 0.5) < 0.20
     }
 
+    func matchesRoad(_ lines: Lanes) -> Bool {
+        let fy = 0.5 / tan(fieldOfView * .pi / 360) * 16 / 9
+        let pitch = atan((0.5 - horizon) / fy)
+        let inferred = (lines.right.slope - lines.left.slope) * height * 16 / (9 * cos(pitch))
+        return abs(lines.vanishingY - horizon) <= 0.023 &&
+            abs(inferred - laneWidth) <= laneWidth * 0.20
+    }
+
     func vehicleOffset(_ lanes: Lanes) -> Double {
         guard (2.8...4.2).contains(laneWidth), abs(lateral) <= 0.4 else { return lanes.offset }
         return lanes.offset - lateral / laneWidth
@@ -89,6 +97,9 @@ struct RoadState {
     var hasModel = true
     var suggestion: MountSuggestion?
     var visualSpeed: Double?
+    var poseMismatch = false
+    var travelMetres = 0.0
+    var nightCandidates = [CGRect]()
     var markings = [Boundary]()
     var visibleBottom = 0.94
     var boxes = [CGRect]()
@@ -145,6 +156,17 @@ enum Driving {
 
 // Input is the raw [1,4620,11] output of the bundled YOLOX Tiny model.
 enum Decoder {
+    static func additionalVehicles(_ boosted: [Detection], original: [CGRect], bottom: Double, mount: Mount) -> [CGRect] {
+        var extra = [CGRect]()
+        for d in boosted where d.kind != .signal && d.score >= 0.60 {
+            let box = d.rect
+            guard box.midY < bottom, box.maxY > 0.35, !mount.probableHood(box),
+                  !(original + extra).contains(where: { iou(box, $0) > 0.30 }) else { continue }
+            extra.append(box)
+        }
+        return extra
+    }
+
     static let rows = 4620
     static func users(_ value: (Int, Int) -> Double) -> [Detection] {
         decodeRows(users: true, skip: { _ in false }, value: value)
