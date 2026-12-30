@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) · 2026-12-30 17:47（北京时间）
+
+**摘要**　视频回放新增局部标线候选和前车估距像素敏感度。
+
+- [构建 27](https://github.com/ZaxZhang/RoadLens/actions/runs/52722938066)通过 275 项核心检查。未改变实时预警，未实车验证。
+
 ## [1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) · 2026-12-30 17:18（北京时间）
 
 **摘要**　前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。
