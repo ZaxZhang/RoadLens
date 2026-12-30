@@ -120,13 +120,17 @@ enum Driving {
         return Int(ceil(kmh * seconds / 3.6))
     }
     static func alert(_ state: RoadState, kmh: Double?, settings: Settings) -> RoadAlert? {
-        guard let kmh else { return nil }
+        alerts(state, kmh: kmh, settings: settings).first
+    }
+    static func alerts(_ state: RoadState, kmh: Double?, settings: Settings) -> [RoadAlert] {
+        guard let kmh else { return [] }
+        var result = [RoadAlert]()
         if settings.gapWarning, kmh >= 15, let distance = state.distance,
-           distance < kmh / 3.6 * settings.seconds { return .near }
-        if settings.laneWarning, kmh >= 50, let edge = state.edge { return edge }
-        if settings.redWarning, kmh >= 5, state.lamp == .red { return .light }
-        if settings.speedLimit > 0, kmh > Double(settings.speedLimit) { return .speed }
-        return nil
+           distance < kmh / 3.6 * settings.seconds { result.append(.near) }
+        if settings.laneWarning, kmh >= 50, let edge = state.edge { result.append(edge) }
+        if settings.redWarning, kmh >= 5, state.lamp == .red { result.append(.light) }
+        if settings.speedLimit > 0, kmh > Double(settings.speedLimit) { result.append(.speed) }
+        return result
     }
 }
 

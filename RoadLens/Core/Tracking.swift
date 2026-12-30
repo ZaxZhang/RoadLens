@@ -123,6 +123,8 @@ struct QueueWatch {
 }
 
 struct TrafficCue {
+    var ttc: Double? = nil
+    var sustained = false
     let title: String
     let box: CGRect
 }
@@ -132,6 +134,7 @@ struct TrafficWatch {
     private var entries = EntryWatch()
     private var ranges = RangeHistory()
     private var pending: (id: Int, since: Double)?
+    private var criticalSince: Double?
     private var held: (id: Int, title: String, until: Double)?
     private var last = -Double.infinity
 
@@ -152,18 +155,23 @@ struct TrafficWatch {
             held = (car.id, title, time + 1.6)
         }
         if let lead, let trend, trend.closing >= 4, let seconds = trend.ttc, seconds <= 3 {
-            if pending?.id != lead.id { pending = (lead.id, time) }
+            if pending?.id != lead.id { pending = (lead.id, time); criticalSince = nil }
+            if seconds <= 1.5 {
+                if criticalSince == nil { criticalSince = time }
+            } else { criticalSince = nil }
             if let pending, time - pending.since >= 0.25 {
                 held = (lead.id, "前车距离快速缩短", time + 0.4)
             }
-        } else { pending = nil }
+        } else { pending = nil; criticalSince = nil }
         guard let cue = held, time <= cue.until,
               let car = cars.first(where: { $0.id == cue.id }),
               cue.title != "前车距离快速缩短" || cue.id == lead?.id else {
             held = nil
             return nil
         }
-        return TrafficCue(title: cue.title, box: car.rect)
+        let closing = cue.title == "前车距离快速缩短" && pending?.id == cue.id
+        let sustained = closing && criticalSince.map { time - $0 >= 0.25 } == true
+        return TrafficCue(ttc: closing ? trend?.ttc : nil, sustained: sustained, title: cue.title, box: car.rect)
     }
 }
 

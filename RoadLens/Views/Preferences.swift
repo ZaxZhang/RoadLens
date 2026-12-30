@@ -91,7 +91,7 @@ struct Preferences: View {
                 Toggle("行人和两轮车（实验）", isOn: $drive.detectUsers)
                 Text("画面正常时标记疑似行人、自行车和摩托车。横穿提醒依赖车道线与 GPS。不能判断动力类型、是否有人骑行或通行权。").font(.caption).foregroundStyle(.secondary)
                 Toggle("车辆切入与快速接近（实验）", isOn: $drive.trafficEnabled)
-                Text("时速达到 15 km/h 后尝试追踪车辆。弯道、变道和估距误差可能导致误报或漏报。").font(.caption).foregroundStyle(.secondary)
+                Text("时速达到 15 km/h 后尝试追踪车辆。TTC 假定当前接近速度不变，无法预测实际碰撞。弯道和估距误差可能导致误报或漏报。").font(.caption).foregroundStyle(.secondary)
                 Toggle("排队前车移动提醒（实验）", isOn: $drive.queueEnabled)
                 Text("本车静止且前车稳定后，尝试提醒前车移动。识别到信号灯时暂停。可能误报，请自行确认路况和信号。").font(.caption).foregroundStyle(.secondary)
                 Toggle("中文语音提醒", isOn: $drive.settings.speak)

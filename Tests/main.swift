@@ -630,5 +630,33 @@ expect(paintTest.update([]).isEmpty && paintTest.update(curvedPaint).isEmpty, "l
 var paintRoad = three
 paintRoad.traces = neighbors
 expect(RoadSpace.project(paintRoad, boxes: [], mount: mount)?.traces.count == 4, "3D trace projection")
+func riskTest(_ ttc: Double?, sustained: Bool = true) -> [RiskNotice] {
+    RiskNotice.ranked(alert: .near, traffic: "前车距离快速缩短", crossing: "疑似行人横穿",
+                      kmh: 72, distance: 16, ttc: ttc, sustained: sustained)
+}
+let urgentNotice = riskTest(1.2)[0]
+expect(urgentNotice.level == .urgent && urgentNotice.ttc == 1.2, "sustained rapid closure takes priority")
+expect(riskTest(1.2, sustained: false)[0].title == "疑似行人横穿", "single short TTC cannot escalate")
+expect(riskTest(.nan)[1].ttc == nil && riskTest(nil)[1].level == .warning, "invalid TTC suppressed")
+expect(riskTest(2.5)[2].level == .warning && riskTest(2.5)[2].headway == 0.8, "short headway independent of TTC")
+var voiceTest = RiskGate()
+let riskWarning = riskTest(2.3)[1]
+expect(voiceTest.maySpeak(riskWarning, at: 1, busy: false), "voice accepts initial warning")
+expect(!voiceTest.maySpeak(riskWarning, at: 2, busy: false), "voice suppresses repeated message")
+expect(voiceTest.maySpeak(urgentNotice, at: 2.1, busy: true), "escalation bypasses cooldown")
+expect(!voiceTest.maySpeak(riskTest(2.5)[0], at: 2.2, busy: true), "no lower priority interruption")
+expect(voiceTest.maySpeak(riskWarning, at: 11, busy: false), "voice resumes after quiet period")
+expect(savedExample.events?.first(where: { $0.level == .urgent })?.ttc == 1.3, "timeline persists TTC")
+var trendWatch = TrafficWatch()
+var escalations = [Int]()
+for i in 0...19 {
+    let box = CGRect(x: 0.4, y: 0.5, width: 0.2, height: 0.14 + Double(i)*0.003)
+    let state = RoadState(lanes: mergeLanes, vehicle: box, distance: Double(30-i), boxes: [box])
+    if trendWatch.observe(state, speed: 72, at: Double(i)/10)?.sustained == true { escalations.append(i) }
+}
+expect(escalations.first == 18 || escalations.first == 19, "TTC escalation requires sustained tracking")
+var riskMeter = TripMeter()
+riskMeter.countRisk()
+expect(riskMeter.summary(start: Date(), elapsed: 10).reminders == 1, "risk event counted in trip summary")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

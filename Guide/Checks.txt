@@ -219,7 +219,19 @@ PASS one frame cannot confirm curve
 PASS confirm consistent bend
 PASS lost paint resets continuity
 PASS 3D trace projection
-221/221 checks passed
+PASS sustained rapid closure takes priority
+PASS single short TTC cannot escalate
+PASS invalid TTC suppressed
+PASS short headway independent of TTC
+PASS voice accepts initial warning
+PASS voice suppresses repeated message
+PASS escalation bypasses cooldown
+PASS no lower priority interruption
+PASS voice resumes after quiet period
+PASS timeline persists TTC
+PASS TTC escalation requires sustained tracking
+PASS risk event counted in trip summary
+233/233 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

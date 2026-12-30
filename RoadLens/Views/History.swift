@@ -112,7 +112,7 @@ struct TripDetails: View {
                     stat("行车提醒", "\(trip.reminders) 次", "bell.fill")
                 }
                 if let events = trip.events {
-                    EventReport(events: events, sample: sample)
+                    EventReport(events: events, sample: sample, duration: trip.seconds)
                 }
                 if !sample && !drive.trips.contains(where: { $0.id == trip.id }) {
                     Text("未存入历史，仅本次显示。").font(.footnote).foregroundStyle(Color.caution)
@@ -166,8 +166,35 @@ private struct EventReport: View {
     @EnvironmentObject private var drive: Drive
     let events: [TripEvent]
     let sample: Bool
-    @State private var incidentsOnly = false
-    private var visible: [TripEvent] { incidentsOnly ? events.filter(\.mechanical) : events }
+    let duration: Int
+    @State private var filter = 0
+    private var visible: [TripEvent] {
+        switch filter {
+        case 1: return events.filter { $0.level != nil }
+        case 2: return events.filter(\.mechanical)
+        default: return events
+        }
+    }
+    private var timeline: some View {
+        VStack(spacing: 4) {
+            Canvas { context, size in
+                let width = max(0, size.width - 4)
+                for event in visible {
+                    let fraction = min(1, max(0, event.seconds / Double(max(1, duration))))
+                    let height = CGFloat(event.level?.rawValue ?? 1) * 9
+                    let rect = CGRect(x: width * CGFloat(fraction), y: size.height - height, width: 4, height: height)
+                    context.fill(Path(roundedRect: rect, cornerRadius: 2), with: .color(event.level?.tint ?? Color.mist))
+                }
+            }.frame(height: 30).background(Color.mist.opacity(0.08), in: RoundedRectangle(cornerRadius: 5))
+            HStack {
+                Text("00:00")
+                Spacer()
+                Text("共 " + String(visible.count) + " 条")
+                Spacer()
+                Text(Trip.clock(duration))
+            }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -182,11 +209,14 @@ private struct EventReport: View {
                     Spacer()
                     counter(TripEvent.manual)
                 }
-                Picker("事件筛选", selection: $incidentsOnly) {
-                    Text("全部事件").tag(false)
-                    Text("急刹与冲击").tag(true)
+                Picker("事件筛选", selection: $filter) {
+                    Text("全部事件").tag(0)
+                    Text("风险提醒").tag(1)
+                    Text("急刹与冲击").tag(2)
                 }.pickerStyle(.segmented)
-                if visible.isEmpty { Text("未记录急刹或冲击").foregroundStyle(.secondary) }
+                if visible.isEmpty {
+                    Text("没有符合条件的事件").foregroundStyle(.secondary)
+                } else { timeline }
                 ForEach(visible) { event in
                     Divider()
                     if let clip = event.clip(in: drive.clips), let offset = event.offset {
@@ -219,6 +249,14 @@ private struct EventReport: View {
     private func row(_ event: TripEvent, _ status: String, available: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 5) {
+                if let level = event.level {
+                    HStack(spacing: 5) {
+                        Circle().fill(level.tint).frame(width: 8, height: 8)
+                        Text(level.label).bold()
+                        if let gap = event.headway { Text(String(format: "时距 %.1fs", gap)) }
+                        if let ttc = event.ttc { Text(String(format: "TTC ≈%.1fs", ttc)) }
+                    }.font(.caption.monospacedDigit())
+                }
                 Text(event.title).font(.subheadline.bold()).foregroundStyle(event.mechanical ? Color.caution : .primary)
                 Text(Trip.clock(Int(event.seconds)) + (event.speed.map { String(format: " · %.0f km/h", $0) } ?? ""))
                     .font(.caption.monospacedDigit()).foregroundStyle(Color.mist)

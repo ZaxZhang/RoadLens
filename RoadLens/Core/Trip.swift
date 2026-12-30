@@ -66,6 +66,8 @@ struct TripMeter {
         previous = (timestamp, kmh)
     }
 
+    mutating func countRisk() { reminders += 1 }
+
     mutating func mark(_ alert: RoadAlert, at time: Double) -> Bool {
         guard time - (lastReminder[alert] ?? -.infinity) > 9 else { return false }
         lastReminder[alert] = time

@@ -166,13 +166,40 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
               let user = road.users.first(where: { $0.crossing }) else { return nil }
         return "疑似" + user.title + "横穿"
     }
-    private func noteCrossing() {
-        guard let title = crossingTitle, now - (lastTraffic[title] ?? -.infinity) >= 8 else { return }
-        lastTraffic[title] = now
-        addEvent(title)
-        if settings.speak && !voice.isSpeaking && alert == nil && trafficTitle == nil { speak(title) }
+    private var eventGate = RiskGate()
+    private var speechGate = RiskGate()
+    private var rankedRisks: [RiskNotice] {
+        if mode == .demo && demoStep == 8 {
+            let step = min(mergePhase, 5)
+            return [RiskNotice(title: step < 2 ? RoadAlert.near.rawValue : "前车距离快速缩短",
+                               level: step < 2 ? .attention : (step < 4 ? .warning : .urgent),
+                               ttc: step < 2 ? nil : [0.0,0,2.9,1.9,1.4,1.0][step],
+                               headway: road.distance.map { $0 / 20 })]
+        }
+        let ordinary = Driving.alerts(road, kmh: speed, settings: settings)
+        let fresh = mode == .demo || (!stale && now - lastFrame <= 0.55 && !road.condition.blocksVision)
+        let traffic = fresh ? trafficTitle : nil
+        var items = RiskNotice.ranked(alert: nil, traffic: traffic, crossing: fresh ? crossingTitle : nil,
+                                      kmh: speed, distance: road.distance, ttc: trafficCue?.ttc,
+                                      sustained: trafficCue?.sustained == true)
+        for item in ordinary where fresh || item == .speed {
+            items += RiskNotice.ranked(alert: item, traffic: nil, crossing: nil,
+                                       kmh: speed, distance: road.distance, ttc: nil, sustained: false)
+        }
+        return items.sorted { $0.level.rawValue > $1.level.rawValue }
     }
-    private var lastTraffic = [String: Double]()
+    var primaryRisk: RiskNotice? { rankedRisks.first }
+    var riskQuality: String? {
+        guard mode == .live else { return nil }
+        if stale || now - lastFrame > 0.55 { return "画面延迟 · 视觉提醒暂停" }
+        if road.condition.blocksVision { return road.condition.rawValue + " · 视觉暂停" }
+        if !road.hasModel { return "模型不可用 · 目标检测暂停" }
+        if road.condition == .dim { return "暗光 · 动态分析暂停" }
+        guard trafficEnabled || detectUsers else { return nil }
+        if speed == nil || abs(location?.timestamp.timeIntervalSinceNow ?? 99) > 1.6 { return "定位受限 · 动态提醒暂停" }
+        if road.lanes == nil { return "未识别双线 · 动态提醒暂停" }
+        return nil
+    }
     func mergeProgress(at date: Date) -> Double {
         Double(mergePhase) + min(1, max(0, date.timeIntervalSince(began) - Double(elapsed)))
     }
@@ -182,6 +209,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             return mergePhase < 2 ? nil : (mergePhase == 2 ? "疑似左侧切入" : "前车距离快速缩短")
         }
         guard mode == .live, trafficEnabled, !stale, now - lastFrame < 0.55,
+              abs(location?.timestamp.timeIntervalSinceNow ?? 99) <= 1.6,
               (speed ?? 0) >= 15 else { return nil }
         return trafficCue?.title
     }
@@ -190,13 +218,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         let valid = now - time < 0.5 && abs(location?.timestamp.timeIntervalSinceNow ?? 99) <= 1.6
         trafficCue = trafficWatch.observe(road, speed: valid ? speed : nil, at: time)
         if let box = trafficCue?.box { road.space?.highlight(box) }
-        guard let title = trafficTitle, now - (lastTraffic[title] ?? -.infinity) >= 8 else { return }
-        lastTraffic[title] = now
-        addEvent(title)
-        if settings.speak && !voice.isSpeaking && (alert == nil || alert == .near) { speak(title) }
     }
     private var sceneStart = 0
-    var demoStep: Int { demoScene ?? (elapsed / 5) % 8 }
+    var demoStep: Int { demoScene ?? (elapsed / 5) % 9 }
     private var queuePhase: Int { demoScene == nil ? elapsed % 5 : (elapsed - sceneStart) % 7 }
     var queueMessage: String? {
         if mode == .demo && demoStep == 4 {
@@ -218,13 +242,13 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         guard queueWatch.observe(road, stopped: stopped, at: time) else { return }
         queueUntil = now + 2.5
         addEvent("前车疑似移动")
-        if settings.speak && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察") }
+        if settings.speak && primaryRisk == nil && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察") }
     }
 
     func chooseScene(_ value: Int?) {
         guard mode == .demo else { return }
         sceneStart = elapsed
-        demoScene = value.map { min(7, max(0, $0)) }
+        demoScene = value.map { min(8, max(0, $0)) }
         simulate()
     }
     func removeTrips(_ ids: Set<UUID>) {
@@ -273,7 +297,6 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     self.checkTraffic(at: time)
                     self.checkQueue(at: time)
                     self.announce()
-                    self.noteCrossing()
                 }
                 if self.road.condition.blocksVision { self.stats = FrameStats() }
                 else { self.stats.append(start: time, end: self.now) }
@@ -378,15 +401,16 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     private func simulate() {
         let step = demoStep
-        speed = [68, 72, 66, 31, 0, 60, 25, 48][step]
-        road = RoadState(distance: [64.0, 24, 63, 32, 8 + Double(max(0, queuePhase - 2)) * 3, 46 - Double(mergePhase) * 7, 42, 36][step],
+        speed = [68, 72, 66, 31, 0, 60, 25, 48, 72][step]
+        let demoGap = [48.0, 40, 32, 24, 16, 12][mergePhase]
+        road = RoadState(distance: [64.0, 24, 63, 32, 8 + Double(max(0, queuePhase - 2)) * 3, 46 - Double(mergePhase) * 7, 42, 36, demoGap][step],
                          lamp: step == 3 ? .red : nil, arrow: step == 3 ? .left : .straight,
                          edge: step == 2 ? .right : nil)
     }
     func finish(showSummary: Bool = false) {
         if motion.isAccelerometerActive { motion.stopAccelerometerUpdates() }
         if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
-        trafficWatch = TrafficWatch(); trafficCue = nil; lastTraffic.removeAll()
+        trafficWatch = TrafficWatch(); trafficCue = nil; eventGate = RiskGate(); speechGate = RiskGate()
         lastBlocked = -.infinity
         stats = FrameStats()
         queueWatch = QueueWatch(); queueUntil = 0
@@ -447,7 +471,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         elapsed = max(0, Int(now - startedAt))
         if meter.restDue(elapsed: elapsed, minutes: restMinutes) {
             restUntil = now + 15
-            if alert == nil && !voice.isSpeaking && settings.speak {
+            if primaryRisk == nil && !voice.isSpeaking && settings.speak {
                 speak("已持续监测\(restMinutes)分钟，请在合适地点停车休息")
             }
         }
@@ -465,12 +489,13 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         addEvent(TripEvent.manual)
     }
 
-    private func addEvent(_ title: String, protect: Bool = false) {
+    private func addEvent(_ title: String, protect: Bool = false, risk: RiskNotice? = nil) {
         guard mode == .live else { return }
         let time = now
         let clip = recording ? segment : nil
         let event = TripEvent(id: UUID(), seconds: max(0, time - startedAt), title: title,
-                              speed: speed, clipID: clip?.id, offset: clip.map { max(0, time - $0.start) })
+                              speed: speed, clipID: clip?.id, offset: clip.map { max(0, time - $0.start) },
+                              level: risk?.level, ttc: risk?.ttc, headway: risk?.headway)
         tripEvents.append(event)
         if tripEvents.count > 80 { tripEvents.removeFirst() }
         if protect {
@@ -481,9 +506,20 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
 
     private func announce() {
-        guard mode == .live, let alert, meter.mark(alert, at: now) else { return }
-        addEvent(alert.rawValue)
-        if settings.speak && !voice.isSpeaking { speak(alert.rawValue) }
+        guard mode == .live else { return }
+        let items = rankedRisks
+        let time = now
+        for item in items {
+            let base = RoadAlert(rawValue: item.title)
+            if eventGate.record(item, at: time, cooldown: base == nil ? 8 : 9) {
+                meter.countRisk()
+                addEvent(item.title, risk: item)
+            }
+        }
+        guard settings.speak, let top = items.first,
+              speechGate.maySpeak(top, at: time, busy: voice.isSpeaking) else { return }
+        if voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
+        speak(top.level == .urgent ? "紧急提醒，" + top.title : top.title)
     }
     private func speak(_ message: String) {
         let text = AVSpeechUtterance(string: message)

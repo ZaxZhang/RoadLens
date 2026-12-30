@@ -335,17 +335,22 @@ private struct StatusRow: View {
     }
 }
 
+extension RiskLevel {
+    var tint: Color {
+        switch self {
+        case .attention: return .signalGold
+        case .warning: return .orange
+        case .urgent: return Color(red: 0.76, green: 0.06, blue: 0.12)
+        }
+    }
+}
+
 struct EventStrip: View {
     @EnvironmentObject var drive: Drive
     private var status: String? {
-        if let title = drive.trafficTitle, drive.alert == nil || drive.alert == .near { return title }
-        if let crossing = drive.crossingTitle, drive.alert == nil { return crossing }
         if drive.mode == .demo && drive.demoStep == 7 { return "模拟缓弯 · 左虚右实" }
-        if drive.mode == .demo { return drive.alert?.rawValue ?? drive.queueMessage ?? "模拟巡航 · 仅供体验" }
-        if let alert = drive.alert { return alert.rawValue }
-        if drive.stale { return "等待有效画面 · 视觉提醒暂停" }
-        if drive.road.condition.blocksVision { return drive.road.condition.rawValue + " · 视觉暂停" }
-        if !drive.road.hasModel { return "模型不可用 · 车辆与信号灯检测暂停" }
+        if drive.mode == .demo { return drive.queueMessage ?? "模拟巡航 · 仅供体验" }
+        if let quality = drive.riskQuality { return quality }
         if let banner = drive.incidentBanner { return banner }
         if let queue = drive.queueMessage { return queue }
         if drive.warming { return "设备较热 · 已降低检测频率" }
@@ -358,12 +363,13 @@ struct EventStrip: View {
         return nil
     }
     var body: some View {
-        if let status {
-            Text(status).font(.system(size: 15, weight: .bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle((drive.alert != nil || drive.trafficTitle != nil || drive.crossingTitle != nil) ? Color.black : .white)
-                .padding(.horizontal, 15).frame(height: 32)
-                .background((drive.alert != nil || drive.trafficTitle != nil || drive.crossingTitle != nil) ? Color.signalGold : Color.black.opacity(0.76), in: Capsule())
+        let risk = drive.primaryRisk
+        if let title = risk?.summary ?? status {
+            Text(title).font(.system(size: 15, weight: .bold))
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .foregroundStyle(risk == nil || risk?.level == .urgent ? Color.white : Color.black)
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(risk?.level.tint ?? Color.black.opacity(0.76), in: Capsule())
         }
     }
 }
@@ -371,7 +377,7 @@ struct EventStrip: View {
 private struct ControlBar: View {
     @EnvironmentObject var drive: Drive
     @State private var ending = false
-    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入", "横穿", "弯道"]
+    private let scenes = ["自动", "巡航", "跟车", "偏离", "路口", "排队", "切入", "横穿", "弯道", "风险"]
     private var sceneButtons: some View {
         ForEach(scenes.indices, id: \.self) { index in
             let selected = (drive.demoScene ?? -1) + 1 == index

@@ -7,6 +7,9 @@ struct TripEvent: Codable, Equatable, Identifiable {
     let speed: Double?
     let clipID: UUID?
     let offset: Double?
+    var level: RiskLevel?
+    var ttc: Double?
+    var headway: Double?
 
     static let brake = "疑似急刹"
     static let impact = "强冲击"
@@ -65,10 +68,82 @@ struct IncidentWindow {
 
 extension Trip {
     static let example = Trip(id: UUID(), start: Date(timeIntervalSince1970: 1767268800), seconds: 480,
-                              meters: 6050, sampledSeconds: 450, peak: 76, reminders: 2, events: [
-        TripEvent(id: UUID(), seconds: 70, title: RoadAlert.near.rawValue, speed: 64, clipID: nil, offset: nil),
+                              meters: 6050, sampledSeconds: 450, peak: 76, reminders: 3, events: [
+        TripEvent(id: UUID(), seconds: 70, title: RoadAlert.near.rawValue, speed: 64, clipID: nil, offset: nil, level: .attention, headway: 1.9),
+        TripEvent(id: UUID(), seconds: 71, title: "前车距离快速缩短", speed: 62, clipID: nil, offset: nil, level: .urgent, ttc: 1.3, headway: 0.8),
         TripEvent(id: UUID(), seconds: 72, title: TripEvent.brake, speed: 41, clipID: nil, offset: nil),
         TripEvent(id: UUID(), seconds: 211, title: TripEvent.impact, speed: 28, clipID: nil, offset: nil),
-        TripEvent(id: UUID(), seconds: 385, title: RoadAlert.light.rawValue, speed: 19, clipID: nil, offset: nil)
+        TripEvent(id: UUID(), seconds: 385, title: RoadAlert.light.rawValue, speed: 19, clipID: nil, offset: nil, level: .warning)
     ])
+}
+
+enum RiskLevel: Int, Codable {
+    case attention = 1, warning, urgent
+    var label: String {
+        switch self {
+        case .attention: return "注意"
+        case .warning: return "警告"
+        case .urgent: return "紧急"
+        }
+    }
+}
+
+struct RiskNotice: Equatable {
+    let title: String
+    let level: RiskLevel
+    var ttc: Double? = nil
+    var headway: Double? = nil
+    var summary: String {
+        let detail = ttc.map { String(format: " · TTC ≈%.1fs", $0) } ?? ""
+        return level.label + " · " + title + detail
+    }
+
+    static func ranked(alert: RoadAlert?, traffic: String?, crossing: String?, kmh: Double?,
+                       distance: Double?, ttc: Double?, sustained: Bool) -> [RiskNotice] {
+        var notices = [RiskNotice]()
+        let gap = headway(kmh, distance)
+        if let crossing { notices.append(RiskNotice(title: crossing, level: .warning)) }
+        if let traffic {
+            let estimate = ttc.flatMap { (0.1...3).contains($0) && gap != nil ? $0 : nil }
+            let urgent = sustained && (estimate ?? .infinity) <= 1.5
+            let notice = RiskNotice(title: traffic, level: urgent ? .urgent : .warning,
+                                    ttc: estimate, headway: estimate == nil ? nil : gap)
+            if urgent { notices.insert(notice, at: 0) } else { notices.append(notice) }
+        }
+        if let alert {
+            let close = alert == .near && (gap ?? .infinity) < 1
+            let level: RiskLevel = close || alert == .light ? .warning : .attention
+            notices.append(RiskNotice(title: alert.rawValue, level: level, headway: alert == .near ? gap : nil))
+        }
+        return notices
+    }
+
+    private static func headway(_ kmh: Double?, _ metres: Double?) -> Double? {
+        guard let kmh, (15...360).contains(kmh), let metres, (3...80).contains(metres) else { return nil }
+        return metres * 3.6 / kmh
+    }
+}
+
+/// Repeated detections cannot queue a backlog. A higher level can interrupt immediately.
+struct RiskGate {
+    private var last = [String: (time: Double, level: RiskLevel)]()
+    private var spoken = -Double.infinity
+    private var priority = 0
+
+    mutating func record(_ item: RiskNotice, at time: Double, cooldown: Double = 8) -> Bool {
+        guard time.isFinite else { return false }
+        if let prior = last[item.title], time - prior.time < cooldown,
+           item.level.rawValue <= prior.level.rawValue { return false }
+        last[item.title] = (time, item.level)
+        return true
+    }
+
+    mutating func maySpeak(_ item: RiskNotice, at time: Double, busy: Bool) -> Bool {
+        let higher = item.level.rawValue > priority
+        guard higher || (!busy && time - spoken >= 3) else { return false }
+        guard record(item, at: time) else { return false }
+        spoken = time
+        priority = item.level.rawValue
+        return true
+    }
 }
