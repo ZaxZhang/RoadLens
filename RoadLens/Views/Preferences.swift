@@ -4,6 +4,7 @@ struct Preferences: View {
     @EnvironmentObject var drive: Drive
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("showAnalysisStats") private var showStats = false
+    @AppStorage("minimalFocus") private var minimalFocus = false
     @AppStorage("demo3D") private var demo3D = true
     @AppStorage("monitor3D") private var monitor3D = false
     var body: some View {
@@ -35,6 +36,7 @@ struct Preferences: View {
                     Text("夜间").tag(2)
                 }.pickerStyle(.segmented)
                 Toggle("默认进入专注模式", isOn: $drive.preferFocus)
+                Toggle("专注模式收起控制栏", isOn: $minimalFocus)
             }
             Section {
                 Toggle("演示使用 3D 道路", isOn: $demo3D)

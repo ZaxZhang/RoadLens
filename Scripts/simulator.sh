@@ -25,7 +25,8 @@ trap cleanup EXIT
 failed=0
 launch_preview() {
   xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(zh-Hans)' \
-    -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus" -appearance "$theme"
+    -PreviewWide "$wide" -PreviewDemo "$demo" -preferFocus "$focus" -appearance "$theme" -minimalFocus "$minimal" -mapExpanded "$expanded" \
+    -musicLink "$playlist" -musicName "通勤歌单"
 }
 for model in iPhone-17 "iPhone-SE-3rd-generation" iPhone-17-Pro-Max; do
   if [[ "${SIM_DEVICE:-all}" != all && "${SIM_DEVICE:-all}" != "$model" ]]; then continue; fi
@@ -49,10 +50,12 @@ PY
   # A public landmark, never a tester's location.
   xcrun simctl privacy "$udid" grant location "$bundle"
   xcrun simctl location "$udid" set 31.2397,121.4900
-  for scene in start landscape night demo wide focus; do
-    wide=NO; demo=NO; focus=NO; theme=1
+  for scene in start landscape night demo wide focus expanded minimal; do
+    wide=NO; demo=NO; focus=NO; theme=1; expanded=NO; minimal=NO; playlist=""
     case "$scene" in
-      landscape) wide=YES ;;
+      landscape) wide=YES; playlist="https://music.163.com/playlist?id=123" ;;
+      expanded) wide=YES; expanded=YES ;;
+      minimal) wide=YES; demo=YES; focus=YES; minimal=YES; theme=2 ;;
       night) wide=YES; theme=2 ;;
       demo) demo=YES ;;
       wide) wide=YES; demo=YES ;;

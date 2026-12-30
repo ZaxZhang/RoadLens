@@ -7,6 +7,11 @@ struct StartScreen: View {
     @AppStorage("appearance") private var appearance = 0
     @AppStorage("preferAmap") private var preferAmap = false
 
+    @AppStorage("mapExpanded") private var expanded = false
+    @AppStorage("musicLink") private var musicLink = ""
+    @AppStorage("musicName") private var musicName = ""
+    @State private var failedLink = false
+
     var body: some View {
         GeometryReader { geo in
             let portrait = geo.size.height > geo.size.width
@@ -19,11 +24,11 @@ struct StartScreen: View {
                         clock
                         more
                     }
-                    HomeMap()
-                    HStack(spacing: 10) {
+                    HomeMap(expanded: $expanded)
+                    if !expanded { HStack(spacing: 10) {
                         tripCard
                         musicCard(compact: geo.size.width < 400)
-                    }.frame(height: compact ? 89 : 102)
+                    }.frame(height: compact ? 89 : 102) }
                     launch(compact: false).frame(height: compact ? 68 : 76)
                     dock(vertical: false).frame(height: 78)
                 }.padding(.horizontal, 14).padding(.vertical, 8)
@@ -31,13 +36,25 @@ struct StartScreen: View {
                 let sidebar = min(254, max(196, geo.size.width * 0.29))
                 HStack(spacing: 12) {
                     dock(vertical: true).frame(width: 73)
-                    HomeMap()
-                    VStack(spacing: 11) {
+                    HomeMap(expanded: $expanded)
+                    if expanded {
+                        VStack(spacing: 10) {
+                            more
+                            Spacer()
+                            Button { drive.sheet = .music } label: {
+                                Image(systemName: "music.note").frame(width: 48, height: 48).background(Color.slate, in: Circle())
+                            }.accessibilityLabel("音乐与歌单")
+                            Button { drive.align() } label: {
+                                Image(systemName: "road.lanes").font(.title2.bold()).foregroundStyle(.white)
+                                    .frame(width: 50, height: 64).background(Color.actionBlue, in: Capsule())
+                            }.accessibilityLabel("开始监测")
+                        }
+                    } else { VStack(spacing: 10) {
                         HStack { clock; Spacer(); more }
                         tripCard
                         musicCard(compact: false)
                         launch(compact: sidebar < 220)
-                    }.frame(width: sidebar)
+                    }.frame(width: sidebar) }
                 }.padding(10)
             }
         }
@@ -45,6 +62,10 @@ struct StartScreen: View {
         .buttonStyle(.plain)
         .background(LinearGradient(colors: [Color.canvasTop, Color.ink], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
         .disabled(drive.saving)
+        .alert("无法打开歌单", isPresented: $failedLink) {
+            Button("管理快捷方式") { drive.sheet = .music }
+            Button("取消", role: .cancel) {}
+        }
     }
 
     private var clock: some View {
@@ -56,6 +77,8 @@ struct StartScreen: View {
 
     private var more: some View {
         Menu {
+            Button { drive.sheet = .history } label: { Label("今日行程", systemImage: "flag.checkered") }
+            Button { drive.sheet = .music } label: { Label("音乐与歌单", systemImage: "music.note.list") }
             Button { drive.demo() } label: { Label("体验演示", systemImage: "play.circle") }
             Button { drive.reload(); drive.sheet = .review } label: { Label("离线视频分析", systemImage: "film") }
             Picker("识别性能", selection: $drive.analysisMode) {
@@ -96,21 +119,34 @@ struct StartScreen: View {
     }
 
     private func musicCard(compact: Bool) -> some View {
-        Button { drive.sheet = .music } label: {
-            HStack(spacing: compact ? 7 : 11) {
-                Image(systemName: "waveform").font(.system(size: 22, weight: .bold))
-                    .frame(width: compact ? 40 : 46, height: compact ? 40 : 46).foregroundStyle(.white)
-                    .background(LinearGradient(colors: [.pink, .purple], startPoint: .bottomLeading, endPoint: .topTrailing),
-                                in: RoundedRectangle(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("网易云音乐").font(.system(size: 15, weight: .semibold))
-                    Text("音乐与歌单").font(.system(size: 12)).foregroundStyle(Color.mist)
-                }
-                Spacer(minLength: 0)
-                if !compact { Image(systemName: "arrow.up.right").font(.caption.bold()).foregroundStyle(Color.mist) }
-            }.lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, compact ? 9 : 13)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).panel()
-        }
+        let link = Companions.musicLink(musicLink)
+        let title = musicName.isEmpty ? "我的歌单" : musicName
+        return HStack(spacing: 0) {
+            Button {
+                guard drive.mode == .parked else { return }
+                guard let link else { drive.sheet = .music; return }
+                UIApplication.shared.open(link, options: [:]) { ok in failedLink = !ok }
+            } label: {
+                HStack(spacing: compact ? 6 : 10) {
+                    Image(systemName: link == nil ? "music.note" : "arrow.up.right")
+                        .font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: compact ? 34 : 40, height: compact ? 34 : 40)
+                        .background(LinearGradient(colors: [.pink, .red], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(link == nil ? "网易云音乐" : title).font(.system(size: 15, weight: .semibold))
+                        Text(link == nil ? "添加常用歌单" : "打开歌单").font(.system(size: 12)).foregroundStyle(Color.mist)
+                    }
+                    Spacer(minLength: 0)
+                }.lineLimit(1).minimumScaleFactor(0.75).padding(.leading, compact ? 9 : 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle())
+            }
+            if link != nil {
+                Button { drive.sheet = .music } label: {
+                    Image(systemName: "music.note.list").font(.body.weight(.medium))
+                        .frame(width: 44, height: 48).contentShape(Rectangle())
+                }.accessibilityLabel("管理音乐快捷方式")
+            }
+        }.panel()
     }
 
     private func launch(compact: Bool) -> some View {
@@ -158,6 +194,7 @@ struct StartScreen: View {
 }
 
 private struct HomeMap: View {
+    @Binding var expanded: Bool
     @EnvironmentObject var drive: Drive
     @Environment(\.scenePhase) private var phase
     @AppStorage("preferAmap") private var preferAmap = false
@@ -198,13 +235,26 @@ private struct HomeMap: View {
                         .font(.system(size: 19, weight: .semibold)).foregroundStyle(Color.ocean)
                         .frame(width: 46, height: 46).background(.regularMaterial, in: Circle())
                 }.accessibilityLabel("回到我的位置")
+                Button { expanded.toggle() } label: {
+                    Image(systemName: expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 46, height: 46).background(.regularMaterial, in: Circle())
+                }.accessibilityLabel(expanded ? "恢复座舱" : "展开地图")
             }.padding(12).shadow(color: .black.opacity(0.12), radius: 6, y: 3)
         }
         .overlay(alignment: .bottom) {
             if let plan {
                 Button { showRoute() } label: {
-                    Text(String(format: "%.1f km  ·  预计 %d 分钟", plan.route.distance / 1000, max(1, Int(ceil(plan.route.expectedTravelTime / 60)))))
-                        .font(.subheadline.bold()).padding(12).background(.regularMaterial, in: Capsule())
+                    TimelineView(.everyMinute) { tick in
+                        let duration = plan.route.expectedTravelTime
+                        let arrival = Trip.timeOfDay(tick.date.addingTimeInterval(duration))
+                        HStack(spacing: 9) {
+                            Text(arrival + " 到达").foregroundStyle(Color.ocean)
+                            Divider().frame(height: 16)
+                            Text(String(format: "%d 分钟 · %.1f km", max(1, Int(ceil(duration / 60))), plan.route.distance / 1000))
+                        }.font(.subheadline.bold()).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(12).background(.regularMaterial, in: Capsule())
+                    }
                 }.padding(.bottom, 36)
             } else if drive.location == nil {
                 Button { locate() } label: {

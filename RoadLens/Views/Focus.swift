@@ -19,6 +19,7 @@ struct FocusView: View {
     @AppStorage("monitor3D") private var monitor3D = false
     @EnvironmentObject var drive: Drive
     @State private var ending = false
+    @AppStorage("minimalFocus") private var minimal = false
     private var demo: Bool { drive.mode == .demo }
 
     var body: some View {
@@ -47,14 +48,14 @@ struct FocusView: View {
                 .position(x: w / 2, y: tall ? h * 0.46 : viewHeight / 2)
                 VStack(spacing: 4) {
                     status
-                    if tall { EventStrip() }
-                    PerformanceBadge()
+                    if w <= 504 { EventStrip() }
+                    if !minimal { PerformanceBadge() }
                     Spacer(minLength: 0)
                     if tall {
                         readout(font: 71)
                             .padding(.bottom, 12)
                     }
-                    controls
+                    controls(compact: !tall && w < 760)
                 }.padding(.horizontal, 12).padding(.vertical, 10)
                     .background(LinearGradient(stops: [
                         .init(color: .ink.opacity(0.93), location: 0), .init(color: .clear, location: 0.22),
@@ -120,28 +121,35 @@ struct FocusView: View {
         }
     }
 
-    private var controls: some View {
-        HStack(spacing: 8) {
-            Button { drive.focus = false } label: { control("gauge.with.dots.needle.50percent", "仪表") }
-            if demo {
-                Menu {
-                    Button("自动轮播") { drive.chooseScene(nil) }
-                    ForEach(0..<6, id: \.self) { i in
-                        Button(["巡航", "跟车", "偏离", "路口", "排队", "切入"][i]) { drive.chooseScene(i) }
+    private func controls(compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 8) {
+            Button { minimal.toggle() } label: {
+                Image(systemName: minimal ? "ellipsis" : "chevron.down")
+                    .font(.body.bold()).frame(width: 44, height: 48)
+                    .background(.ultraThinMaterial, in: Capsule())
+            }.accessibilityLabel(minimal ? "展开控制栏" : "收起控制栏")
+            if !minimal {
+                Button { drive.focus = false } label: { control("gauge.with.dots.needle.50percent", "仪表") }
+                if demo {
+                    Menu {
+                        Button("自动轮播") { drive.chooseScene(nil) }
+                        ForEach(0..<6, id: \.self) { i in
+                            Button(["巡航", "跟车", "偏离", "路口", "排队", "切入"][i]) { drive.chooseScene(i) }
+                        }
+                    } label: { control("rectangle.stack", "场景") }
+                } else if drive.allowRecording {
+                    Button { drive.toggleRecording() } label: {
+                        control(drive.recording ? "stop.circle.fill" : "record.circle", drive.recording ? "停录" : "录像")
                     }
-                } label: { control("rectangle.stack", "场景") }
-            } else if drive.allowRecording {
-                Button { drive.toggleRecording() } label: {
-                    control(drive.recording ? "stop.circle.fill" : "record.circle", drive.recording ? "停录" : "录像")
-                }
-                if drive.recording {
-                    Button { drive.protectManually() } label: {
-                        control(drive.pinned ? "lock.fill" : "lock.open", drive.pinned ? "已保护" : "保护")
-                    }.disabled(drive.pinned)
                 }
             }
-            Spacer()
-            if !demo {
+            Spacer(minLength: 0)
+            if drive.recording && !demo {
+                Button { drive.protectManually() } label: {
+                    control(drive.pinned ? "lock.fill" : "lock.open", drive.pinned ? "已保护" : "保护")
+                }.disabled(drive.pinned)
+            }
+            if !demo && !minimal {
                 Button { drive.settings.speak.toggle() } label: {
                     control(drive.settings.speak ? "speaker.wave.2.fill" : "speaker.slash.fill", drive.settings.speak ? "语音开" : "语音关")
                 }
