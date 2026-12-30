@@ -228,6 +228,7 @@ private struct Stable<T: Equatable> {
 struct RoadTracker {
     private var previousLights: CGRect?
     private var stripeSearch = StripeSearch()
+    private var paintHistory = ReplayPaintHistory()
     private var replayHorizon = ReviewHorizon()
     private var calibration = LaneCalibration()
     private var motion = VisualMotion()
@@ -260,6 +261,7 @@ struct RoadTracker {
         var lanes: Lanes?
         let seeds = [mount.horizon] + (mount.calibrated ? [] : [0.46, 0.36, 0.56].filter { abs($0 - mount.horizon) > 0.025 })
         var alternatives = [Lanes]()
+        var singles = [Boundary]()
         let scan = mount.reviewBottom != nil && !mount.calibrated
         for seed in (scan ? seeds + [0.54] : seeds) {
             if mount.reviewBottom != nil {
@@ -268,6 +270,7 @@ struct RoadTracker {
                     alternatives.append(pair)
                     if lanes == nil { lanes = pair }
                 }
+                if scan { singles += [l, r].compactMap { $0 } }
                 if result.markings.isEmpty, (l == nil) != (r == nil) {
                     result.markings = [l, r].compactMap { $0 }
                 }
@@ -278,7 +281,21 @@ struct RoadTracker {
         }
         if scan, let hint = replayHorizon.observe(alternatives, time: now) {
             result.horizonHint = hint
-            lanes = alternatives.min { abs($0.vanishingY - hint) < abs($1.vanishingY - hint) }
+        }
+        if scan {
+            if let hint = result.horizonHint {
+                alternatives.sort { abs($0.vanishingY - hint) < abs($1.vanishingY - hint) }
+            }
+            let bottom = result.visibleBottom
+            let selected = paintHistory.select(alternatives, singles: singles, now: now) { prior in
+                return [prior.vanishingY, prior.vanishingY - 0.04].flatMap { seed -> [Boundary] in
+                    let (l, r) = pixels.candidates(horizon: seed, ignoring: cars,
+                                                   bottom: min(bottom, 0.76), compact: true)
+                    return [l, r].compactMap { $0 }
+                }
+            }
+            result.markings = selected
+            lanes = selected.count == 2 ? Lanes(left: selected[0], right: selected[1]) : nil
         }
         if let lanes {
             result.markings = [lanes.left, lanes.right]
@@ -520,5 +537,46 @@ extension Pixels {
         guard slope*line.slope > 0, abs(slope-line.slope) < 0.30,
               best.allSatisfy({ abs($0.x - a.x - slope*($0.y-a.y))*w < 4 }) else { return nil }
         return StripeFragment(start: a, end: b)
+    }
+}
+// A passing vehicle can form a convincing edge for several frames.
+// Compare current paint fits at two depths. Never draw the reference itself.
+struct ReplayPaintHistory {
+    private var previous: Lanes?
+    private var confirmed = -Double.infinity
+
+    mutating func select(_ pairs: [Lanes], singles: [Boundary], now: Double,
+                         rescan: (Lanes) -> [Boundary]) -> [Boundary] {
+        guard let prior = previous, now > confirmed, now - confirmed <= 0.35 else {
+            previous = pairs.first
+            confirmed = now
+            if let first = pairs.first { return [first.left, first.right] }
+            return Array(singles.prefix(1))
+        }
+        func agrees(_ line: Boundary) -> Bool {
+            let old = line.slope < 0 ? prior.left : prior.right
+            return abs(line.x(0.75) - old.x(0.75)) < 0.035 &&
+                abs(line.x(0.62) - old.x(0.62)) < 0.028
+        }
+        if let pair = pairs.first(where: { agrees($0.left) && agrees($0.right) }) {
+            previous = pair
+            confirmed = now
+            return [pair.left, pair.right]
+        }
+        let options = (pairs.flatMap { [$0.left, $0.right] } + singles + rescan(prior)).filter(agrees)
+        guard let first = options.first else { return [] }
+        if let other = options.first(where: { $0.slope * first.slope < 0 }) {
+            let l = first.slope < 0 ? first : other
+            let r = first.slope < 0 ? other : first
+            let pair = Lanes(left: l, right: r)
+            if abs(pair.vanishingY - prior.vanishingY) < 0.035,
+               abs(l.x(pair.vanishingY) - 0.5) < 0.09,
+               (0.39...1.29).contains(pair.width(1)) {
+                previous = pair
+                confirmed = now
+                return [l,r]
+            }
+        }
+        return [first]
     }
 }

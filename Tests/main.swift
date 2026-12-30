@@ -840,5 +840,23 @@ do {
     budget.record(age: 0.1, failed: true)
     expect(budget.downgraded, "failed inference falls back immediately")
 }
+do {
+    var history = ReplayPaintHistory()
+    let left = Boundary(slope: -0.7, intercept: 0.822)
+    let right = Boundary(slope: 0.7, intercept: 0.178)
+    let edge = Boundary(slope: 1.2, intercept: -0.052)
+    let clean = Lanes(left: left, right: right)
+    let passing = Lanes(left: left, right: edge)
+    let initial = history.select([clean], singles: [], now: 1) { _ in [] }
+    expect(initial.count == 2, "replay accepts an initial pair")
+    let one = history.select([passing], singles: [], now: 1.05) { _ in [] }
+    expect(one.count == 1 && one.first?.slope == left.slope, "reject displaced truck edge while keeping left paint")
+    let empty = history.select([], singles: [], now: 1.1) { _ in [] }
+    expect(empty.isEmpty, "history never paints a missing line")
+    let recovered = history.select([passing], singles: [], now: 1.15) { _ in [right] }
+    expect(recovered.count == 2 && recovered.last?.slope == right.slope, "rescan must supply current right paint")
+    let changed = history.select([passing], singles: [], now: 1.6) { _ in [] }
+    expect(changed.count == 2, "expired history allows new road geometry")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
