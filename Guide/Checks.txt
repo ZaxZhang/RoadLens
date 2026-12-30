@@ -344,7 +344,13 @@ PASS single marking does not imply a lane
 PASS no dim road fill
 PASS misaligned geometry has no road fill
 PASS overlapping traces cannot create a corridor
-346/346 checks passed
+PASS event review warms up two seconds of tracking
+PASS event review stops at recorded PTS with rounding tolerance
+PASS event review handles a skipped timestamp
+PASS event progress stays in bounds
+PASS early events start at the video beginning
+PASS first frame event needs no warm up
+352/352 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

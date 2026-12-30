@@ -982,5 +982,16 @@ do {
     let crossed = PaintTrace(index:1,style:.solid,points:a.points,bend:0)
     expect(RoadRibbon(RoadState(lanes:lines,traces:[a,crossed])).fill.isEmpty, "overlapping traces cannot create a corridor")
 }
+do {
+    let target = EventReview(mark:ReviewMark(time:39.5666666667,title:"疑似前车左移"))
+    expect(abs(target.start-37.5666666667) < 0.00001, "event review warms up two seconds of tracking")
+    expect(!target.reached(39.54) && target.reached(1187.0/30), "event review stops at recorded PTS with rounding tolerance")
+    expect(target.reached(39.6) && !target.reached(.nan), "event review handles a skipped timestamp")
+    expect(target.progress(20) == 0 && target.progress(45) == 1, "event progress stays in bounds")
+    let early = EventReview(mark:ReviewMark(time:0.2,title:"疑似行人"))
+    expect(early.start == 0 && early.progress(0.1) == 0.5, "early events start at the video beginning")
+    let first = EventReview(mark:ReviewMark(time:0,title:"首帧"))
+    expect(first.reached(0) && first.progress(0).isFinite, "first frame event needs no warm up")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

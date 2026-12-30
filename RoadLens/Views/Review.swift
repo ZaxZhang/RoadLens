@@ -66,6 +66,7 @@ private struct ReviewPlayer: View {
     @State private var fov = 68.0
     @State private var log = ReviewLog()
     @State private var viewMode = 1
+    @State private var eventReview: EventReview?
     @State private var expanded = false
     @State private var details = false
     @State private var tuning = false
@@ -113,7 +114,9 @@ private struct ReviewPlayer: View {
         .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { height = drive.settings.height; horizon = drive.settings.horizon }
         .task(id: request) { await run() }
-        .onChange(of: phase) { _, value in if value != .active { playing = false } }
+        .onChange(of: phase) { _, value in
+            if value != .active { playing = false; eventReview = nil }
+        }
     }
 
     private var expandButton: some View {
@@ -129,7 +132,7 @@ private struct ReviewPlayer: View {
     private var transport: some View {
         HStack(spacing:12) {
             Button {
-                if playing { playing = false }
+                if playing { playing = false; eventReview = nil }
                 else if ended { seek(0, play: true) }
                 else { playing = true; request += 1 }
             } label: {
@@ -153,6 +156,7 @@ private struct ReviewPlayer: View {
                     Text(f.road.condition.rawValue).foregroundStyle(.orange)
                 } else if let first = f.observations.first { Text(first).foregroundStyle(.orange) }
             }
+            if let eventReview { eventStatus(eventReview) }
             transport.frame(maxWidth:530)
         }.font(.subheadline.bold()).foregroundStyle(.white)
             .padding(.horizontal,18).padding(.bottom,8).padding(.top,12)
@@ -172,6 +176,7 @@ private struct ReviewPlayer: View {
                     (calibrated ? "缺少可靠车道或目标数据，已显示座舱画面" : "请在识别与标定中核对参数并启用估距，当前显示座舱"))
                     .font(.caption).foregroundStyle(.secondary)
             }
+            if let eventReview { eventStatus(eventReview) }
             transport
             HStack {
                 Text(String(format: "%.3f s", cursor))
@@ -215,22 +220,41 @@ private struct ReviewPlayer: View {
         }.frame(maxWidth:.infinity,alignment:.leading)
     }
 
+    private func eventStatus(_ event: EventReview) -> some View {
+        let found = event.reached(cursor) && frame != nil
+        return VStack(alignment:.leading, spacing:5) {
+            HStack {
+                Image(systemName:found ? "bookmark.fill" : "scope")
+                Text(event.mark.title).lineLimit(1)
+                Spacer()
+                Text(found ? "已定位" : "正在回看").font(.caption)
+                Text(String(format:"%.2f s",event.mark.time)).monospacedDigit()
+            }.font(.subheadline.weight(.medium))
+            if !found {
+                ProgressView(value:event.progress(cursor)).tint(.teal)
+            } else if frame?.observations.contains(event.mark.title) != true {
+                Text("原记录位置 · 本次未再次识别该事件").font(.caption).foregroundStyle(Color.caution)
+            }
+        }
+    }
+
     private var timeline: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("事件回看 · \(log.marks.count)", systemImage: "bookmark.fill").font(.headline)
-            Text("暂停后点事件回看前 1 秒。仅保留本次分析最近 100 条，均需人工核实。")
+            Text("点事件会从前 2 秒开始重新分析，停在记录帧。保留最近 100 条，需人工核实。")
                 .font(.caption).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack {
                     ForEach(log.marks) { mark in
                         Button {
                             viewMode = 1
-                            seek(max(0, mark.time - 1))
+                            let event = EventReview(mark: mark)
+                            seek(event.start, play: true, event: event)
                         } label: {
                             VStack(alignment: .leading) {
                                 Text(mark.title).font(.subheadline.bold())
                                 Text(String(format: "%.2f s", mark.time)).font(.caption.monospacedDigit())
-                            }.padding(10).background(Color.ocean.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                            }.padding(10).background(Color.ocean.opacity(eventReview?.mark.id == mark.id ? 0.25 : 0.10), in: RoundedRectangle(cornerRadius: 12))
                         }.disabled(busy || failed)
                     }
                 }
@@ -335,13 +359,16 @@ private struct ReviewPlayer: View {
         }.font(.subheadline).disabled(busy || failed)
     }
 
-    private func seek(_ seconds: Double, play: Bool = false) {
+    private func seek(_ seconds: Double, play: Bool = false, event: EventReview? = nil) {
+        eventReview = event
         lastHint = nil
         start = min(seconds, max(0, length - 0.1))
+        cursor = start ?? 0
         log.discontinuity(); frame = nil; playing = play; busy = true; request += 1
     }
 
     @MainActor private func run() async {
+        if let eventReview, eventReview.reached(cursor), frame != nil { self.eventReview = nil }
         busy = true
         defer { if !Task.isCancelled { busy = false; playing = false } }
         #if DEBUG && targetEnvironment(simulator)
@@ -370,14 +397,18 @@ private struct ReviewPlayer: View {
             repeat {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
-                guard let next else { ended = true; break }
+                guard let next else { ended = true; eventReview = nil; break }
                 if let y = next.road.horizonHint { lastHint = y }
                 if next.road.condition.blocksVision { lastHint = nil }
                 frame = next; cursor = next.time
-                log.record(next.observations, at: next.time)
+                if let event = eventReview {
+                    if event.reached(next.time) { playing = false; break }
+                } else {
+                    log.record(next.observations, at: next.time)
+                }
                 if playing { try await Task.sleep(for: .milliseconds(20)) }
             } while playing
-        } catch { if !Task.isCancelled { failed = true } }
+        } catch { if !Task.isCancelled { eventReview = nil; failed = true } }
     }
 }
 

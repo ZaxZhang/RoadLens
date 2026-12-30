@@ -156,3 +156,14 @@ struct ReplayLateralWatch {
         return result
     }
 }
+
+/// Event times come from the decoded image PTS, not from the playback clock.
+struct EventReview {
+    let mark: ReviewMark
+    var start: Double { max(0, mark.time - 2) }
+    func reached(_ time: Double) -> Bool { time.isFinite && time + 0.000001 >= mark.time }
+    func progress(_ time: Double) -> Double {
+        guard time.isFinite, mark.time > start else { return 0 }
+        return min(1,max(0,(time-start)/(mark.time-start)))
+    }
+}
