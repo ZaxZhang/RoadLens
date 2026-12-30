@@ -815,5 +815,7 @@ let decodedVision = try! JSONDecoder().decode(Trip.self, from: JSONEncoder().enc
 expect(decodedVision.vision == summaryVision && Trip.csv([recordedVision]).contains(",0.65,0.30,0.20"), "history and CSV retain vision times")
 let legacyVisionTrip = try! JSONDecoder().decode(Trip.self, from: JSONEncoder().encode(trip))
 expect(legacyVisionTrip.vision == nil && Trip.csv([legacyVisionTrip]).contains(",,,\r\n"), "absent coverage is unknown on old trips")
+expect(Driving.speed(mps: 18, accuracy: 2, age: 1.6) != nil, "current GPS boundary is accepted")
+expect(Driving.speed(mps: 18, accuracy: 2, age: 1.61) == nil, "stale GPS is rejected before display")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

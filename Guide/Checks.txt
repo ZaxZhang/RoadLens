@@ -292,7 +292,9 @@ PASS no overlapping, dim, delayed or stale coverage
 PASS summary does not double-count held readings
 PASS history and CSV retain vision times
 PASS absent coverage is unknown on old trips
-294/294 checks passed
+PASS current GPS boundary is accepted
+PASS stale GPS is rejected before display
+296/296 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345
