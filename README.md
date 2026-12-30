@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-30 17:47 | [v1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) | 短标线回放与估距敏感度 |
 | 2026-12-30 17:18 | [v1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) | 前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。 |
 | 2026-12-30 17:05 | [v1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) | 回放默认切换到 YOLOX M，实时保留 Tiny，增加过期和异常视觉数据清理。 |
 | 2026-12-30 16:52 | [v1.7.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) | 回放增加多帧地平线建议和可选的侧方成排亮点标注。 |
 | 2026-12-30 16:27 | [v1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) | 增加回放弱光车辆复检、弱对比标线网络、机位一致性检查和有效片段位移。 |
-| 2026-12-30 15:20 | [v1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) | 过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
