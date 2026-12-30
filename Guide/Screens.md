@@ -1,6 +1,16 @@
-# 路眸 0.6 · 道路视图与地图座舱
+# 路眸 1.4 · 道路视图与地图座舱
 
-[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
+[下载预览版](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) · [自签与安装](SE3.md) · [查看使用指南](GettingStarted.md)
+
+## 1.4 座舱
+
+来自[构建 18 模拟器任务](https://github.com/ZaxZhang/RoadLens/actions/runs/52655959773)的 iPhone 17。使用模拟位置、示例歌单和演示车速。三款设备共生成 24 张截图，任务上传截图后超时，GitHub 显示已取消。
+
+![歌单快捷入口](Cockpit-landscape.jpg)
+
+![展开地图](Cockpit-expanded.jpg)
+
+![收起控制栏后的专注模式](Cockpit-minimal.jpg)
 
 ## 3D 模拟跟车
 

@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) · 2026-12-30 10:28（北京时间）
+
+**摘要**　首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。
+
+- 布局选择保存在本机。网易云播放仍由外部应用或网页处理。
+- [构建 18](https://github.com/ZaxZhang/RoadLens/actions/runs/52654802551)通过 202 项核心检查。[模拟器检查](https://github.com/ZaxZhang/RoadLens/actions/runs/52655959773)。未实车验证。
+
 ## [1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) · 2026-12-30 08:24（北京时间）
 
 **摘要**　新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。

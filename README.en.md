@@ -3,7 +3,7 @@
 <p align="center"><a href="README.md">简体中文</a> · <a href="README.md#更新日志">Release history</a> · <a href="Guide/Build.md">Build guide (中文)</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">Apache 2.0</a></p>
 
 <p align="center">
-  <img src="Guide/WideHome.png" width="820" alt="Apple Maps home screen in day mode with simulated location">
+  <img src="Guide/Cockpit-landscape.jpg" width="820" alt="Apple Maps home screen in day mode with simulated location">
   <br><sub>iPhone 17 simulator with a simulated location · <a href="Guide/Screens.md">Portrait and landscape screenshots</a> · Simplified Chinese UI and voice</sub>
 </p>
 
@@ -12,11 +12,11 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.3.0-alpha.1/RoadLens-1.3.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.4.0-alpha.1/RoadLens-1.4.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
-Version 1.3 alpha supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+Version 1.4 alpha supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
 
 A user reported successful installation of an earlier build on iPhone 17 with iOS 27.2.1. They have not tested the monitoring features in a vehicle. The new build needs separate hardware testing.
 
@@ -49,6 +49,10 @@ Pause analysis and tap an event to seek to roughly one second before it. The loc
 ### Camera checks
 
 Extract the [synthetic test clip](Guide/RoadLens-Check.zip) and import it into offline review. It covers darkness, overexposure, a flat field, lack of detail and recovery. During camera use the app compares gravity and rotation with lane geometry. This is an experimental check, sensitive to road grade and unable to reliably detect translation or yaw. Motion samples stay in memory. Disable motion checks under 设置 → 相机自检.
+
+## Expanded map and minimal focus
+
+Tap the diagonal arrows to expand or restore the map. The home music card opens a saved NetEase playlist externally. The list icon manages the shortcut. Collapse the Focus controls with the down arrow and restore them with the ellipsis. Warnings, speed, exit and clip protection during recording remain available.
 
 ## Analysis modes and camera position
 

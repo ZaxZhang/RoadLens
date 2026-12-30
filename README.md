@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="Guide/WideHome.png" alt="日间手机座舱，Apple 地图、导航、音乐与行车监测" width="820">
+  <img src="Guide/Cockpit-landscape.jpg" alt="日间手机座舱，Apple 地图、导航、音乐与行车监测" width="820">
   <br><sub>iPhone 17 模拟器 · 使用模拟定位　<a href="Guide/Screens.md">查看日间、夜间与仪表截图</a></sub>
 </p>
 
@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.3.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.3.0-alpha.1/RoadLens-1.3.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.4.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.4.0-alpha.1/RoadLens-1.4.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 大地图与极简专注模式 |
+| 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。 |
 | 2026-12-30 08:24 | [v1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) | 新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。 |
 | 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。 |
 | 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 大地图与极简专注模式
+
+点地图右上角的双箭头展开或恢复布局。首页记住上次选择，展开后可从「…」进入今日行程或音乐。保存网易云歌单后，点首页歌单名直接打开，点列表图标管理快捷方式。
+
+专注模式左下角可收起控制栏，再点「…」恢复。保留速度、提醒、结束键和录制中的保护键。[查看界面](Guide/Screens.md)
 
 ## 调整分析频率和镜头位置
 
