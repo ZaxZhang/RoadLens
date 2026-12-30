@@ -993,5 +993,25 @@ do {
     let first = EventReview(mark:ReviewMark(time:0,title:"首帧"))
     expect(first.reached(0) && first.progress(0).isFinite, "first frame event needs no warm up")
 }
+do {
+    var loop = ReviewLoop()
+    expect(!loop.setEnd(9) && !loop.active, "B requires A")
+    loop.setStart(.nan)
+    expect(loop.first == nil, "nonfinite start rejected")
+    loop.setStart(37.5)
+    loop.seek(39.56)
+    expect(loop.first == 37.5 && !loop.active, "scrubbing preserves pending start")
+    expect(!loop.setEnd(37.5) && !loop.setEnd(35), "empty or reversed loop rejected")
+    expect(loop.setEnd(39.5666666667) && loop.active, "forward interval activates loop")
+    expect(!loop.atEnd(39.53) && loop.atEnd(1187.0/30), "loop ends at the B presentation timestamp")
+    loop.seek(38)
+    expect(loop.active, "scrubbing inside loop preserves it")
+    loop.seek(40)
+    expect(!loop.active && loop.first == nil, "scrubbing outside exits loop")
+    loop.setStart(0)
+    _ = loop.setEnd(1)
+    loop.setStart(0.1)
+    expect(loop.first == 0.1 && loop.last == nil, "new A clears stale B")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

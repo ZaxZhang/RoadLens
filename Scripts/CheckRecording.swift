@@ -100,6 +100,22 @@ enum CheckRecording {
                 let seek = try await session.next(mount: Mount(calibrated: true), stationary: false)
                 precondition(seek?.measured == true && (seek?.time ?? 0) >= 0.49)
                 print("PASS \(height)p offline Core ML review, \(frames) decoded frames and seek")
+                var loop = ReviewLoop()
+                loop.setStart(0.5)
+                precondition(loop.setEnd(0.8))
+                var previous = [Double]()
+                for _ in 0..<2 {
+                    _ = try await session.open(clip.url, from: loop.first!)
+                    var times = [Double]()
+                    while let sample = try await session.next(mount: Mount(), stationary: false) {
+                        times.append(sample.time)
+                        if loop.atEnd(sample.time) { break }
+                    }
+                    precondition(times.count >= 2 && times[0] >= 0.49 && loop.atEnd(times.last!))
+                    precondition(previous.isEmpty || previous == times)
+                    previous = times
+                }
+                print("PASS \(height)p repeated A-B review produced identical video timestamps")
                 finished.signal()
             }
             precondition(finished.wait(timeout: .now() + 90) == .success)

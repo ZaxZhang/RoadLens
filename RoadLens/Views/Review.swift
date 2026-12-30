@@ -67,6 +67,8 @@ private struct ReviewPlayer: View {
     @State private var log = ReviewLog()
     @State private var viewMode = 1
     @State private var eventReview: EventReview?
+    @State private var segment = ReviewLoop()
+    @GestureState private var comparing = false
     @State private var expanded = false
     @State private var details = false
     @State private var tuning = false
@@ -79,7 +81,9 @@ private struct ReviewPlayer: View {
                 ZStack {
                     Color.black
                     if let frame {
-                        if viewMode == 2, let space = frame.road.space {
+                        if comparing {
+                            Image(decorative:frame.image,scale:1).resizable().scaledToFit()
+                        } else if viewMode == 2, let space = frame.road.space {
                             RoadWorld(space: space, edge: frame.road.edge)
                         } else {
                             ReviewPicture(frame: frame, mode: viewMode, showLights: showLights, hint: lastHint)
@@ -90,6 +94,17 @@ private struct ReviewPlayer: View {
                 }
                 .frame(width: expanded ? geo.size.width : (wide ? geo.size.width * 0.61 : geo.size.width),
                        height: expanded || wide ? geo.size.height : min(geo.size.height * 0.4, geo.size.width * 9/16))
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance:0).updating($comparing) { _, held, _ in
+                    held = !busy && viewMode != 0 && frame != nil
+                })
+                .overlay(alignment:.topLeading) {
+                    if comparing || segment.active {
+                        Text(comparing ? "原画" : "A–B 循环").font(.caption.bold()).foregroundStyle(.white)
+                            .padding(.horizontal,10).padding(.vertical,5).background(.black.opacity(0.65),in:Capsule()).padding(10)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .overlay(alignment: .topTrailing) { expandButton }
                 .overlay(alignment: .bottom) {
                     if expanded { expandedControls }
@@ -101,6 +116,7 @@ private struct ReviewPlayer: View {
                             if failed { Text("读取失败，请改用本机可播放的 MOV 或 MP4 文件。").foregroundStyle(Color.caution) }
                             if let frame {
                                 summary(frame)
+                                loopControls(frame)
                                 DisclosureGroup("分析详情", isExpanded: $details) { readings(frame).padding(.top,8) }
                             }
                             if !log.marks.isEmpty { timeline }
@@ -133,6 +149,7 @@ private struct ReviewPlayer: View {
         HStack(spacing:12) {
             Button {
                 if playing { playing = false; eventReview = nil }
+                else if segment.atEnd(cursor), let first = segment.first { seek(first, play:true) }
                 else if ended { seek(0, play: true) }
                 else { playing = true; request += 1 }
             } label: {
@@ -143,7 +160,10 @@ private struct ReviewPlayer: View {
             Slider(value: $cursor, in: 0...max(length, 0.01), onEditingChanged: { editing in
                 if !editing { seek(cursor) }
             }).disabled(busy || length <= 0).accessibilityLabel("定位视频时间").tint(.teal)
-            Button { request += 1 } label: {
+            Button {
+                if segment.atEnd(cursor), let first = segment.first { seek(first) }
+                else { request += 1 }
+            } label: {
                 Image(systemName:"forward.frame.fill").frame(width:44,height:44)
             }.disabled(busy || ended || failed).accessibilityLabel("下一帧")
         }.buttonStyle(.plain)
@@ -184,6 +204,42 @@ private struct ReviewPlayer: View {
                 Text(String(format: "%.1f s", length))
             }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
+    }
+
+    private func loopControls(_ current: ReviewFrame) -> some View {
+        VStack(alignment:.leading,spacing:6) {
+            HStack {
+                Button {
+                    segment.setStart(current.time)
+                    eventReview = nil
+                } label: {
+                    Label(segment.first == nil ? "设起点" : "重设",systemImage:"a.circle")
+                        .frame(minHeight:44)
+                }.disabled(busy || failed || ended)
+                Spacer()
+                if segment.active {
+                    Button("退出循环") { segment = ReviewLoop() }.frame(minHeight:44)
+                } else if let first = segment.first {
+                    Button {
+                        if segment.setEnd(current.time) { seek(first,play:true) }
+                    } label: {
+                        Label("循环",systemImage:"b.circle").frame(minHeight:44)
+                    }.disabled(busy || failed || current.time <= first)
+                    Button { segment = ReviewLoop() } label: {
+                        Image(systemName:"xmark.circle").frame(width:44,height:44)
+                    }.accessibilityLabel("清除起点")
+                }
+            }.font(.subheadline.weight(.medium))
+            if let first = segment.first {
+                if let last = segment.last {
+                    Text(String(format:"A %.3f  →  B %.3f s",first,last)).monospacedDigit()
+                } else {
+                    Text(String(format:"A %.3f s · 前进到终点，暂停后点 B 循环",first))
+                }
+            } else {
+                Text("暂停后按住画面看原画，松开恢复。设 A、B 两点可循环分析。")
+            }
+        }.font(.caption)
     }
 
     private func summary(_ f: ReviewFrame) -> some View {
@@ -360,9 +416,11 @@ private struct ReviewPlayer: View {
     }
 
     private func seek(_ seconds: Double, play: Bool = false, event: EventReview? = nil) {
+        if event != nil { segment = ReviewLoop() }
+        else { segment.seek(seconds) }
         eventReview = event
         lastHint = nil
-        start = min(seconds, max(0, length - 0.1))
+        start = segment.active ? seconds : min(seconds, max(0, length - 0.1))
         cursor = start ?? 0
         log.discontinuity(); frame = nil; playing = play; busy = true; request += 1
     }
@@ -395,20 +453,26 @@ private struct ReviewPlayer: View {
             }
             let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, inspectContinuity: inspectContinuity, detailedReview: detailedReview, showLightRows: showLights, reviewBottom: bottom)
             repeat {
+                if start == nil, frame != nil, segment.atEnd(cursor), let first = segment.first {
+                    length = try await session.open(url, from: first)
+                    try Task.checkCancellation()
+                    lastHint = nil
+                    log.discontinuity()
+                }
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
-                guard let next else { ended = true; eventReview = nil; break }
+                guard let next else { ended = true; eventReview = nil; segment = ReviewLoop(); break }
                 if let y = next.road.horizonHint { lastHint = y }
                 if next.road.condition.blocksVision { lastHint = nil }
                 frame = next; cursor = next.time
                 if let event = eventReview {
                     if event.reached(next.time) { playing = false; break }
-                } else {
+                } else if !segment.active {
                     log.record(next.observations, at: next.time)
                 }
                 if playing { try await Task.sleep(for: .milliseconds(20)) }
             } while playing
-        } catch { if !Task.isCancelled { eventReview = nil; failed = true } }
+        } catch { if !Task.isCancelled { segment = ReviewLoop(); eventReview = nil; failed = true } }
     }
 }
 

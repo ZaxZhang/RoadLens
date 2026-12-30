@@ -167,3 +167,32 @@ struct EventReview {
         return min(1,max(0,(time-start)/(mark.time-start)))
     }
 }
+
+/// A and B are decoded video timestamps. The loop never uses wall-clock time.
+struct ReviewLoop {
+    private(set) var first: Double?
+    private(set) var last: Double?
+    var active: Bool { first != nil && last != nil }
+
+    mutating func setStart(_ time: Double) {
+        guard time.isFinite && time >= 0 else { return }
+        first = time
+        last = nil
+    }
+
+    mutating func setEnd(_ time: Double) -> Bool {
+        guard let first, time.isFinite, time > first else { return false }
+        last = time
+        return true
+    }
+
+    func atEnd(_ time: Double) -> Bool {
+        guard let last, time.isFinite else { return false }
+        return time + 0.000001 >= last
+    }
+
+    mutating func seek(_ time: Double) {
+        guard let first, let last else { return }
+        if !time.isFinite || time < first || time > last { self = Self() }
+    }
+}
