@@ -12,11 +12,11 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.2.0-alpha.1/RoadLens-1.2.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.3.0-alpha.1/RoadLens-1.3.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
-Version 1.2 alpha supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
+Version 1.3 alpha supports portrait and landscape for the home screen, routes, recordings and demo. Monitoring requires landscape. Disable Portrait Orientation Lock before mounting, then choose either side. Orientation stays fixed during calibration and monitoring.
 
 A user reported successful installation of an earlier build on iPhone 17 with iOS 27.2.1. They have not tested the monitoring features in a vehicle. The new build needs separate hardware testing.
 
@@ -49,6 +49,10 @@ Pause analysis and tap an event to seek to roughly one second before it. The loc
 ### Camera checks
 
 Extract the [synthetic test clip](Guide/RoadLens-Check.zip) and import it into offline review. It covers darkness, overexposure, a flat field, lack of detail and recovery. During camera use the app compares gravity and rotation with lane geometry. This is an experimental check, sensitive to road grade and unable to reliably detect translation or yaw. Motion samples stay in memory. Disable motion checks under 设置 → 相机自检.
+
+## Analysis modes and camera position
+
+Choose Auto, Performance, Balanced or Economy from the home menu. Settings can show live analysis throughput, average latency and iOS thermal state. These readings exclude demo scenes and recording FPS. Enter the measured lateral lens displacement per vehicle to adjust lane-edge cues and the 3D projection. Positive values mean right when facing forward.
 
 ## Vision performance
 

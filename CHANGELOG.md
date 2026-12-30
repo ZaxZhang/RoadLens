@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) · 2026-12-30 08:24（北京时间）
+
+**摘要**　新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。
+
+- 首页菜单可切换档位，系统热状态和低电量限制优先。性能面板默认隐藏。
+- [构建 17](https://github.com/ZaxZhang/RoadLens/actions/runs/52644375706)通过 202 项核心检查。未真机测速或实车验证。
+
 ## [1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) · 2026-12-30 01:09（北京时间）
 
 **摘要**　实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。

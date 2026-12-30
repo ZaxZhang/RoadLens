@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.2.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.2.0-alpha.1/RoadLens-1.2.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.3.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.3.0-alpha.1/RoadLens-1.3.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 08:24 | [v1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) | 分析性能面板与镜头偏移校准 |
+| 2026-12-30 08:24 | [v1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) | 新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。 |
 | 2026-12-30 01:09 | [v1.2.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.2.0-alpha.1) | 实时和离线分析跳过无效画面推理，加速模型输出解码并复用车辆检测框。 |
 | 2026-12-29 22:50 | [v1.1.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.1.0-alpha.1) | 新增可选的车辆切入与快速接近提醒、3D 目标高亮和切入演示。 |
 | 2026-12-29 22:38 | [v1.0.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.0.0-alpha.1) | 新增可选的排队前车移动提醒和模拟排队场景。专注模式在车速旁显示估算跟车时距。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 调整分析频率和镜头位置
+
+首页「… → 识别性能」可选自动、高性能、均衡、省电。在「设置 → 识别性能」打开帧率与延迟显示后，停车校准和实时监测会显示分析 FPS、平均处理延迟及系统热状态。没有车时可在停车校准页对准清晰、有纹理的画面检查面板。演示不显示虚构的性能数据。
+
+支架偏向一侧时，在「设置 → 相机自检」填写后摄镜头相对车身中线的左右距离。按车型保存，影响车道边缘提醒和 3D 位置。[校准与读数说明](Guide/GettingStarted.md#性能面板与支架偏移)
 
 ## 视觉识别性能
 
