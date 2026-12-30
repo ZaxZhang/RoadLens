@@ -696,5 +696,26 @@ odometry.update(speed: 36, time: 1)
 expect(close(odometry.metres, 2), "integrate only contiguous measured intervals")
 let weakPaint = clear.map { $0 == 250 ? UInt8(63) : $0 }
 expect(reviewed(weakPaint, bottom: 0.76).lanes != nil, "learned scanline mask recovers low contrast paint")
+var horizonVotes = ReviewHorizon()
+let repeated = (0..<12).map { horizonVotes.observe([lines, lines], time: Double($0)/30) }
+expect(repeated[10] == nil && close(repeated[11], 0.46), "one horizon vote per frame with multiple seeds")
+expect(horizonVotes.observe([lines], time: 2) == nil, "seek resets replay horizon votes")
+var scattered = ReviewHorizon()
+for i in 0..<11 { _ = scattered.observe([], time: Double(i)/30) }
+expect(scattered.observe(Array(repeating: lines, count: 30), time: 0.4) == nil, "single frame cannot establish horizon")
+func rowCheck(_ xs: [Int], limit: Double) -> CGRect? {
+    var bytes = [UInt8](repeating: 30, count: 640*352*4)
+    for x in xs {
+        for y in 198...201 {
+            for col in x...x+4 { for c in 0...2 { bytes[(y*640+col)*4+c] = 230 } }
+        }
+    }
+    return bytes.withUnsafeBufferPointer {
+        Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352).lightRow(bottom: limit)
+    }
+}
+expect(rowCheck([340,360,395,455],limit: 0.76) != nil, "aligned side lights visible above hood")
+expect(rowCheck([340,360,395],limit: 0.76) == nil, "three points do not form a row")
+expect(rowCheck([340,360,395,455],limit: 0.55) == nil, "ignore lights below cutoff")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

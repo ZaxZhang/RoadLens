@@ -226,6 +226,8 @@ private struct Stable<T: Equatable> {
 }
 
 struct RoadTracker {
+    private var previousLights: CGRect?
+    private var replayHorizon = ReviewHorizon()
     private var calibration = LaneCalibration()
     private var motion = VisualMotion()
     private var lastTime = -Double.infinity
@@ -238,6 +240,7 @@ struct RoadTracker {
 
     mutating func analyze(_ pixels: Pixels, objects: [Detection]?, mount: Mount, now: Double) -> RoadState {
         if now <= lastTime || now - lastTime > 0.85 || mount != oldMount { self = RoadTracker() }
+        if now - lastTime > 0.2 { previousLights = nil }
         lastTime = now; oldMount = mount
         var result = RoadState()
         result.hasModel = objects != nil
@@ -250,19 +253,35 @@ struct RoadTracker {
         let cars = boxes.filter { !mount.probableHood($0) && $0.midY < limit }
         result.boxes = cars
         result.visibleBottom = min(0.94, limit)
+        if mount.reviewBottom != nil && mount.showLightRows {
+            result.lightRow = pixels.lightRow(bottom: result.visibleBottom, prior: previousLights)
+            previousLights = result.lightRow
+        }
         var lanes: Lanes?
         let seeds = [mount.horizon] + (mount.calibrated ? [] : [0.46, 0.36, 0.56].filter { abs($0 - mount.horizon) > 0.025 })
-        for seed in seeds {
+        var alternatives = [Lanes]()
+        let scan = mount.reviewBottom != nil && !mount.calibrated
+        for seed in (scan ? seeds + [0.54] : seeds) {
             if mount.reviewBottom != nil {
                 let (l, r) = pixels.candidates(horizon: seed, ignoring: cars, bottom: result.visibleBottom, compact: true)
-                if let l, let r { lanes = pixels.pair(l, r, seed) }
+                if let l, let r, let pair = pixels.pair(l, r, seed) {
+                    alternatives.append(pair)
+                    if lanes == nil { lanes = pair }
+                }
                 if result.markings.isEmpty, (l == nil) != (r == nil) {
                     result.markings = [l, r].compactMap { $0 }
                 }
             } else {
                 lanes = pixels.boundaries(horizon: seed, ignoring: cars)
             }
-            if let lanes { result.markings = [lanes.left, lanes.right]; break }
+            if lanes != nil && !scan { break }
+        }
+        if scan, let hint = replayHorizon.observe(alternatives, time: now) {
+            result.horizonHint = hint
+            lanes = alternatives.min { abs($0.vanishingY - hint) < abs($1.vanishingY - hint) }
+        }
+        if let lanes {
+            result.markings = [lanes.left, lanes.right]
         }
         result.lanes = lanes
         if !mount.calibrated {
@@ -390,5 +409,59 @@ struct PaintMonitor {
               let r = stable.first(where: { $0.index == 1 }),
               abs(l.bend-r.bend) < 0.06 else { return [] }
         return stable
+    }
+}
+
+extension Pixels {
+    // Bright points along the side of a passing vehicle can remain visible
+    // even when its outline is lost. They are also common on barriers.
+    func lightRow(bottom: Double, prior: CGRect? = nil) -> CGRect? {
+        guard width == 640, height == 352, bottom >= 0.60 else { return nil }
+        var points = [CGPoint]()
+        for y in 145..<min(256, Int(bottom*352)) {
+            var x = 12
+            while x < 628 {
+                let start = x
+                while x < 628 {
+                    let (r,g,b) = rgb(x,y)
+                    if min(r,g,b) < 148 || max(r,g,b) < 203 { break }
+                    x += 1
+                }
+                let length = x - start
+                if (2...34).contains(length) {
+                    let mid = (x + start)/2
+                    if abs(mid - 320) >= 16, light(mid,y-8) < 140, light(mid,y+8) < 155,
+                       !points.suffix(24).contains(where: { abs(Int($0.x)-mid) <= 5 && y-Int($0.y) < 8 }) {
+                        points.append(CGPoint(x: mid,y: y))
+                        if points.count > 90 { return nil }
+                    }
+                }
+                x += 1
+            }
+        }
+        guard points.count >= 4 else { return nil }
+        var best: CGRect?
+        var bestScore = 0.0
+        for sign in [-1.0, 1.0] {
+            let side = points.filter { ($0.x-320)*sign > 0 }.sorted { abs($0.x-320) < abs($1.x-320) }
+            for a in side where abs(a.x-320) < 146 {
+                for b in side where (b.x-a.x)*sign >= 86 && abs(b.y-a.y) <= 22 {
+                    let slope = (b.y-a.y)/(b.x-a.x)
+                    var last = a.x, count = 1
+                    for q in side where (q.x-last)*sign >= 9 && (b.x-q.x)*sign >= 0 {
+                        guard abs(q.y-a.y-slope*(q.x-a.x)) < 5 else { continue }
+                        if abs(q.x-last) > 100 { break }
+                        last = q.x; count += 1
+                    }
+                    guard count >= 4, last == b.x else { continue }
+                    let box = CGRect(x: min(a.x,b.x)/640, y: (min(a.y,b.y)-7)/352,
+                                     width: abs(b.x-a.x)/640, height: (abs(a.y-b.y)+14)/352)
+                    let overlap = prior.map { Decoder.iou(box, $0) } ?? 0
+                    let score = box.width + 0.25 * overlap
+                    if score > bestScore { best = box; bestScore = score }
+                }
+            }
+        }
+        return best
     }
 }

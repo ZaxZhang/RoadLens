@@ -42,6 +42,7 @@ struct Mount: Equatable {
     var detailedPaint = false
     var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
+    var showLightRows = false
     var reviewBottom: Double? = nil
 
     func probableHood(_ box: CGRect) -> Bool {
@@ -97,6 +98,8 @@ struct RoadState {
     var hasModel = true
     var suggestion: MountSuggestion?
     var visualSpeed: Double?
+    var lightRow: CGRect?
+    var horizonHint: Double?
     var poseMismatch = false
     var travelMetres = 0.0
     var nightCandidates = [CGRect]()

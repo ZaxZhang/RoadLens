@@ -58,6 +58,8 @@ private struct ReviewPlayer: View {
     @State private var stationary = false
     @State private var height = 1.3
     @State private var horizon = 0.46
+    @State private var showLights = false
+    @State private var lastHint: Double?
     @State private var bottom = 0.94
     @State private var fov = 68.0
     @State private var log = ReviewLog()
@@ -74,7 +76,7 @@ private struct ReviewPlayer: View {
                         if viewMode == 2, let space = frame.road.space {
                             RoadWorld(space: space, edge: frame.road.edge)
                         } else {
-                            ReviewPicture(frame: frame, overlay: viewMode != 0)
+                            ReviewPicture(frame: frame, overlay: viewMode != 0, showLights: showLights, hint: lastHint)
                         }
                     }
                     if busy && !playing { ProgressView().tint(.white) }
@@ -202,6 +204,11 @@ private struct ReviewPlayer: View {
     private var options: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
+            Toggle("标出侧方成排亮点", isOn: $showLights)
+                .onChange(of: showLights) { _, _ in seek(cursor) }
+            if showLights {
+                Text("粉色虚框仅标注亮点，可能来自车灯、护栏或反光，不计入车辆数。").font(.caption)
+            }
             Text("视频标定").font(.headline)
             Text("请核对原片参数，未知时保持关闭。初始高度和地平线来自当前车款，水平视场角为示例。修改仅用于本次回放。").font(.caption)
             if !calibrated {
@@ -215,6 +222,13 @@ private struct ReviewPlayer: View {
                         horizon = fit.horizon
                         seek(cursor)
                     }
+                }
+                if let y = lastHint {
+                    Button(String(format: "采用最近的多帧地平线 %.1f%%", y * 100)) {
+                        horizon = y
+                        seek(cursor)
+                    }
+                    Text("请先核对橙色虚线。此操作不修改镜头高度，也不会开启测量。").font(.caption)
                 }
                 Text(String(format: "连续分析平直道路后可提供建议，假设车道宽 %.2f m。请核实视场角及实际高度。", drive.laneWidth)).font(.caption)
                 Stepper(String(format: "镜头高度 %.2f m", height), value: $height, in: 0.8...2.4, step: 0.05)
@@ -233,6 +247,7 @@ private struct ReviewPlayer: View {
     }
 
     private func seek(_ seconds: Double, play: Bool = false) {
+        lastHint = nil
         start = min(seconds, max(0, length - 0.1))
         log.discontinuity(); frame = nil; playing = play; busy = true; request += 1
     }
@@ -246,11 +261,13 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 self.start = nil; ended = false
             }
-            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, reviewBottom: bottom)
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, showLightRows: showLights, reviewBottom: bottom)
             repeat {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
                 guard let next else { ended = true; break }
+                if let y = next.road.horizonHint { lastHint = y }
+                if next.road.condition.blocksVision { lastHint = nil }
                 frame = next; cursor = next.time
                 log.record(next.observations, at: next.time)
                 if playing { try await Task.sleep(for: .milliseconds(20)) }
@@ -262,6 +279,8 @@ private struct ReviewPlayer: View {
 private struct ReviewPicture: View {
     let frame: ReviewFrame
     let overlay: Bool
+    let showLights: Bool
+    let hint: Double?
     var body: some View {
         Image(decorative: frame.image, scale: 1).resizable().scaledToFit()
             .overlay {
@@ -271,6 +290,17 @@ private struct ReviewPicture: View {
                         let bottom = frame.road.visibleBottom
                         Rectangle().fill(Color.yellow.opacity(0.7)).frame(width: w, height: 1)
                             .position(x: w / 2, y: bottom * h)
+                        if showLights, let row = frame.road.lightRow {
+                            Rectangle().stroke(Color.pink, style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
+                                .frame(width: row.width*w, height: row.height*h)
+                                .position(x: row.midX*w, y: row.midY*h)
+                        }
+                        if let y = hint {
+                            Path { line in
+                                line.move(to: CGPoint(x: 0, y: y*h))
+                                line.addLine(to: CGPoint(x: w, y: y*h))
+                            }.stroke(Color.orange, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+                        }
                         if !frame.road.markings.isEmpty {
                             Path { path in
                                 for lane in frame.road.markings {

@@ -146,3 +146,32 @@ struct ReviewTravel {
         previous = (time, speed)
     }
 }
+
+/// Each replay frame has one vote per possible horizon. Multiple search seeds
+/// that find the same stripe must not multiply its support.
+struct ReviewHorizon {
+    private var frames = [[Double]]()
+    private var previous = -Double.infinity
+
+    mutating func observe(_ pairs: [Lanes], time: Double) -> Double? {
+        if time <= previous || time - previous > 0.65 { frames.removeAll() }
+        previous = time
+        let ys = pairs.filter {
+            (0.32...0.59).contains($0.vanishingY) && abs($0.offset) < 0.16 &&
+            abs($0.left.x($0.vanishingY) - 0.5) < 0.06
+        }.map(\.vanishingY)
+        frames.append(ys)
+        if frames.count > 24 { frames.removeFirst() }
+        guard !ys.isEmpty, frames.count >= 12 else { return nil }
+        var best = [Double]()
+        for seed in frames.joined() {
+            let votes = frames.compactMap { row in
+                row.min { abs($0 - seed) < abs($1 - seed) }
+            }.filter { abs($0 - seed) <= 0.010 }
+            if votes.count > best.count { best = votes }
+        }
+        guard best.count >= 10, best.count * 2 > frames.count else { return nil }
+        let y = best.sorted()[best.count / 2]
+        return ys.contains { abs($0 - y) <= 0.015 } ? y : nil
+    }
+}
