@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.5.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.5.0-alpha.1/RoadLens-1.5.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.6.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.6.0-alpha.1/RoadLens-1.6.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 12:37 | [v1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) | 缓弯与相邻标线 |
+| 2026-12-30 12:37 | [v1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) | 新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。 |
 | 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。 |
 | 2026-12-30 10:28 | [v1.4.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.4.0-alpha.1) | 首页新增大地图、路线预计到达时刻和歌单直达。专注模式支持收起控制栏。 |
 | 2026-12-30 08:24 | [v1.3.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.3.0-alpha.1) | 新增分析性能档位、帧率与延迟面板、分车型镜头横移补偿，细化近处 3D 车辆。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 体验缓弯与相邻标线
+
+点「… → 体验演示 → 弯道」，查看模拟缓弯和左虚右实标线。小屏请点「场景」选择。实拍时需在「设置 → 道路视图」开启「缓弯与相邻标线（实验）」。
+
+普通仪表显示标线估计类型。证据不足时显示待定或退回基础直线。该功能只改变显示，驾驶提醒和前车估距仍依赖基础直线。不得据此判断能否变道。
 
 ## 行人与两轮车
 

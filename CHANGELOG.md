@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) · 2026-12-30 12:37（北京时间）
+
+**摘要**　新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。
+
+- 调整小屏演示菜单，车距标签避开行人和两轮车图标。原有提醒算法保持不变。
+- [构建 20](https://github.com/ZaxZhang/RoadLens/actions/runs/52679483654)通过 221 项核心检查。未实车验证。
+
 ## [1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) · 2026-12-30 12:26（北京时间）
 
 **摘要**　新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。
