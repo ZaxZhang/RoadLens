@@ -42,6 +42,7 @@ struct Mount: Equatable {
     var detailedPaint = false
     var detectUsers = false
     var lateral = 0.0 // rear lens displacement in metres, positive to vehicle right
+    var inspectContinuity = false
     var detailedReview = false
     var modelName: String { reviewBottom != nil && detailedReview ? "RoadReview" : "RoadObjects" }
     var showLightRows = false
@@ -122,6 +123,7 @@ struct RoadState {
     var horizonHint: Double?
     var poseMismatch = false
     var travelMetres = 0.0
+    var continuityBoxes = [CGRect]()
     var nightCandidates = [CGRect]()
     var fragments = [StripeFragment]()
     var markings = [Boundary]()
@@ -191,6 +193,10 @@ enum Decoder {
         return extra
     }
 
+    static let reviewFloor = 0.22
+    static func reviewDetections(_ value: (Int, Int) -> Double) -> [Detection] {
+        decodeRows(vehicleFloor: reviewFloor, skip: { _ in false }, value: value)
+    }
     static let rows = 4620
     static func users(_ value: (Int, Int) -> Double) -> [Detection] {
         decodeRows(users: true, skip: { _ in false }, value: value)
@@ -213,7 +219,7 @@ enum Decoder {
     }
 
     @inline(__always)
-    private static func decodeRows(users: Bool = false, skip: (Int) -> Bool, value: (Int, Int) -> Double) -> [Detection] {
+    private static func decodeRows(users: Bool = false, vehicleFloor: Double = 0.42, skip: (Int) -> Bool, value: (Int, Int) -> Double) -> [Detection] {
         var candidates = [Detection]()
         var row = 0
         for stride in [8, 16, 32] {
@@ -227,7 +233,7 @@ enum Decoder {
                     if score > best { label = col; best = score }
                 }
                 guard let kind = ObjectKind(rawValue: label), best <= 1,
-                      best >= (users ? 0.50 : (kind == .signal ? 0.32 : 0.42)) else { continue }
+                      best >= (users ? 0.50 : (kind == .signal ? 0.32 : vehicleFloor)) else { continue }
                 let x = (Double(i % w) + value(row, 0)) / Double(w)
                 let y = (Double(i / w) + value(row, 1)) / Double(h)
                 let width = exp(value(row, 2)) / Double(w), height = exp(value(row, 3)) / Double(h)

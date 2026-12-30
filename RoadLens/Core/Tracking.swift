@@ -266,3 +266,56 @@ struct LeadWindow {
         return count == 3 ? samples.sorted()[1] : nil
     }
 }
+
+/// Replay-only evidence for a large vehicle whose score temporarily drops.
+/// Never extrapolate a box, issue a track ID or renew confidence on a weak hit.
+struct ReviewContinuity {
+    private struct Anchor {
+        let box: CGRect
+        let confirmed: Double
+        let seen: Double
+        let ready: Bool
+    }
+    private var anchors = [Anchor]()
+    private var last = -Double.infinity
+
+    mutating func update(_ detections: [Detection], mount: Mount, bottom: Double, time: Double) -> [CGRect] {
+        guard mount.modelName == "RoadReview", time.isFinite else {
+            self = ReviewContinuity()
+            return []
+        }
+        if time <= last { anchors.removeAll() }
+        last = time
+        anchors.removeAll { time - $0.confirmed > 0.4 || time - $0.seen > 0.10 }
+        let vehicles = detections.filter { d in
+            let b = d.rect
+            return (d.kind == .bus || d.kind == .truck) && d.score >= Decoder.reviewFloor &&
+                b.width >= 0.12 && b.height >= 0.14 && b.maxY > 0.40 && b.midY < bottom &&
+                !mount.probableHood(b)
+        }
+        let links = vehicles.map { d in
+            anchors.indices.filter { Decoder.iou(anchors[$0].box, d.rect) >= 0.55 }
+        }
+        var next = [Anchor](), extra = [CGRect]()
+        for (index, d) in vehicles.enumerated() {
+            let candidates = links[index]
+            var prior: Anchor?
+            if candidates.count == 1, let i = candidates.first,
+               links.filter({ $0.contains(i) }).count == 1 { prior = anchors[i] }
+            if d.score >= 0.42 {
+                next.append(Anchor(box: d.rect, confirmed: time, seen: time, ready: prior != nil))
+            } else if let prior, prior.ready {
+                next.append(Anchor(box: d.rect, confirmed: prior.confirmed, seen: time, ready: true))
+                extra.append(d.rect)
+            }
+        }
+        // Allow a brief gap in evidence, but never display an absent target.
+        for (i, anchor) in anchors.enumerated() where anchor.ready && !links.contains(where: { $0.contains(i) }) {
+            if !detections.contains(where: { $0.kind != .signal && Decoder.iou(anchor.box, $0.rect) > 0.25 }) {
+                next.append(anchor)
+            }
+        }
+        anchors = Array(next.prefix(24))
+        return extra
+    }
+}

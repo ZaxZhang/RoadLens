@@ -58,6 +58,7 @@ private struct ReviewPlayer: View {
     @State private var stationary = false
     @State private var height = 1.3
     @State private var horizon = 0.46
+    @State private var inspectContinuity = false
     @State private var detailedReview = true
     @State private var showLights = false
     @State private var lastHint: Double?
@@ -173,6 +174,9 @@ private struct ReviewPlayer: View {
             if f.road.reviewFallback && f.road.hasModel {
                 Text("增强模型加载失败，已使用 Tiny。").foregroundStyle(Color.caution)
             }
+            if !f.road.continuityBoxes.isEmpty {
+                Text("蓝色虚框为大车低分候选，仅供复核，不计入车辆数或测距。").font(.caption)
+            }
             if !f.road.nightCandidates.isEmpty {
                 Text("黄色虚框为提亮后发现的疑似车辆，不参与估距或碰撞时间计算。").foregroundStyle(Color.yellow)
             }
@@ -220,6 +224,11 @@ private struct ReviewPlayer: View {
             Toggle("增强车辆识别 · YOLOX M", isOn: $detailedReview)
                 .onChange(of: detailedReview) { _, _ in log = ReviewLog(); seek(cursor) }
             Text("仅影响视频回放。分析较慢或发热时，关闭可切回 Tiny。").font(.caption)
+            if detailedReview {
+                Toggle("复核大车漏检", isOn: $inspectContinuity)
+                    .onChange(of: inspectContinuity) { _, _ in seek(cursor) }
+                Text("只在近期连续识别到大车、当前帧仍有相符候选时显示蓝色虚框。").font(.caption)
+            }
             Toggle("标出侧方成排亮点", isOn: $showLights)
                 .onChange(of: showLights) { _, _ in seek(cursor) }
             if showLights {
@@ -277,7 +286,7 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 self.start = nil; ended = false
             }
-            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, detailedReview: detailedReview, showLightRows: showLights, reviewBottom: bottom)
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, inspectContinuity: inspectContinuity, detailedReview: detailedReview, showLightRows: showLights, reviewBottom: bottom)
             repeat {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
@@ -333,6 +342,12 @@ private struct ReviewPicture: View {
                                     path.addLine(to: CGPoint(x: lane.x(bottom)*w, y: bottom*h))
                                 }
                             }.stroke(frame.road.lanes == nil ? Color.orange : Color.cyan, lineWidth: 2)
+                        }
+                        ForEach(frame.road.continuityBoxes.indices, id: \.self) { index in
+                            let box = frame.road.continuityBoxes[index]
+                            Rectangle().stroke(Color.blue, style: StrokeStyle(lineWidth: 2, dash: [9, 4]))
+                                .frame(width: box.width*w, height: box.height*h)
+                                .position(x: box.midX*w, y: box.midY*h)
                         }
                         ForEach(frame.road.nightCandidates.indices, id: \.self) { index in
                             let box = frame.road.nightCandidates[index]

@@ -767,5 +767,32 @@ let deltaNear = mount.rangeSensitivity(bottom: 0.65) ?? 99
 let deltaFar = mount.rangeSensitivity(bottom: 0.50) ?? 0
 expect(deltaFar > deltaNear && deltaNear > 0, "ground projection more sensitive at long range")
 expect(mount.rangeSensitivity(bottom: 0.461) == nil && Mount().rangeSensitivity(bottom: 0.65) == nil, "reject singular or uncalibrated perturbations")
+let inspectMount = Mount(inspectContinuity: true, detailedReview: true, reviewBottom: 0.76)
+let largeBox = CGRect(x: 0.52, y: 0.15, width: 0.34, height: 0.51)
+let strongTruck = Detection(rect: largeBox, kind: .truck, score: 0.72)
+let weakBus = Detection(rect: largeBox, kind: .bus, score: 0.29)
+var evidence = ReviewContinuity()
+func inspect(_ hits: [Detection], _ t: Double, _ camera: Mount = inspectMount) -> [CGRect] {
+    evidence.update(hits, mount: camera, bottom: 0.76, time: t)
+}
+expect(inspect([weakBus], 0).isEmpty, "weak detection alone cannot start review evidence")
+_ = inspect([strongTruck], 0.03)
+expect(inspect([weakBus], 0.06).isEmpty, "one strong detection insufficient")
+_ = inspect([strongTruck], 0.09)
+_ = inspect([strongTruck], 0.12)
+expect(inspect([weakBus], 0.15) == [largeBox], "match current large vehicle candidate after two strong hits")
+expect(inspect([], 0.18).isEmpty, "never extrapolate a box over an empty frame")
+expect(inspect([weakBus], 0.21) == [largeBox], "allow current evidence following a brief gap")
+for i in 8...17 { _ = inspect([weakBus], Double(i)*0.03) }
+expect(inspect([weakBus], 0.54).isEmpty, "weak evidence cannot extend the confirmation lifetime")
+_ = inspect([strongTruck], 1)
+_ = inspect([strongTruck], 1.04)
+expect(inspect([weakBus,weakBus], 1.08).isEmpty, "reject ambiguous overlap")
+_ = inspect([strongTruck], 2)
+_ = inspect([strongTruck], 2.04)
+expect(inspect([weakBus], 2.08, Mount()).isEmpty, "live mode cannot emit weak review candidates")
+let lowRow = [1.28,0.69,2.45,1.32,0.0,0.0,0.29,0.0]
+func weakValue(_ row: Int, _ col: Int) -> Double { row == 3709 ? lowRow[col] : 0 }
+expect(Decoder.decode(weakValue).isEmpty && Decoder.reviewDetections(weakValue).count == 1, "inspection does not change normal decoding threshold")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

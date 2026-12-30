@@ -6,6 +6,7 @@ import CoreML
 final class Detector {
     private let context = CIContext(options: [.cacheIntermediates: false])
     private var buffer: CVPixelBuffer?
+    private var continuity = ReviewContinuity()
     private var tracker = RoadTracker()
     private var quality = ImageGate()
     private var paintMonitor = PaintMonitor()
@@ -34,6 +35,7 @@ final class Detector {
     private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
     func resetTracking() {
+        continuity = ReviewContinuity()
         paintMonitor = PaintMonitor()
         tracker = RoadTracker()
         boxes = []
@@ -58,9 +60,7 @@ final class Detector {
         let condition = quality.check(qualitySample, time: now)
         selectModel(mount)
         if condition.blocksVision {
-            tracker = RoadTracker()
-            paintMonitor = PaintMonitor()
-            crossing = CrossingWatch()
+            resetTracking()
             var paused = RoadState()
             paused.hasModel = model != nil
             paused.condition = condition
@@ -68,7 +68,8 @@ final class Detector {
         }
         // Release the CPU read lock before handing the buffer to Core ML.
         predictionCount += 1
-        let result = try? predict(buffer, users: mount.detectUsers && condition == .normal)
+        let inspect = mount.inspectContinuity && mount.modelName == "RoadReview" && !fallback
+        let result = try? predict(buffer, users: mount.detectUsers && condition == .normal, inspect: inspect)
         let objects = result?.vehicles
         let users = result?.users ?? []
         guard var state = read(buffer, { frame -> RoadState in
@@ -91,6 +92,13 @@ final class Detector {
                     bottom: state.visibleBottom, mount: mount)
             }
         }
+        if inspect, let result {
+            let extra = continuity.update(result.inspection, mount: mount, bottom: state.visibleBottom, time: now)
+            let existing = state.boxes + state.nightCandidates
+            state.continuityBoxes = extra.filter { candidate in
+                !existing.contains { Decoder.iou(candidate, $0) > 0.30 }
+            }.map { $0.intersection(CGRect(x: 0, y: 0, width: 1, height: state.visibleBottom)) }
+        } else { continuity = ReviewContinuity() }
         state.reviewFallback = fallback
         state.condition = condition
         boxes = state.boxes
@@ -125,7 +133,7 @@ final class Detector {
     }
 
     private enum PredictionError: Error { case unavailable, format }
-    private func predict(_ buffer: CVPixelBuffer, users: Bool) throws -> (vehicles: [Detection], users: [Detection]) {
+    private func predict(_ buffer: CVPixelBuffer, users: Bool, inspect: Bool = false) throws -> (vehicles: [Detection], users: [Detection], inspection: [Detection]) {
         guard let model else { throw PredictionError.unavailable }
         let input = try MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: buffer)])
         let result = try model.prediction(from: input)
@@ -138,6 +146,8 @@ final class Detector {
         let values = output.dataPointer.assumingMemoryBound(to: Float.self)
         let vehicles = Decoder.decode(values, rowStep: rowStep, colStep: colStep)
         let people = users ? Decoder.users { Double(values[$0 * rowStep + $1 * colStep]) } : []
-        return (vehicles, people)
+        // Separate decoding keeps weak candidates out of the ordinary NMS and distance path.
+        let inspection = inspect ? Decoder.reviewDetections { Double(values[$0 * rowStep + $1 * colStep]) } : []
+        return (vehicles, people, inspection)
     }
 }
