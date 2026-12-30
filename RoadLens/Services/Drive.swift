@@ -236,6 +236,10 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
               (speed ?? 0) >= 15 else { return nil }
         return trafficCue?.title
     }
+    var currentTrafficMarker: [(CGRect, String)] {
+        guard let title = trafficTitle, let cue = trafficCue else { return [] }
+        return [(cue.box, title)]
+    }
     private func checkTraffic(at time: Double) {
         guard trafficEnabled else { return }
         let valid = now - time < 0.5 && abs(location?.timestamp.timeIntervalSinceNow ?? 99) <= 1.6

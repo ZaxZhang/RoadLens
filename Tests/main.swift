@@ -969,5 +969,18 @@ do {
         expect(traces.first?.points.allSatisfy { abs($0.x-lines.right.x($0.y)) < 0.005 } == true, "trace follows inner paint stripe")
     }
 }
+do {
+    let clean = RoadRibbon(RoadState(lanes:lines,visibleBottom:0.74))
+    expect(clean.fill.count == 50 && clean.fill.allSatisfy { $0.y <= 0.74 }, "cockpit fill ends at the visible road")
+    let a = PaintTrace(index:0,style:.solid,points:[CGPoint(x:0.45,y:0.53),CGPoint(x:0.34,y:0.7)],bend:0)
+    let b = PaintTrace(index:1,style:.solid,points:[CGPoint(x:0.58,y:0.58),CGPoint(x:0.68,y:0.77)],bend:0)
+    let overlap = RoadRibbon(RoadState(lanes:lines,traces:[a,b]))
+    expect(overlap.fill.count == 50 && overlap.fill.allSatisfy { (0.58...0.7).contains($0.y) }, "ribbon uses only shared measured span")
+    expect(RoadRibbon(RoadState(traces:[a])).fill.isEmpty, "single marking does not imply a lane")
+    expect(RoadRibbon(RoadState(condition:.dim,lanes:lines)).fill.isEmpty, "no dim road fill")
+    expect(RoadRibbon(RoadState(lanes:lines,poseMismatch:true)).fill.isEmpty, "misaligned geometry has no road fill")
+    let crossed = PaintTrace(index:1,style:.solid,points:a.points,bend:0)
+    expect(RoadRibbon(RoadState(lanes:lines,traces:[a,crossed])).fill.isEmpty, "overlapping traces cannot create a corridor")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

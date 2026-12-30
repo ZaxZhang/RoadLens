@@ -260,3 +260,45 @@ enum Decoder {
         return area / max(0.000001, a.width * a.height + b.width * b.height - area)
     }
 }
+
+/// Camera overlay geometry only. Never extrapolate a measured trace beyond its samples.
+struct RoadRibbon {
+    let left: [CGPoint]
+    let right: [CGPoint]
+    let fill: [CGPoint]
+
+    init(_ state: RoadState) {
+        func side(_ index: Int) -> [CGPoint] {
+            if let trace = state.traces.first(where: { $0.index == index }) {
+                return trace.points.filter { $0.y <= state.visibleBottom }
+            }
+            guard let pair = state.lanes else { return [] }
+            let line = index == 0 ? pair.left : pair.right
+            let top = max(0.36, pair.vanishingY + 0.045)
+            guard top < state.visibleBottom else { return [] }
+            return [top,state.visibleBottom].map { CGPoint(x: line.x($0), y: $0) }
+        }
+        let a = side(0), b = side(1)
+        left = a
+        right = b
+        guard state.lanes != nil, state.condition == .normal, !state.poseMismatch,
+              let a0 = a.first, let a1 = a.last, let b0 = b.first, let b1 = b.last else { fill = []; return }
+        let start = max(a0.y,b0.y), end = min(a1.y,b1.y)
+        guard end-start > 0.05 else { fill = []; return }
+        func sample(_ points: [CGPoint], _ y: CGFloat) -> CGPoint? {
+            guard let i = points.firstIndex(where: { $0.y >= y }) else { return nil }
+            let p = points[i]
+            if i == 0 || p.y == y { return p }
+            let q = points[i-1]
+            guard p.y > q.y else { return nil }
+            return CGPoint(x:q.x+(p.x-q.x)*(y-q.y)/(p.y-q.y),y:y)
+        }
+        var l = [CGPoint](), r = [CGPoint]()
+        for i in 0...24 {
+            let y = i == 24 ? end : start + (end-start)*CGFloat(i)/24
+            guard let x = sample(a,y), let z = sample(b,y), z.x-x.x > 0.015 else { fill = []; return }
+            l.append(x); r.append(z)
+        }
+        fill = l + r.reversed()
+    }
+}

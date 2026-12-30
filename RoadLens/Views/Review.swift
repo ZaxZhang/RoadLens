@@ -66,6 +66,9 @@ private struct ReviewPlayer: View {
     @State private var fov = 68.0
     @State private var log = ReviewLog()
     @State private var viewMode = 1
+    @State private var expanded = false
+    @State private var details = false
+    @State private var tuning = false
 
     var body: some View {
         GeometryReader { geo in
@@ -78,62 +81,138 @@ private struct ReviewPlayer: View {
                         if viewMode == 2, let space = frame.road.space {
                             RoadWorld(space: space, edge: frame.road.edge)
                         } else {
-                            ReviewPicture(frame: frame, overlay: viewMode != 0, showLights: showLights, hint: lastHint)
+                            ReviewPicture(frame: frame, mode: viewMode, showLights: showLights, hint: lastHint)
                         }
                     }
                     if busy && !playing { ProgressView().tint(.white) }
+                    if expanded && failed { Text("读取失败，请退出全屏并更换视频").foregroundStyle(.white) }
                 }
-                .frame(width: wide ? geo.size.width * 0.55 : geo.size.width,
-                       height: wide ? geo.size.height : min(geo.size.height * 0.4, geo.size.width * 0.63))
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        controls
-                        if failed { Text("读取失败，请改用本机可播放的 MOV 或 MP4 文件。").foregroundStyle(Color.caution) }
-                        if let frame { readings(frame) }
-                        if !log.marks.isEmpty { timeline }
-                        options
-                        Button("更换视频", action: close)
-                    }.padding(.horizontal, 14).padding(.bottom)
+                .frame(width: expanded ? geo.size.width : (wide ? geo.size.width * 0.61 : geo.size.width),
+                       height: expanded || wide ? geo.size.height : min(geo.size.height * 0.4, geo.size.width * 9/16))
+                .overlay(alignment: .topTrailing) { expandButton }
+                .overlay(alignment: .bottom) {
+                    if expanded { expandedControls }
+                }
+                if !expanded {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            controls
+                            if failed { Text("读取失败，请改用本机可播放的 MOV 或 MP4 文件。").foregroundStyle(Color.caution) }
+                            if let frame {
+                                summary(frame)
+                                DisclosureGroup("分析详情", isExpanded: $details) { readings(frame).padding(.top,8) }
+                            }
+                            if !log.marks.isEmpty { timeline }
+                            DisclosureGroup("识别与标定", isExpanded: $tuning) { options }
+                            Button("更换视频", action: close)
+                        }.padding(.horizontal, 14).padding(.bottom)
+                    }
                 }
             }
         }
+        .toolbar(expanded ? .hidden : .visible, for: .navigationBar)
         .onAppear { height = drive.settings.height; horizon = drive.settings.horizon }
         .task(id: request) { await run() }
         .onChange(of: phase) { _, value in if value != .active { playing = false } }
     }
 
-    private var controls: some View {
-        VStack {
-            HStack {
-                Text(String(format: "%.3f / %.1f s", cursor, length)).font(.caption.monospacedDigit())
-                Spacer()
-                Text("视频时间").font(.caption).foregroundStyle(.secondary)
+    private var expandButton: some View {
+        Button {
+            expanded.toggle()
+        } label: {
+            Image(systemName: expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size:15,weight:.semibold)).foregroundStyle(.white)
+                .frame(width:36,height:36).background(.black.opacity(0.5),in:Circle()).frame(width:48,height:48)
+        }.accessibilityLabel(expanded ? "退出全屏" : "全屏查看")
+    }
+
+    private var transport: some View {
+        HStack(spacing:12) {
+            Button {
+                if playing { playing = false }
+                else if ended { seek(0, play: true) }
+                else { playing = true; request += 1 }
+            } label: {
+                Image(systemName: playing ? "pause.fill" : ended ? "arrow.counterclockwise" : "play.fill")
+                    .frame(width:44,height:44).foregroundStyle(.black)
+                    .background(Color(red:0.34,green:0.92,blue:0.92),in:Circle())
+            }.disabled((busy && !playing) || failed).accessibilityLabel(playing ? "暂停" : ended ? "重播" : "连续分析")
+            Slider(value: $cursor, in: 0...max(length, 0.01), onEditingChanged: { editing in
+                if !editing { seek(cursor) }
+            }).disabled(busy || length <= 0).accessibilityLabel("定位视频时间").tint(.teal)
+            Button { request += 1 } label: {
+                Image(systemName:"forward.frame.fill").frame(width:44,height:44)
+            }.disabled(busy || ended || failed).accessibilityLabel("下一帧")
+        }.buttonStyle(.plain)
+    }
+
+    private var expandedControls: some View {
+        VStack(spacing:4) {
+            if let f = frame {
+                if f.road.condition != .normal {
+                    Text(f.road.condition.rawValue).foregroundStyle(.orange)
+                } else if let first = f.observations.first { Text(first).foregroundStyle(.orange) }
             }
+            transport.frame(maxWidth:530)
+        }.font(.subheadline.bold()).foregroundStyle(.white)
+            .padding(.horizontal,18).padding(.bottom,8).padding(.top,12)
+            .background(LinearGradient(colors:[.clear,.black.opacity(0.8)],startPoint:.top,endPoint:.bottom))
+    }
+
+    private var controls: some View {
+        VStack(spacing:8) {
             Picker("道路视图", selection: $viewMode) {
                 Text("原画").tag(0)
-                Text("标注").tag(1)
-                Text("3D 道路").tag(2)
+                Text("座舱").tag(1)
+                Text("3D").tag(2)
+                Text("复核").tag(3)
             }.pickerStyle(.segmented)
             if viewMode == 2 {
                 Text(frame?.road.space != nil ? "3D 估算 · 仅显示部分识别目标" :
-                    (calibrated ? "缺少可靠车道或目标数据，已回到标注画面" : "请先在下方核对视频标定并启用估距，当前显示标注"))
+                    (calibrated ? "缺少可靠车道或目标数据，已显示座舱画面" : "请在识别与标定中核对参数并启用估距，当前显示座舱"))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Slider(value: $cursor, in: 0...max(length, 0.01), onEditingChanged: { editing in
-                if !editing { seek(cursor) }
-            }).disabled(busy || length <= 0).accessibilityLabel("定位视频时间")
+            transport
             HStack {
-                Button {
-                    if playing { playing = false }
-                    else if ended { seek(0, play: true) }
-                    else { playing = true; request += 1 }
-                } label: {
-                    Label(playing ? "暂停" : ended ? "重播" : "连续分析", systemImage: playing ? "pause.fill" : "play.fill")
-                }.disabled((busy && !playing) || failed)
+                Text(String(format: "%.3f s", cursor))
                 Spacer()
-                Button("下一帧") { request += 1 }.disabled(busy || ended || failed)
-            }.buttonStyle(.bordered)
+                Text(String(format: "%.1f s", length))
+            }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
+    }
+
+    private func summary(_ f: ReviewFrame) -> some View {
+        VStack(alignment:.leading,spacing:10) {
+            if f.road.condition.blocksVision || !f.road.hasModel {
+                Label(f.road.hasModel ? f.road.condition.rawValue : "车辆模型不可用",systemImage:"eye.slash").foregroundStyle(Color.caution)
+            } else {
+                HStack(spacing:8) {
+                    metric("车辆", String(f.cars.count))
+                    metric("标线", f.road.lanes != nil ? "双侧" : f.road.markings.isEmpty ? "—" : "单侧")
+                    metric("前车估距", f.road.distance.map { String(format:"约%.0fm",$0) } ?? "—")
+                }
+                if f.road.condition == .dim { Text("光线较暗 · 请核实识别结果").foregroundStyle(Color.caution) }
+                if f.road.lamp != nil || f.road.arrow != nil {
+                    Text([f.road.lamp?.rawValue, f.road.arrow?.rawValue].compactMap { $0 }.joined(separator:" · "))
+                        .font(.subheadline.weight(.medium))
+                }
+                if !f.observations.isEmpty {
+                    Text(f.observations.joined(separator:" · ")).foregroundStyle(Color.caution).bold()
+                }
+                if f.road.poseMismatch { Text("机位与标定不符，已暂停测量").foregroundStyle(Color.caution) }
+                if f.road.reviewFallback { Text("增强模型不可用，已切回 Tiny").foregroundStyle(Color.caution) }
+                if f.street.unavailable { Text("行人和标牌识别暂不可用").foregroundStyle(Color.caution) }
+                Text("仅供停车复盘 · 横移不代表完成变道").font(.caption).foregroundStyle(.secondary)
+            }
+        }.font(.subheadline)
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        VStack(alignment:.leading,spacing:4) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.system(size:22,weight:.semibold,design:.rounded)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
+        }.frame(maxWidth:.infinity,alignment:.leading)
     }
 
     private var timeline: some View {
@@ -161,32 +240,17 @@ private struct ReviewPlayer: View {
 
     private func readings(_ f: ReviewFrame) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            if f.road.condition.blocksVision {
-                Label("视觉分析暂停 · " + f.road.condition.rawValue, systemImage: "eye.slash").foregroundStyle(Color.caution)
-            } else {
-                if f.road.condition == .dim { Text("光线较暗 · 请核实识别结果").foregroundStyle(Color.caution) }
-                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? (f.road.fragments.isEmpty ? "未知" : "局部候选") : "单侧候选"))" : "车辆模型不可用")
-            }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
-            if !f.road.fragments.isEmpty {
+            if viewMode == 3 && !f.road.fragments.isEmpty {
                 Text("薄荷绿短线为当前帧的局部标线候选，不用于测距或预警。").font(.caption)
             }
-            if f.road.reviewFallback && f.road.hasModel {
-                Text("增强模型加载失败，已使用 Tiny。").foregroundStyle(Color.caution)
-            }
-            if !f.road.continuityBoxes.isEmpty {
+            if viewMode == 3 && !f.road.continuityBoxes.isEmpty {
                 Text("蓝色虚框为大车低分候选，仅供复核，不计入车辆数或测距。").font(.caption)
             }
-            if !f.road.nightCandidates.isEmpty {
+            if viewMode == 3 && !f.road.nightCandidates.isEmpty {
                 Text("黄色虚框为提亮后发现的疑似车辆，不参与估距或碰撞时间计算。").foregroundStyle(Color.yellow)
             }
-            if f.street.unavailable {
-                Text("行人和标牌识别暂不可用").foregroundStyle(Color.caution)
-            }
-            if !f.road.condition.blocksVision && !f.observations.isEmpty {
-                Text(f.observations.joined(separator: " · ")).foregroundStyle(Color.caution).bold()
-            }
-            Text("紫框为疑似行人。横移不代表完成变道。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
+            Text("复核模式的紫框为疑似行人。横移不代表完成变道。切入方向和标牌数字仅供复核，不能判断道路适用限速。").font(.caption).foregroundStyle(.secondary)
             if f.measured {
                 LabeledContent("本车视觉估速", value: f.road.visualSpeed.map { String(format: "%.0f km/h", $0) } ?? "–")
                 if f.road.travelMetres > 0 {
@@ -226,20 +290,20 @@ private struct ReviewPlayer: View {
             Text("仅影响视频回放。分析较慢或发热时，关闭可切回 Tiny。").font(.caption)
             if detailedReview {
                 Toggle("复核大车漏检", isOn: $inspectContinuity)
-                    .onChange(of: inspectContinuity) { _, _ in seek(cursor) }
-                Text("只在近期连续识别到大车、当前帧仍有相符候选时显示蓝色虚框。").font(.caption)
+                    .onChange(of: inspectContinuity) { _, enabled in if enabled { viewMode = 3 }; seek(cursor) }
+                Text("复核模式下，只在近期连续识别到大车、当前帧仍有相符候选时显示蓝色虚框。").font(.caption)
             }
             Toggle("标出侧方成排亮点", isOn: $showLights)
-                .onChange(of: showLights) { _, _ in seek(cursor) }
+                .onChange(of: showLights) { _, enabled in if enabled { viewMode = 3 }; seek(cursor) }
             if showLights {
-                Text("粉色虚框仅标注亮点，可能来自车灯、护栏或反光，不计入车辆数。").font(.caption)
+                Text("复核模式用粉色虚框标注亮点，可能来自车灯、护栏或反光，不计入车辆数。").font(.caption)
             }
             Text("视频标定").font(.headline)
             Text("请核对原片参数，未知时保持关闭。初始高度和地平线来自当前车款，水平视场角为示例。修改仅用于本次回放。").font(.caption)
             if !calibrated {
                 Stepper(String(format: "道路下沿 %.0f%%", bottom * 100), value: $bottom, in: 0.60...0.94, step: 0.01)
-                    .onChange(of: bottom) { _, _ in log = ReviewLog(); seek(cursor) }
-                Text("标注模式下，将黄线调到引擎盖上沿。下方不参与标线和测速采样。").font(.caption)
+                    .onChange(of: bottom) { _, _ in viewMode = 3; log = ReviewLog(); seek(cursor) }
+                Text("复核模式下，将黄线调到引擎盖上沿。下方不参与标线和测速采样。").font(.caption)
                 if let frame, abs(Double(frame.image.width) / Double(frame.image.height) - 16.0/9) < 0.025,
                    let fit = frame.road.suggestion {
                     Button(String(format: "采用建议 %.2f m · 地平线 %.1f%%", fit.height, fit.horizon * 100)) {
@@ -280,6 +344,22 @@ private struct ReviewPlayer: View {
     @MainActor private func run() async {
         busy = true
         defer { if !Task.isCancelled { busy = false; playing = false } }
+        #if DEBUG && targetEnvironment(simulator)
+        if UserDefaults.standard.bool(forKey:"PreviewRecognition") {
+            let scene = DemoScene(clean:true).environmentObject(drive).frame(width:960,height:540)
+            guard let image = ImageRenderer(content:scene).cgImage else { failed = true; return }
+            let boxes = [CGRect(x:0.41,y:0.582,width:0.18,height:0.166),
+                         CGRect(x:0.13,y:0.463,width:0.08,height:0.074),
+                         CGRect(x:0.79,y:0.463,width:0.08,height:0.074)]
+            let lanes = Lanes(left:Boundary(slope:-0.567,intercept:0.689),right:Boundary(slope:0.567,intercept:0.311))
+            let road = RoadState(lanes:lanes,vehicle:boxes[0],distance:32,markings:[lanes.left,lanes.right],boxes:boxes)
+            let cars = boxes.enumerated().map { TrackedCar(id:$0.offset,rect:$0.element) }
+            frame = ReviewFrame(image:image,time:15,road:road,cars:cars,lead:0,approach:nil,
+                                measured:true,street:StreetReading(),entries:[:])
+            cursor = 15; length = 42
+            return
+        }
+        #endif
         do {
             if let start {
                 length = try await session.open(url, from: start)
@@ -303,13 +383,18 @@ private struct ReviewPlayer: View {
 
 private struct ReviewPicture: View {
     let frame: ReviewFrame
-    let overlay: Bool
+    let mode: Int
     let showLights: Bool
     let hint: Double?
     var body: some View {
         Image(decorative: frame.image, scale: 1).resizable().scaledToFit()
             .overlay {
-                if overlay {
+                if mode == 1 || mode == 2 {
+                    CockpitOverlay(road: frame.road, people: frame.street.people,
+                                   movements: frame.cars.compactMap { car in
+                                       frame.entries[car.id].map { (car.rect, $0) }
+                                   })
+                } else if mode == 3 {
                     GeometryReader { geo in
                         let w = geo.size.width, h = geo.size.height
                         let bottom = frame.road.visibleBottom
@@ -380,3 +465,14 @@ private struct ReviewPicture: View {
             }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+struct RecognitionPreview: View {
+    var body: some View {
+        NavigationStack {
+            ReviewPlayer(url:URL(fileURLWithPath:"/preview.mov"),close:{})
+                .navigationTitle("离线视频分析 · 模拟数据").navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+#endif

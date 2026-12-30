@@ -338,7 +338,13 @@ PASS short visible road cannot support single curve
 PASS right-only dashed marking stays on right
 PASS straight paired dashes stay straight
 PASS trace follows inner paint stripe
-340/340 checks passed
+PASS cockpit fill ends at the visible road
+PASS ribbon uses only shared measured span
+PASS single marking does not imply a lane
+PASS no dim road fill
+PASS misaligned geometry has no road fill
+PASS overlapping traces cannot create a corridor
+346/346 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

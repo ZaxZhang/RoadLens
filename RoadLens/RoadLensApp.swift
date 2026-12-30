@@ -56,7 +56,13 @@ struct Dashboard: View {
                 let tall = geo.size.width < geo.size.height
                 Group {
                     switch drive.mode {
-                    case .parked: StartScreen()
+                    case .parked:
+                        #if DEBUG && targetEnvironment(simulator)
+                        if UserDefaults.standard.bool(forKey:"PreviewRecognition") { RecognitionPreview() }
+                        else { StartScreen() }
+                        #else
+                        StartScreen()
+                        #endif
                     case .aligning: AlignmentScreen()
                     case .live, .demo: Cockpit()
                     }

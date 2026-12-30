@@ -94,60 +94,107 @@ struct AlignmentScreen: View {
 struct RoadOverlay: View {
     @EnvironmentObject var drive: Drive
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            if !drive.road.traces.isEmpty {
-                ForEach(drive.road.traces, id: \.index) { line in
-                    let warn = (line.index == 0 && drive.road.edge == .left) || (line.index == 1 && drive.road.edge == .right)
-                    Path { path in
-                        path.addLines(line.points.filter { $0.y <= drive.road.visibleBottom }.map { CGPoint(x: $0.x*w, y: $0.y*h) })
-                    }.stroke(warn ? Color.orange : (line.outer ? Color.white : Color.cyan),
-                             style: StrokeStyle(lineWidth: line.outer ? 2 : 3, lineCap: .round,
-                                                dash: line.style == .broken ? [12,9] : []))
-                        .opacity(line.style == .uncertain && !warn ? 0.4 : 1)
-                }
-            } else if let lanes = drive.road.lanes, drive.road.visibleBottom > max(0.54, lanes.vanishingY + 0.06) {
-                let top = max(0.54, lanes.vanishingY + 0.06)
-                let bottom = drive.road.visibleBottom
-                Path { path in
-                    path.move(to: CGPoint(x: lanes.left.x(top) * w, y: top * h))
-                    path.addLine(to: CGPoint(x: lanes.right.x(top) * w, y: top * h))
-                    path.addLine(to: CGPoint(x: lanes.right.x(bottom) * w, y: bottom * h))
-                    path.addLine(to: CGPoint(x: lanes.left.x(bottom) * w, y: bottom * h))
-                    path.closeSubpath()
-                }.fill(Color.ocean.opacity(0.10))
-                ForEach(0..<2, id: \.self) { i in
-                    let line = i == 0 ? lanes.left : lanes.right
-                    let warn = drive.road.edge == (i == 0 ? RoadAlert.left : RoadAlert.right)
-                    Path { path in
-                        path.move(to: CGPoint(x: line.x(top) * w, y: top * h))
-                        path.addLine(to: CGPoint(x: line.x(bottom) * w, y: bottom * h))
-                    }.stroke(warn ? Color.caution : Color.ocean, lineWidth: 3)
-                }
-            }
-            ForEach(Array(drive.road.users.prefix(8).enumerated()), id: \.offset) { _, user in
-                let rect = user.rect
-                let color: Color = user.crossing ? .orange : .cyan
-                RoundedRectangle(cornerRadius: 5).stroke(color, lineWidth: 2)
-                    .frame(width: rect.width * w, height: rect.height * h)
-                    .overlay(alignment: .top) {
-                        Text("疑似" + user.title).font(.system(size: 10, weight: .bold)).fixedSize()
-                            .foregroundStyle(.black).padding(3).background(color, in: Capsule()).offset(y: -18)
-                    }
-                    .position(x: rect.midX * w, y: rect.midY * h)
-            }
-            if let box = drive.road.vehicle, let distance = drive.road.distance {
-                let color = drive.alert == .near ? Color.orange : Color.actionBlue
-                RoundedRectangle(cornerRadius: 5)
-                    .stroke(color, lineWidth: 2)
-                    .frame(width: box.width * w, height: box.height * h)
-                    .position(x: box.midX * w, y: box.midY * h)
-                Text("约 \(Int(distance.rounded())) m")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-                    .padding(4).background(color, in: Capsule())
-                    .position(x: box.midX * w, y: max(12, box.minY * h - 13))
-            }
+        if !drive.stale {
+            CockpitOverlay(road: drive.road, near: drive.alert == .near, movements: drive.currentTrafficMarker)
+        }
+    }
+}
+
+/// Use the same visual language for camera monitoring and local video review.
+struct CockpitOverlay: View {
+    let road: RoadState
+    var near = false
+    var people: [CGRect] = []
+    var movements: [(CGRect, String)] = []
+
+    private let ice = Color(red: 0.32, green: 0.94, blue: 1)
+    private let amber = Color(red: 1, green: 0.68, blue: 0.21)
+
+    var body: some View {
+        Canvas { context, size in
+            guard !road.condition.blocksVision else { return }
+            drawRoad(&context, size)
+            drawTraffic(&context, size)
         }.clipped().allowsHitTesting(false)
+    }
+
+    private func drawRoad(_ context: inout GraphicsContext, _ size: CGSize) {
+        let ribbon = RoadRibbon(road)
+        func point(_ p: CGPoint) -> CGPoint { CGPoint(x:p.x*size.width, y:p.y*size.height) }
+        var layer = context
+        for rect in road.boxes + people + road.users.map(\.rect) {
+            let area = CGRect(x: rect.minX*size.width, y: rect.minY*size.height,
+                              width: rect.width*size.width, height: rect.height*size.height)
+            layer.clip(to: Path(area), options: .inverse)
+        }
+        if let first = ribbon.fill.first {
+            var path = Path()
+            path.addLines(ribbon.fill.map(point))
+            path.closeSubpath()
+            let gradient = Gradient(colors: [ice.opacity(0.04), ice.opacity(0.23), Color.blue.opacity(0.06)])
+            layer.fill(path, with: .linearGradient(gradient, startPoint: point(first), endPoint: point(ribbon.fill[24])))
+        }
+        for (side,points) in [ribbon.left,ribbon.right].enumerated() where points.count > 1 {
+            let warning = road.edge == (side == 0 ? RoadAlert.left : RoadAlert.right)
+            let tint = warning ? amber : (road.lanes == nil ? Color.white : ice)
+            var path = Path()
+            path.addLines(points.map(point))
+            let style = StrokeStyle(lineWidth: warning ? 3.5 : 2, lineCap: .round, lineJoin: .round,
+                                    dash: road.lanes == nil ? [5,6] : [])
+            var shadow = style
+            shadow.lineWidth += 1.5
+            layer.stroke(path, with: .color(.black.opacity(0.35)), style: shadow)
+            layer.stroke(path, with: .color(tint.opacity(0.95)), style: style)
+        }
+    }
+
+    private func drawTraffic(_ context: inout GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height
+        func anchor(_ box: CGRect) -> CGPoint {
+            CGPoint(x: box.midX*w, y: min(h-5,box.maxY*h+3))
+        }
+        for box in road.boxes where box.width > 0.018 && box.midX >= 0 && box.midX <= 1 {
+            let active = movements.contains { $0.0 == box }
+            let lead = box == road.vehicle
+            let tint = active || (near && lead) ? amber : (lead ? ice : Color.white)
+            let p = anchor(box)
+            let radius = min(w*0.075,max(5,box.width*w*0.36))
+            var arc = Path()
+            arc.move(to: CGPoint(x:p.x-radius,y:p.y))
+            arc.addQuadCurve(to: CGPoint(x:p.x+radius,y:p.y), control: CGPoint(x:p.x,y:p.y+(lead || active ? 8 : 3)))
+            context.stroke(arc, with:.color(.black.opacity(0.55)), style:StrokeStyle(lineWidth:lead || active ? 5 : 3.5,lineCap:.round))
+            context.stroke(arc, with:.color(tint), style:StrokeStyle(lineWidth:lead || active ? 3 : 1.5,lineCap:.round))
+        }
+        if let event = movements.first, !near {
+            let title = event.1
+            let arrow = title.contains("左侧切入") || title.contains("右移") ? "→" :
+                (title.contains("右侧切入") || title.contains("左移") ? "←" : "")
+            badge(arrow + " " + title, box:event.0, color:amber, size:size, context:&context)
+        } else if let box = road.vehicle, let distance = road.distance, distance.isFinite {
+            badge(String(format:"约 %.0f m",distance), box:box, color:near ? amber : ice, size:size, context:&context)
+        }
+        for box in people {
+            symbol("figure.walk", box:box, color:.purple, size:size, context:&context)
+        }
+        for user in road.users {
+            symbol(user.icon,box:user.rect,color:user.crossing ? amber : ice,size:size,context:&context)
+        }
+    }
+
+    private func badge(_ text: String, box: CGRect, color: Color, size: CGSize, context: inout GraphicsContext) {
+        let label = context.resolve(Text(text).font(.system(size:13,weight:.bold,design:.rounded)).foregroundColor(color))
+        let width = min(size.width, label.measure(in:size).width + 20)
+        let x = min(size.width-width/2-3,max(width/2+3,box.midX*size.width))
+        let y = max(15,box.minY*size.height-18)
+        let rect = CGRect(x:x-width/2,y:y-12,width:width,height:24)
+        context.fill(Path(roundedRect:rect,cornerRadius:12),with:.color(.black.opacity(0.82)))
+        context.draw(label,at:CGPoint(x:x,y:y))
+    }
+
+    private func symbol(_ name: String, box: CGRect, color: Color, size: CGSize, context: inout GraphicsContext) {
+        let x = min(size.width-12,max(12,box.midX*size.width))
+        let y = min(size.height-12,max(12,box.maxY*size.height+12))
+        context.fill(Path(ellipseIn:CGRect(x:x-11,y:y-11,width:22,height:22)),with:.color(.black.opacity(0.8)))
+        context.draw(Text(Image(systemName:name)).font(.system(size:13,weight:.bold)).foregroundColor(color),at:CGPoint(x:x,y:y))
     }
 }

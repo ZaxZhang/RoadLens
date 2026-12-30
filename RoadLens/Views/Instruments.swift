@@ -215,6 +215,7 @@ private struct RoadPanel: View {
 
 /// Draw the simulated scene independently from live camera observations.
 struct DemoScene: View {
+    var clean = false
     @EnvironmentObject var drive: Drive
     @Environment(\.colorScheme) private var scheme
     var body: some View {
@@ -224,7 +225,6 @@ struct DemoScene: View {
             let x = w / 2
             let y = h * 0.665
             let warning = drive.alert == .near
-            let border: Color = warning ? .signalGold : .blue
             ZStack {
                 illustration
                 ForEach([-1, 1], id: \.self) { side in
@@ -233,13 +233,10 @@ struct DemoScene: View {
                         .position(x: x + CGFloat(side) * w * 0.33, y: h * 0.50)
                 }
                 car(width: size).position(x: x, y: y)
-                RoundedRectangle(cornerRadius: 9).stroke(border, lineWidth: 2)
-                    .frame(width: size * 1.1, height: size * 0.60).position(x: x, y: y)
-                Text("约 \(Int(drive.road.distance ?? 0)) m")
-                    .font(.system(size: 14, weight: .bold)).monospacedDigit()
-                    .foregroundStyle(warning ? Color.black : Color.white)
-                    .padding(.horizontal, 11).padding(.vertical, 4).background(border, in: Capsule())
-                    .position(x: x, y: y - size * 0.30 - 14)
+                if !clean {
+                    let box = CGRect(x:0.5-size/(2*w), y:0.665-size*0.26/h, width:size/w, height:size*0.52/h)
+                    CockpitOverlay(road: RoadState(vehicle:box, distance:drive.road.distance, boxes:[box]), near:warning)
+                }
             }.frame(width: w, height: h)
         }.clipped().allowsHitTesting(false)
     }
