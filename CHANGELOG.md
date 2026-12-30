@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.9.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.2-alpha.1) · 2026-12-30 22:28（北京时间）
+
+**摘要**　回放连续检查机盖边界，过滤部分将路面和机盖一起框成车辆的误报。
+
+- [构建 33](https://github.com/ZaxZhang/RoadLens/actions/runs/52768851753)通过 318 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.9.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) · 2026-12-30 21:56（北京时间）
 
 **摘要**　未标定回放增加车道线位置复核，减少并排车辆经过时的标线跳动。
