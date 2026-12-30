@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.1-alpha.1/RoadLens-1.7.1-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.2-alpha.1/RoadLens-1.7.2-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -57,6 +57,10 @@ Tap the diagonal arrows to expand or restore the map. The home music card opens 
 ## Analysis modes and camera position
 
 Choose Auto, Performance, Balanced or Economy from the home menu. Settings can show live analysis throughput, average latency and iOS thermal state. These readings exclude demo scenes and recording FPS. Enter the measured lateral lens displacement per vehicle to adjust lane-edge cues and the 3D projection. Positive values mean right when facing forward.
+
+## Dim frame review
+
+Replay runs a second exposure pass on dim frames. Dashed yellow candidates are for inspection only. They do not feed tracking or range. A small learned scanline classifier assists faint paint detection. Inconsistent camera geometry suspends measurements. Integrated displacement covers valid intervals only and resets on seek.
 
 ## Offline replay
 

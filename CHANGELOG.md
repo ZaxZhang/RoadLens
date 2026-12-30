@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) · 2026-12-30 16:27（北京时间）
+
+**摘要**　增加回放弱光车辆复检、弱对比标线网络、机位一致性检查和有效片段位移。
+
+- 黄色虚框只供复核。视觉测速增加双时间间隔校验。车辆模型权重未变。
+- [构建 23](https://github.com/ZaxZhang/RoadLens/actions/runs/52710969445)通过 245 项核心检查。未实车验证。
+
 ## [1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) · 2026-12-30 15:20（北京时间）
 
 **摘要**　过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。
