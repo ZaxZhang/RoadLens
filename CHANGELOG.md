@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) · 2026-12-30 18:17（北京时间）
+
+**摘要**　实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。
+
+- [构建 29](https://github.com/ZaxZhang/RoadLens/actions/runs/52728432543)通过 292 项核心检查。未实车验证，时长不代表识别准确率。
+
 ## [1.8.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) · 2026-12-30 18:02（北京时间）
 
 **摘要**　增强回放可选大车漏检复核，蓝色虚框仅供人工查看。

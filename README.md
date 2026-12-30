@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.8.3-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.3-alpha.1/RoadLens-1.8.3-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.8.4-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.4-alpha.1/RoadLens-1.8.4-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时画面延迟与行程视觉统计 |
+| 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。 |
 | 2026-12-30 18:02 | [v1.8.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) | 增强回放可选大车漏检复核，蓝色虚框仅供人工查看。 |
 | 2026-12-30 17:47 | [v1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) | 视频回放新增局部标线候选和前车估距像素敏感度。 |
 | 2026-12-30 17:18 | [v1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) | 前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 查看行程视觉统计
+
+结束实时监测后，打开行程总结或历史详情，查看「视觉分析时长」。可用画面只累计已送达、仍在有效期内、画质正常且模型可用的结果。双侧标线和前车估距分别统计这些结果中有双线和已确认车距的时间。三项相互包含，不能相加。路上没有前车也会让估距时长变短。
+
+CSV 末尾新增 vision_s、paired_lanes_s、lead_range_s，单位为秒。旧行程对应字段为空。统计不包含画面或坐标，也不表示识别准确率。
 
 ## 复核大车漏检
 
@@ -80,7 +86,7 @@
 
 视频回放默认启用 YOLOX M。手机发热或分析较慢时，可在回放里关闭「增强车辆识别」切回 Tiny。更换模型将从当前时间重新分析。两个模型均随安装包提供，无需联网。
 
-实时巡航仍使用 Tiny。收到暗光、模型不可用或机位明显不符的结果时，清除视觉估算。实时结果从相机回调开始计时，超过 0.55 秒会被丢弃，并安排清空过期显示。主线程阻塞可能延迟界面更新。有效 GPS 车速独立保留。
+实时巡航仍使用 Tiny。收到暗光、模型不可用或机位明显不符的结果时，清除视觉估算。实时结果从画面采集时间戳开始计时，超过 0.55 秒会被丢弃，并安排清空过期显示。主线程阻塞可能延迟界面更新。有效 GPS 车速独立保留。
 
 **没有警报不能说明前方安全。** 识别可能漏掉整辆货车。请勿依赖本软件判断跟车距离、刹车或变道。
 

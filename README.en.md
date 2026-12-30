@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.3-alpha.1/RoadLens-1.8.3-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.4-alpha.1/RoadLens-1.8.4-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -58,6 +58,10 @@ Tap the diagonal arrows to expand or restore the map. The home music card opens 
 
 Choose Auto, Performance, Balanced or Economy from the home menu. Settings can show live analysis throughput, average latency and iOS thermal state. These readings exclude demo scenes and recording FPS. Enter the measured lateral lens displacement per vehicle to adjust lane-edge cues and the 3D projection. Positive values mean right when facing forward.
 
+## Trip vision coverage
+
+Trip details now show time with usable visual results, paired lanes and a confirmed lead range. These durations overlap. They do not measure accuracy. CSV exports append vision_s, paired_lanes_s and lead_range_s in seconds, blank for older trips.
+
 ## Large vehicle inspection
 
 In annotated replay with YOLOX M, optionally enable large vehicle inspection. Start before the pass. Dashed blue boxes show weak current detections that overlap a recent large vehicle. They can be wrong. They never count as vehicles or feed measurements, projection or alerts. Seeking resets history. Off by default.
@@ -72,7 +76,7 @@ Both live and replay require three consecutive usable ranges on one track. A tra
 
 ## Replay and live detection
 
-Replay defaults to YOLOX M. Turn enhanced detection off to use Tiny and reduce compute. Live mode retains Tiny and clears visual readings in dim light, on model failure or when camera geometry is inconsistent. The 550 ms expiry starts at camera callback and UI scheduling can delay clearing. GPS speed is independent. Missed vehicles remain possible. Silence never indicates a clear road.
+Replay defaults to YOLOX M. Turn enhanced detection off to use Tiny and reduce compute. Live mode retains Tiny and clears visual readings in dim light, on model failure or when camera geometry is inconsistent. The 550 ms expiry starts at the sample timestamp and UI scheduling can delay clearing. GPS speed is independent. Missed vehicles remain possible. Silence never indicates a clear road.
 
 ## Replay horizon
 
