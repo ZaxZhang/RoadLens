@@ -730,5 +730,22 @@ expect(LiveVision.validated(dimLive, mount: mount).distance == 10, "matched pose
 expect(LiveVision.validated(dimLive, mount: Mount(height: 2.3, calibrated: true)).distance == nil, "live pose mismatch clears range")
 dimLive.hasModel = false
 expect(LiveVision.validated(dimLive, mount: mount).distance == nil, "model failure removes live distance")
+var leadWindow = LeadWindow()
+func sampleLead(_ t: Double, _ target: CGRect = aBox, _ gap: Double = 20, others: [CGRect] = []) -> Double? {
+    leadWindow.observe(boxes: [target] + others, target: target, gap: gap, time: t)
+}
+expect(sampleLead(0) == nil && sampleLead(0.1) == nil && sampleLead(0.2) == 20, "confirm three consecutive lead observations")
+let shiftedLead = aBox.offsetBy(dx: 0.11, dy: 0)
+expect(sampleLead(0.3, shiftedLead) == nil && leadWindow.count == 1, "overlapping replacement cannot inherit old median")
+expect(sampleLead(0.4, shiftedLead) == nil && sampleLead(0.5, shiftedLead) == 20, "replacement needs independent confirmation")
+expect(sampleLead(1.1, shiftedLead) == nil && leadWindow.count == 1, "late lead resets the median")
+expect(sampleLead(1.14, shiftedLead, 16) == nil && leadWindow.count == 1, "implausibly fast distance change restarts confirmation")
+expect(sampleLead(1.2, shiftedLead, others: [shiftedLead]) == nil && leadWindow.count == 0, "duplicate detections cannot establish a unique lead")
+_ = sampleLead(2)
+_ = sampleLead(2.1)
+expect(sampleLead(2.2, aBox.offsetBy(dx: 0.04,dy: 0), others: [aBox.offsetBy(dx: -0.04,dy: 0)]) == nil && leadWindow.count == 1, "ambiguous split starts fresh history")
+let brokenTrend = RoadState(lanes: mergeLanes, vehicle: trendWatchBox(), distance: 21, boxes: [trendWatchBox()])
+func trendWatchBox() -> CGRect { CGRect(x: 0.4, y: 0.5, width: 0.2, height: 0.197) }
+expect(trendWatch.observe(brokenTrend, speed: 72, at: 2) == nil, "drop held closing warning immediately when range trend breaks")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

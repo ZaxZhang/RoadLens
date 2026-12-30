@@ -165,7 +165,7 @@ struct TrafficWatch {
         } else { pending = nil; criticalSince = nil }
         guard let cue = held, time <= cue.until,
               let car = cars.first(where: { $0.id == cue.id }),
-              cue.title != "前车距离快速缩短" || cue.id == lead?.id else {
+              cue.title != "前车距离快速缩短" || (cue.id == lead?.id && pending?.id == cue.id) else {
             held = nil
             return nil
         }
@@ -235,4 +235,34 @@ struct RoadUser {
     let crossing: Bool
     var title: String { kind == .person ? "行人" : (kind == .bicycle ? "自行车" : "摩托车") }
     var icon: String { kind == .person ? "figure.walk" : (kind == .bicycle ? "bicycle" : "motorcycle") }
+}
+
+/// The median must only include consecutive measurements of one tracked lead.
+struct LeadWindow {
+    private var tracks = CarTracker()
+    private var lastID: Int?
+    private var lastTime = -Double.infinity
+    private var samples = [Double]()
+    var count: Int { samples.count }
+
+    mutating func observe(boxes: [CGRect], target: CGRect?, gap: Double?, time: Double) -> Double? {
+        guard time.isFinite, let target, let gap, (3...80).contains(gap),
+              boxes.filter({ $0 == target }).count == 1,
+              let car = tracks.update(boxes, at: time).first(where: { $0.rect == target }) else {
+            self = LeadWindow()
+            return nil
+        }
+        let dt = time - lastTime
+        if lastID != car.id || dt <= 0 || dt >= LiveVision.lifetime {
+            samples.removeAll()
+        } else if let last = samples.last,
+                  abs(gap - last) >= min(max(3, last * 0.32), 0.8 + 28 * dt) {
+            samples.removeAll()
+        }
+        lastID = car.id
+        lastTime = time
+        samples.append(gap)
+        if samples.count > 3 { samples.removeFirst() }
+        return count == 3 ? samples.sorted()[1] : nil
+    }
 }

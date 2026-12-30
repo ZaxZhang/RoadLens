@@ -190,6 +190,8 @@ private struct ReviewPlayer: View {
                     Text("地平线或推算车道宽度与标定不符，已暂停测量。").foregroundStyle(Color.caution)
                 } else if f.road.lanes == nil {
                     Text("缺少双侧标线，暂停估速和估距。")
+                } else if (1...2).contains(f.road.leadSamples) {
+                    Text("正在确认前车 · 连续有效观测 \(f.road.leadSamples)/3")
                 } else if f.road.distance == nil {
                     Text("未确认本车道前车，或目标位置与标定不符。")
                 }

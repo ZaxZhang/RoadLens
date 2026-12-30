@@ -97,6 +97,7 @@ struct RoadState {
     var lamp: Lamp?
     var arrow: Arrow?
     var edge: RoadAlert?
+    var leadSamples = 0
     var reviewFallback = false
     var hasModel = true
     var suggestion: MountSuggestion?

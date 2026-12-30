@@ -137,6 +137,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private var run = UUID()
     private var needsGPS = false
     private var visualSpeech = false
+    private var leadSpeech: String?
     private func clearVisualHistory() {
         trafficWatch = TrafficWatch(); trafficCue = nil
         queueWatch = QueueWatch(); queueUntil = 0
@@ -144,6 +145,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         lastBlocked = now
         if visualSpeech && voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
         visualSpeech = false
+        leadSpeech = nil
     }
     private func expireVision() {
         guard mode == .live, !stale else { return }
@@ -258,7 +260,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         guard queueWatch.observe(road, stopped: stopped, at: time) else { return }
         queueUntil = now + 2.5
         addEvent("前车疑似移动")
-        if settings.speak && primaryRisk == nil && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察", visual: true) }
+        if settings.speak && primaryRisk == nil && !voice.isSpeaking && incidentBanner == nil { speak("前车疑似移动，请观察", visual: true, lead: "前车疑似移动") }
     }
 
     func chooseScene(_ value: Int?) {
@@ -322,6 +324,15 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                     }
                     self.checkTraffic(at: time)
                     self.checkQueue(at: time)
+                    if let title = self.leadSpeech {
+                        let valid = title == "前车疑似移动" ? self.queueMessage != nil :
+                            self.rankedRisks.contains { $0.title == title }
+                        if !valid {
+                            if self.visualSpeech && self.voice.isSpeaking { self.voice.stopSpeaking(at: .immediate) }
+                            self.leadSpeech = nil
+                            self.visualSpeech = false
+                        }
+                    }
                     self.announce()
                 }
                 if self.road.condition.blocksVision { self.stats = FrameStats() }
@@ -545,9 +556,11 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         guard settings.speak, let top = items.first,
               speechGate.maySpeak(top, at: time, busy: voice.isSpeaking) else { return }
         if voice.isSpeaking { voice.stopSpeaking(at: .immediate) }
-        speak(top.level == .urgent ? "紧急提醒，" + top.title : top.title, visual: top.title != RoadAlert.speed.rawValue)
+        speak(top.level == .urgent ? "紧急提醒，" + top.title : top.title, visual: top.title != RoadAlert.speed.rawValue,
+              lead: [RoadAlert.near.rawValue, "前车距离快速缩短"].contains(top.title) ? top.title : nil)
     }
-    private func speak(_ message: String, visual: Bool = false) {
+    private func speak(_ message: String, visual: Bool = false, lead: String? = nil) {
+        leadSpeech = lead
         visualSpeech = visual
         let text = AVSpeechUtterance(string: message)
         text.voice = AVSpeechSynthesisVoice(language: "zh-CN")

@@ -232,8 +232,7 @@ struct RoadTracker {
     private var motion = VisualMotion()
     private var lastTime = -Double.infinity
     private var oldMount: Mount?
-    private var oldBox: CGRect?
-    private var ranges = [Double]()
+    private var lead = LeadWindow()
     private var color = Stable<Lamp>()
     private var arrow = Stable<Arrow>()
     private var edge = Stable<RoadAlert>()
@@ -291,8 +290,7 @@ struct RoadTracker {
         if mount.reviewBottom != nil, let lines = lanes, !mount.matchesRoad(lines) {
             result.poseMismatch = true
             motion = VisualMotion()
-            ranges.removeAll()
-            oldBox = nil
+            lead = LeadWindow()
             return result
         }
         if mount.measureMotion {
@@ -311,18 +309,9 @@ struct RoadTracker {
         }
         result.edge = edge.update(danger)
         result.arrow = arrow.update(paint, frames: 2)
-        if let gap, let target {
-            if let oldBox, let last = ranges.last, Decoder.iou(target, oldBox) > 0.22,
-               abs(gap - last) < max(3, last * 0.32) {
-                ranges.append(gap)
-            } else { ranges = [gap] }
-            if ranges.count > 3 { ranges.removeFirst() }
-            if ranges.count == 3 {
-                result.distance = ranges.sorted()[1]
-                result.vehicle = target
-            }
-        } else { ranges.removeAll() }
-        oldBox = target
+        result.distance = lead.observe(boxes: cars, target: target, gap: gap, time: now)
+        result.leadSamples = lead.count
+        if result.distance != nil { result.vehicle = target }
         return result
     }
 }
