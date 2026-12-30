@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.11.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.11.0-alpha.1/RoadLens-1.11.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.12.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.12.0-alpha.1/RoadLens-1.12.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-31 01:16 | [v1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) | 事件自动定位 |
+| 2026-12-31 01:16 | [v1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) | 点击回放事件，从前 2 秒重建追踪并自动停在记录帧，提示是否再次识别。 |
 | 2026-12-31 00:46 | [v1.11.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) | 实时与回放改用车底短弧和半透明车道，回放新增全屏，检测框移至「复核」。 |
 | 2026-12-31 00:12 | [v1.10.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.1-alpha.1) | 回放支持单侧标线独立拟合，加密采样并用多点复核双排虚线。 |
 | 2026-12-30 23:20 | [v1.10.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.0-alpha.1) | 回放新增前车横移提示与弯道标线拟合，实时巡航增加机盖误框复核。 |
@@ -62,7 +62,7 @@
 
 从「… → 离线视频分析」选择录像或从「文件」导入视频。可以连续分析、暂停、逐帧前进和拖动时间轴。默认「座舱」在车底显示短弧，点右上角可全屏。切到「复核」查看检测框、车辆编号与校准线。默认不估距，只有已知拍摄参数时才应开启[实验测量](Guide/GettingStarted.md#离线视频分析)。新指标仅用于回放。
 
-**事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。复核模式的紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
+**事件回看**　离线连续分析后暂停，点事件卡片会从前 2 秒开始重新分析，自动停在记录时间或之后的第一帧。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。复核模式的紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
 

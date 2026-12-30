@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) · 2026-12-31 01:16（北京时间）
+
+**摘要**　点击回放事件，从前 2 秒重建追踪并自动停在记录帧，提示是否再次识别。
+
+- [构建 38](https://github.com/ZaxZhang/RoadLens/actions/runs/52797713141)通过 352 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.11.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) · 2026-12-31 00:46（北京时间）
 
 **摘要**　实时与回放改用车底短弧和半透明车道，回放新增全屏，检测框移至「复核」。

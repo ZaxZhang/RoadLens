@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.11.0-alpha.1/RoadLens-1.11.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.12.0-alpha.1/RoadLens-1.12.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -44,7 +44,7 @@ Select **… → 离线视频分析** to review a local recording or import a vi
 
 ### Offline event review
 
-Pause analysis and tap an event to seek to roughly one second before it. The local timeline retains up to 100 recent observations until the session ends. Purple boxes indicate possible pedestrians. Cut-ins and red-ring sign numbers are tentative. These offline observations do not set a speed limit or trigger live alerts.
+Pause analysis and tap an event to rebuild tracking from two seconds earlier and pause at the first frame at or after the recorded timestamp. The local timeline retains up to 100 recent observations until the session ends. Purple boxes indicate possible pedestrians. Cut-ins and red-ring sign numbers are tentative. These offline observations do not set a speed limit or trigger live alerts.
 
 ### Camera checks
 
