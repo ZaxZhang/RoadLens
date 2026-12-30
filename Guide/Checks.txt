@@ -307,7 +307,16 @@ PASS reject displaced truck edge while keeping left paint
 PASS history never paints a missing line
 PASS rescan must supply current right paint
 PASS expired history allows new road geometry
-309/309 checks passed
+PASS one or two frames cannot confirm a hood seam
+PASS stationary seam confirms a wide low edge box
+PASS ambiguous box retained without seam
+PASS retain confident close car
+PASS retain tall truck despite seam
+PASS keep passing truck at image edge
+PASS gap requires three new seam observations
+PASS seek discards old hood evidence
+PASS flat road breaks seam sequence
+318/318 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

@@ -35,7 +35,9 @@ final class Detector {
 
     private(set) var predictionCount = 0
     private(set) var boxes = [CGRect]()
+    private var hoodHistory = HoodEvidence()
     func resetTracking() {
+        hoodHistory = HoodEvidence()
         continuity = ReviewContinuity()
         paintMonitor = PaintMonitor()
         tracker = RoadTracker()
@@ -73,8 +75,13 @@ final class Detector {
         let result = try? predict(buffer, users: mount.detectUsers && condition == .normal, inspect: inspect)
         let objects = result?.vehicles
         let users = result?.users ?? []
+        var hoodEdge: Double?
         guard var state = read(buffer, { frame -> RoadState in
-            var road = tracker.analyze(frame, objects: objects, mount: mount, now: now)
+            if mount.reviewBottom != nil, objects != nil {
+                hoodEdge = hoodHistory.observe(frame, at: now)
+            } else { hoodHistory = HoodEvidence() }
+            let filtered = objects?.filter { !HoodEvidence.rejects($0, edge: hoodEdge) }
+            var road = tracker.analyze(frame, objects: filtered, mount: mount, now: now)
             if mount.detailedPaint, let lanes = road.lanes, objects != nil, condition == .normal {
                 if now <= paintTime || now - paintTime > 0.5 { paintMonitor = PaintMonitor() }
                 paintTime = now
@@ -89,12 +96,12 @@ final class Detector {
         if mount.reviewBottom != nil, condition == .dim, objects != nil, liftShadows(buffer) {
             predictionCount += 1
             if let second = try? predict(buffer, users: false) {
-                state.nightCandidates = Decoder.additionalVehicles(second.vehicles, original: state.boxes,
+                state.nightCandidates = Decoder.additionalVehicles(second.vehicles.filter { !HoodEvidence.rejects($0, edge: hoodEdge) }, original: state.boxes,
                     bottom: state.visibleBottom, mount: mount)
             }
         }
         if inspect, let result {
-            let extra = continuity.update(result.inspection, mount: mount, bottom: state.visibleBottom, time: now)
+            let extra = continuity.update(result.inspection.filter { !HoodEvidence.rejects($0, edge: hoodEdge) }, mount: mount, bottom: state.visibleBottom, time: now)
             let existing = state.boxes + state.nightCandidates
             state.continuityBoxes = extra.filter { candidate in
                 !existing.contains { Decoder.iou(candidate, $0) > 0.30 }

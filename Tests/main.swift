@@ -858,5 +858,26 @@ do {
     let changed = history.select([passing], singles: [], now: 1.6) { _ in [] }
     expect(changed.count == 2, "expired history allows new road geometry")
 }
+do {
+    var evidence = HoodEvidence()
+    func sample(_ t: Double, step: Bool = true) -> Double? {
+        var bytes = [UInt8](repeating: 85, count: 640*352*4)
+        if step { bytes.replaceSubrange((270*2560)..<bytes.count, with: repeatElement(UInt8(40), count: 82*2560)) }
+        return bytes.withUnsafeBufferPointer {
+            evidence.observe(Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352), at: t)
+        }
+    }
+    let lower = Detection(rect: CGRect(x: 0.005, y: 0.572, width: 0.77, height: 0.413), kind: .car, score: 0.54)
+    expect(sample(0) == nil && sample(0.1) == nil, "one or two frames cannot confirm a hood seam")
+    let seam = sample(0.2)
+    expect(HoodEvidence.rejects(lower, edge: seam), "stationary seam confirms a wide low edge box")
+    expect(!HoodEvidence.rejects(lower, edge: nil), "ambiguous box retained without seam")
+    expect(!HoodEvidence.rejects(Detection(rect: lower.rect, kind: .car, score: 0.9), edge: seam), "retain confident close car")
+    expect(!HoodEvidence.rejects(Detection(rect: nearbyBox, kind: .truck, score: 0.52), edge: seam), "retain tall truck despite seam")
+    expect(!HoodEvidence.rejects(Detection(rect: CGRect(x: 0.54, y: 0.03, width: 0.45, height: 0.95), kind: .truck, score: 0.5), edge: seam), "keep passing truck at image edge")
+    expect(sample(0.6) == nil && sample(0.7) == nil && sample(0.8) != nil, "gap requires three new seam observations")
+    expect(sample(0.3) == nil, "seek discards old hood evidence")
+    expect(sample(0.4, step: false) == nil && sample(0.5) == nil && sample(0.6) == nil, "flat road breaks seam sequence")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

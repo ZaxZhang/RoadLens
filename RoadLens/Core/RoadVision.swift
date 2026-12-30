@@ -580,3 +580,48 @@ struct ReplayPaintHistory {
         return [first]
     }
 }
+
+// Replay only. Look for a persistent dark step below the road before
+// rejecting an ambiguous, low-confidence box attached to the image edges.
+struct HoodEvidence {
+    private var row: Int?
+    private var count = 0
+    private var last = -Double.infinity
+
+    mutating func observe(_ frame: Pixels, at time: Double) -> Double? {
+        guard frame.width == 640, frame.height == 352, time.isFinite else {
+            self = HoodEvidence()
+            return nil
+        }
+        var best = 0
+        var candidate: Int?
+        for y in stride(from: 230, through: 304, by: 2) {
+            var left = 0, right = 0
+            for x in stride(from: 80, through: 560, by: 24) {
+                let above = frame.light(x, y-4) + frame.light(x, y-2)
+                let below = frame.light(x, y+2) + frame.light(x, y+4)
+                guard above - below >= 28, below < 144 else { continue }
+                if x < 320 { left += 1 } else { right += 1 }
+            }
+            if left >= 3, right >= 3, left + right >= 8, left + right > best {
+                candidate = y
+                best = left + right
+            }
+        }
+        guard let y = candidate else { self = HoodEvidence(); return nil }
+        let stable = time > last && time - last <= 0.25 && row.map { abs($0 - y) <= 6 } == true
+        count = stable ? min(count + 1, 3) : 1
+        last = time
+        if !stable { row = y }
+        return count == 3 ? Double(y) / 352 : nil
+    }
+
+    static func rejects(_ d: Detection, edge: Double?) -> Bool {
+        guard let edge, d.kind != .signal, d.score < 0.65 else { return false }
+        let b = d.rect
+        return b.minY >= 0.54 && b.minY < 0.60 && b.maxY >= 0.97 &&
+            b.width >= 0.72 && b.width > 1.65 * b.height &&
+            (b.minX <= 0.02 || b.maxX >= 0.98) &&
+            abs(b.midX - 0.5) < 0.18 && abs(b.midY - edge) < 0.055
+    }
+}
