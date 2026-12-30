@@ -280,7 +280,7 @@ struct ReviewContinuity {
     private var last = -Double.infinity
 
     mutating func update(_ detections: [Detection], mount: Mount, bottom: Double, time: Double) -> [CGRect] {
-        guard mount.modelName == "RoadReview", time.isFinite else {
+        guard mount.reviewBottom != nil, mount.modelName == "RoadReview", time.isFinite else {
             self = ReviewContinuity()
             return []
         }

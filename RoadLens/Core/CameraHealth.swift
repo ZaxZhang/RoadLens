@@ -185,3 +185,24 @@ enum LiveVision {
         return state
     }
 }
+
+// Confined to the serial vision queue. Stay on Tiny until the next session.
+struct LiveModelBudget {
+    private var warmed = false
+    private var slow = 0
+    private(set) var downgraded = false
+
+    mutating func select(_ mount: Mount, heat: Int, lowPower: Bool) -> Mount {
+        var selected = mount
+        if heat >= 2 || lowPower { downgraded = true }
+        selected.enhancedLive = mount.enhancedLive && !downgraded
+        return selected
+    }
+
+    mutating func record(age: Double, failed: Bool) {
+        if failed { downgraded = true }
+        guard warmed else { warmed = true; return }
+        slow = age >= 0.4 ? slow + 1 : 0
+        if slow >= 2 { downgraded = true }
+    }
+}

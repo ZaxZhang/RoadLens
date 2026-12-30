@@ -40,6 +40,9 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     @Published var elapsed = 0
     @Published var clips: [Clip] = []
     @Published var warming = false
+    @Published var enhancedLive = UserDefaults.standard.bool(forKey: "enhancedLive") {
+        didSet { UserDefaults.standard.set(enhancedLive, forKey: "enhancedLive") }
+    }
     @Published var analysisMode = AnalysisMode(rawValue: UserDefaults.standard.string(forKey: "analysisMode") ?? "") ?? .automatic {
         didSet { UserDefaults.standard.set(analysisMode.rawValue, forKey: "analysisMode") }
     }
@@ -57,7 +60,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         let name = ProcessInfo.processInfo.isLowPowerModeEnabled ? "低电量" : effectiveMode.title
         guard !stale, now - lastFrame < 0.8, !road.condition.blocksVision,
               let fps = stats.fps, let delay = stats.milliseconds else { return name + " · — FPS · " + heat }
-        return String(format: "%@ · %.1f FPS · %.0f ms · %@", name, fps, delay, heat)
+        let model = road.hasModel ? (road.usingEnhanced ? "M" : "Tiny") : "—"
+        return String(format: "%@ · %.1f FPS · %.0f ms · %@", name + " " + model, fps, delay, heat)
     }
     @Published var saving = false
     @Published var stale = true
@@ -428,7 +432,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                 }
             }
         }
-        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, laneWidth: laneWidth, measureMotion: visualEnabled, detailedPaint: detailedPaint, detectUsers: detectUsers, lateral: Double(settings.lensPosition) / 100)
+        let mount = Mount(height: settings.height, horizon: settings.horizon, calibrated: true, laneWidth: laneWidth, measureMotion: visualEnabled, detailedPaint: detailedPaint, detectUsers: detectUsers, lateral: Double(settings.lensPosition) / 100, enhancedLive: enhancedLive)
         camera.start(id: run, mount: mount, rate: effectiveMode, live: true, record: recordingPolicy == .automatic, quota: settings.quotaGB, angle: rotation, fullHD: allowRecording && fullHD)
     }
     func demo() {

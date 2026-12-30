@@ -24,10 +24,11 @@ struct Preferences: View {
                 Picker("分析模式", selection: $drive.analysisMode) {
                     ForEach(AnalysisMode.allCases, id: \.self) { mode in Text(mode.title).tag(mode) }
                 }.pickerStyle(.segmented)
+                Toggle("实时增强车辆识别（实验）", isOn: $drive.enhancedLive).disabled(drive.active)
                 Toggle("显示分析帧率与延迟", isOn: $showStats)
             } header: { Text("识别性能") }
             footer: {
-                Text("当前档位 · " + drive.effectiveMode.title + "。自动按内存选择。温度升高或低电量时优先降频。省电模式可能漏掉短暂事件。录像帧率独立。")
+                Text("当前档位 · " + drive.effectiveMode.title + "。自动按内存选择。温度升高或低电量时优先降频。省电模式可能漏掉短暂事件。录像帧率独立。增强模型 M 耗电较高，过热、低电量模式、加载失败或持续延迟时本次巡航切回 Tiny。暗光仍可能暂停识别。")
             }
             Section("座舱与外观") {
                 Picker("外观", selection: $appearance) {

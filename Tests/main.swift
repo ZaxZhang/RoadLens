@@ -719,7 +719,7 @@ func rowCheck(_ xs: [Int], limit: Double) -> CGRect? {
 expect(rowCheck([340,360,395,455],limit: 0.76) != nil, "aligned side lights visible above hood")
 expect(rowCheck([340,360,395],limit: 0.76) == nil, "three points do not form a row")
 expect(rowCheck([340,360,395,455],limit: 0.55) == nil, "ignore lights below cutoff")
-expect(Mount(detailedReview: true).modelName == "RoadObjects", "live detection always uses Tiny")
+expect(Mount(detailedReview: true).modelName == "RoadObjects", "replay preference cannot enable live M")
 expect(Mount(detailedReview: true, reviewBottom: 0.76).modelName == "RoadReview", "enhanced replay uses M")
 expect(Mount(reviewBottom: 0.76).modelName == "RoadObjects", "lightweight replay uses Tiny")
 expect(LiveVision.current(0, at: 0.54) && !LiveVision.current(0, at: 0.55) && !LiveVision.current(1, at: 0), "reject expired or future camera readings")
@@ -817,5 +817,28 @@ let legacyVisionTrip = try! JSONDecoder().decode(Trip.self, from: JSONEncoder().
 expect(legacyVisionTrip.vision == nil && Trip.csv([legacyVisionTrip]).contains(",,,\r\n"), "absent coverage is unknown on old trips")
 expect(Driving.speed(mps: 18, accuracy: 2, age: 1.6) != nil, "current GPS boundary is accepted")
 expect(Driving.speed(mps: 18, accuracy: 2, age: 1.61) == nil, "stale GPS is rejected before display")
+
+do {
+    let liveM = Mount(calibrated: true, enhancedLive: true)
+    expect(liveM.modelName == "RoadReview", "opt-in live M")
+    expect(Mount(enhancedLive: true).modelName == "RoadObjects", "alignment uses Tiny")
+    expect(Mount(calibrated: true, enhancedLive: true, reviewBottom: 0.76).modelName == "RoadObjects", "live preference isolated from replay")
+    var budget = LiveModelBudget()
+    budget.record(age: 1, failed: false)
+    budget.record(age: 0.45, failed: false)
+    budget.record(age: 0.1, failed: false)
+    budget.record(age: 0.45, failed: false)
+    expect(!budget.downgraded, "ignore cold load and isolated latency")
+    budget.record(age: 0.45, failed: false)
+    expect(budget.select(liveM, heat: 0, lowPower: false).modelName == "RoadObjects", "persistent latency drops M")
+    for heat in [0, 2] {
+        budget = LiveModelBudget()
+        _ = budget.select(liveM, heat: heat, lowPower: heat == 0)
+        expect(!budget.select(liveM, heat: 0, lowPower: false).enhancedLive, "power or heat fallback sticks")
+    }
+    budget = LiveModelBudget()
+    budget.record(age: 0.1, failed: true)
+    expect(budget.downgraded, "failed inference falls back immediately")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

@@ -251,7 +251,7 @@ PASS single frame cannot establish horizon
 PASS aligned side lights visible above hood
 PASS three points do not form a row
 PASS ignore lights below cutoff
-PASS live detection always uses Tiny
+PASS replay preference cannot enable live M
 PASS enhanced replay uses M
 PASS lightweight replay uses Tiny
 PASS reject expired or future camera readings
@@ -294,7 +294,15 @@ PASS history and CSV retain vision times
 PASS absent coverage is unknown on old trips
 PASS current GPS boundary is accepted
 PASS stale GPS is rejected before display
-296/296 checks passed
+PASS opt-in live M
+PASS alignment uses Tiny
+PASS live preference isolated from replay
+PASS ignore cold load and isolated latency
+PASS persistent latency drops M
+PASS power or heat fallback sticks
+PASS power or heat fallback sticks
+PASS failed inference falls back immediately
+304/304 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

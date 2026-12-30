@@ -25,6 +25,7 @@ final class Detector {
 
     private func selectModel(_ mount: Mount) {
         guard requested != mount.modelName else { return }
+        resetTracking()
         requested = mount.modelName
         model = nil
         model = load(mount.modelName)
@@ -68,7 +69,7 @@ final class Detector {
         }
         // Release the CPU read lock before handing the buffer to Core ML.
         predictionCount += 1
-        let inspect = mount.inspectContinuity && mount.modelName == "RoadReview" && !fallback
+        let inspect = mount.reviewBottom != nil && mount.inspectContinuity && mount.modelName == "RoadReview" && !fallback
         let result = try? predict(buffer, users: mount.detectUsers && condition == .normal, inspect: inspect)
         let objects = result?.vehicles
         let users = result?.users ?? []

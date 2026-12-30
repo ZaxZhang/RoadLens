@@ -13,6 +13,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     private let vision = DispatchQueue(label: "camera.vision", qos: .userInitiated)
     private let slot = DispatchSemaphore(value: 1)
     private let detector = Detector()
+    private var budget = LiveModelBudget()
     private let output = AVCaptureVideoDataOutput()
     private let recorder = Recorder()
     private var configured = false
@@ -98,7 +99,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                     self.rate = rate
                     self.mount = mount
                     self.mount.fieldOfView = fov
-                    self.vision.async { self.detector.reset() }
+                    self.vision.async { self.budget = LiveModelBudget(); self.detector.reset() }
                     if record { self.recorder.start(quotaGB: quota) }
                     self.onReady?(id, height, nil)
                 }
@@ -146,7 +147,7 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         let discontinuity = timestamp <= previousPTS || timestamp - previousPTS >= LiveVision.lifetime
         previousPTS = timestamp
         last = now
-        let current = mount
+        let requestedMount = mount
         let image = ReadOnlyFrame(pixels: buffer)
         vision.async {
             defer { self.slot.signal() }
@@ -156,8 +157,18 @@ final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
                     self.detector.resetTracking()
                     return
                 }
-                if let result = self.detector.process(image.pixels, mount: current, now: timestamp) {
-                    let checked = LiveVision.validated(result, mount: current)
+                let info = ProcessInfo.processInfo
+                let current = self.budget.select(requestedMount, heat: info.thermalState.rawValue,
+                                                 lowPower: info.isLowPowerModeEnabled)
+                let enhanced = current.modelName == "RoadReview"
+                let result = self.detector.process(image.pixels, mount: current, now: timestamp)
+                if enhanced {
+                    self.budget.record(age: info.systemUptime - captured,
+                                       failed: result?.hasModel != true || result?.reviewFallback == true)
+                }
+                if let result {
+                    var checked = LiveVision.validated(result, mount: current)
+                    checked.usingEnhanced = enhanced && !result.reviewFallback && result.hasModel
                     guard LiveVision.current(captured, at: ProcessInfo.processInfo.systemUptime) else {
                         self.detector.resetTracking()
                         return
