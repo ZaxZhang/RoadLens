@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.4-alpha.1/RoadLens-1.8.4-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.9.0-alpha.1/RoadLens-1.9.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -76,7 +76,7 @@ Both live and replay require three consecutive usable ranges on one track. A tra
 
 ## Replay and live detection
 
-Replay defaults to YOLOX M. Turn enhanced detection off to use Tiny and reduce compute. Live mode retains Tiny and clears visual readings in dim light, on model failure or when camera geometry is inconsistent. The 550 ms expiry starts at the sample timestamp and UI scheduling can delay clearing. GPS speed is independent. Missed vehicles remain possible. Silence never indicates a clear road.
+Replay defaults to YOLOX M. Turn enhanced detection off to use Tiny and reduce compute. Live defaults to Tiny. Enable experimental live detection in performance settings to try M. Frame stats show the active model. Heat, Low Power Mode, sustained latency or inference failure can switch the session back to Tiny. Live mode clears visual readings in dim light, on model failure or when camera geometry is inconsistent. The 550 ms expiry starts at the sample timestamp and UI scheduling can delay clearing. GPS speed is independent. Missed vehicles remain possible. Silence never indicates a clear road.
 
 ## Replay horizon
 
@@ -139,7 +139,7 @@ open RoadLens.xcodeproj
 - **Dashcam.** Silent 720p or 1080p MOV files are split into one-minute segments. Recording is off on a fresh install. Upgrading from 0.3 preserves the recording switch. Enable **允许行车录像** to record automatically or manually. New recordings have the local date and time burned into the lower left. The default quota is 4 GB. 720p is the default to reduce heat and storage use. **保护** protects the current segment from automatic deletion. **结束行程** stops capture. Open **录像库** while parked to review thumbnails, filter protected clips or export a recording. Backgrounding or locking the phone ends the session.
 - **Trip reports** show elapsed time, estimated distance, peak and average speeds, GPS coverage and reminder counts. Export up to 60 summaries as CSV, delete entries or disable history. Optional timed breaks use elapsed session time.
 - **Speed and distance.** GPS speed and a configurable time gap determine the reference distance. At 72 km/h, three seconds corresponds to 60 metres. Actual distance is a monocular estimate on an assumed flat road. A dash means data is unavailable. Neither number predicts stopping distance.
-- **Road observations.** YOLOX Tiny detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.
+- **Road observations.** YOLOX Tiny or M detects vehicles and traffic lights. Separate image processing estimates lane boundaries, single painted arrows and signal colors. It cannot determine which signal governs your lane. No green-light or driving instructions are provided.
 - **Privacy.** Camera analysis and recordings stay on the device unless you share a clip. There is no microphone recording or GPS track log. In-app map, search and route requests use Apple Maps. External searches share the entered words with AMap. Playlist shortcuts are stored locally. Routes are ordered by estimated travel time.
 
 ## Development

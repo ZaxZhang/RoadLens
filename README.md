@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.8.4-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.4-alpha.1/RoadLens-1.8.4-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.9.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.9.0-alpha.1/RoadLens-1.9.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,8 +35,8 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 21:29 | [v1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) | 实时增强车辆识别 |
-| 2026-12-30 21:12 | [v1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) | GPS 速度时效保护 |
+| 2026-12-30 21:29 | [v1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) | 实时巡航可选 YOLOX M，性能面板显示当前模型，持续延迟或过热时退回 Tiny。 |
+| 2026-12-30 21:12 | [v1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) | 接收 GPS 速度时拒绝采集时间超过 1.6 秒的数据。 |
 | 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。 |
 | 2026-12-30 18:02 | [v1.8.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.3-alpha.1) | 增强回放可选大车漏检复核，蓝色虚框仅供人工查看。 |
 | 2026-12-30 17:47 | [v1.8.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.2-alpha.1) | 视频回放新增局部标线候选和前车估距像素敏感度。 |
@@ -86,7 +86,7 @@ CSV 末尾新增 vision_s、paired_lanes_s、lead_range_s，单位为秒。旧�
 
 视频回放默认启用 YOLOX M。手机发热或分析较慢时，可在回放里关闭「增强车辆识别」切回 Tiny。更换模型将从当前时间重新分析。两个模型均随安装包提供，无需联网。
 
-实时巡航仍使用 Tiny。收到暗光、模型不可用或机位明显不符的结果时，清除视觉估算。实时结果从画面采集时间戳开始计时，超过 0.55 秒会被丢弃，并安排清空过期显示。主线程阻塞可能延迟界面更新。有效 GPS 车速独立保留。
+实时巡航默认使用 Tiny。停车时可在「设置 → 识别性能」打开「实时增强车辆识别（实验）」试用 YOLOX M，同时打开帧率显示查看实际模型。高温、低电量模式、推理失败或持续延迟时，本次巡航切回 Tiny。收到暗光、模型不可用或机位明显不符的结果时，清除视觉估算。实时结果从画面采集时间戳开始计时，超过 0.55 秒会被丢弃，并安排清空过期显示。主线程阻塞可能延迟界面更新。有效 GPS 车速独立保留。
 
 **没有警报不能说明前方安全。** 识别可能漏掉整辆货车。请勿依赖本软件判断跟车距离、刹车或变道。
 

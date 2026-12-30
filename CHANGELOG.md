@@ -1,5 +1,17 @@
 # 版本记录 · Changelog
 
+## [1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) · 2026-12-30 21:29（北京时间）
+
+**摘要**　实时巡航可选 YOLOX M，性能面板显示当前模型，持续延迟或过热时退回 Tiny。
+
+- [构建 31](https://github.com/ZaxZhang/RoadLens/actions/runs/52758634661)通过 304 项核心检查。夜间仍有连续漏检，未实车验证。
+
+## [1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) · 2026-12-30 21:12（北京时间）
+
+**摘要**　接收 GPS 速度时拒绝采集时间超过 1.6 秒的数据。
+
+- [构建 30](https://github.com/ZaxZhang/RoadLens/actions/runs/52754230132)通过 296 项核心检查。
+
 ## [1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) · 2026-12-30 18:17（北京时间）
 
 **摘要**　实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。
