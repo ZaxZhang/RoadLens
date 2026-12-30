@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-30 23:20 | [v1.10.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.0-alpha.1) | 前车横移提示与弯道标线 |
 | 2026-12-30 22:28 | [v1.9.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.2-alpha.1) | 回放连续检查机盖边界，过滤部分将路面和机盖一起框成车辆的误报。 |
 | 2026-12-30 21:56 | [v1.9.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.1-alpha.1) | 未标定回放增加车道线位置复核，减少并排车辆经过时的标线跳动。 |
 | 2026-12-30 21:29 | [v1.9.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.0-alpha.1) | 实时巡航可选 YOLOX M，性能面板显示当前模型，持续延迟或过热时退回 Tiny。 |
 | 2026-12-30 21:12 | [v1.8.5-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.5-alpha.1) | 接收 GPS 速度时拒绝采集时间超过 1.6 秒的数据。 |
-| 2026-12-30 18:17 | [v1.8.4-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.4-alpha.1) | 实时结果过期检查包含相机排队时间，行程总结和 CSV 增加三项视觉时长。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
