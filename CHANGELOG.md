@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.10.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.1-alpha.1) · 2026-12-31 00:12（北京时间）
+
+**摘要**　回放支持单侧标线独立拟合，加密采样并用多点复核双排虚线。
+
+- [构建 36](https://github.com/ZaxZhang/RoadLens/actions/runs/52787451514)通过 340 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.10.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.0-alpha.1) · 2026-12-30 23:20（北京时间）
 
 **摘要**　回放新增前车横移提示与弯道标线拟合，实时巡航增加机盖误框复核。
