@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.10.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.10.0-alpha.1) · 2026-12-30 23:20（北京时间）
+
+**摘要**　回放新增前车横移提示与弯道标线拟合，实时巡航增加机盖误框复核。
+
+- [构建 35](https://github.com/ZaxZhang/RoadLens/actions/runs/52777484604)通过 333 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.9.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.9.2-alpha.1) · 2026-12-30 22:28（北京时间）
 
 **摘要**　回放连续检查机盖边界，过滤部分将路面和机盖一起框成车辆的误报。
