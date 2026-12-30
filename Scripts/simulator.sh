@@ -51,6 +51,7 @@ PY
   xcrun simctl privacy "$udid" grant location "$bundle"
   xcrun simctl location "$udid" set 31.2397,121.4900
   for scene in recognition recognitionWide start landscape night demo wide focus expanded minimal; do
+    if [[ "${REVIEW_ONLY:-false}" == true && "$scene" != recognition* ]]; then continue; fi
     recognition=NO; wide=NO; demo=NO; focus=NO; theme=1; expanded=NO; minimal=NO; playlist=""
     case "$scene" in
       recognition) recognition=YES ;;

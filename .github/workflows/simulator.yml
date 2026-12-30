@@ -6,6 +6,10 @@ on:
         description: Use a macOS 26 ARM runner instead of Intel
         type: boolean
         default: true
+      review_only:
+        description: Capture only the portrait and landscape video review scenes
+        type: boolean
+        default: false
       device:
         description: Device to check
         type: choice
@@ -29,6 +33,7 @@ jobs:
           persist-credentials: false
       - run: bash Scripts/simulator.sh
         env:
+          REVIEW_ONLY: ${{ inputs.review_only }}
           SIM_DEVICE: ${{ inputs.device }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
