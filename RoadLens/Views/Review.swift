@@ -164,9 +164,12 @@ private struct ReviewPlayer: View {
                 Label("视觉分析暂停 · " + f.road.condition.rawValue, systemImage: "eye.slash").foregroundStyle(Color.caution)
             } else {
                 if f.road.condition == .dim { Text("光线较暗 · 请核实识别结果").foregroundStyle(Color.caution) }
-                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? "未知" : "单侧候选"))" : "车辆模型不可用")
+                Text(f.road.hasModel ? "车辆 \(f.cars.count)  ·  车道线\(f.road.lanes != nil ? "双侧" : (f.road.markings.isEmpty ? (f.road.fragments.isEmpty ? "未知" : "局部候选") : "单侧候选"))" : "车辆模型不可用")
             }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
+            if !f.road.fragments.isEmpty {
+                Text("薄荷绿短线为当前帧的局部标线候选，不用于测距或预警。").font(.caption)
+            }
             if f.road.reviewFallback && f.road.hasModel {
                 Text("增强模型加载失败，已使用 Tiny。").foregroundStyle(Color.caution)
             }
@@ -199,6 +202,10 @@ private struct ReviewPlayer: View {
                     Text("估速需要连续帧、清晰路面纹理与稳定视角。").font(.caption)
                 }
                 LabeledContent("前车估距", value: f.road.distance.map { String(format: "%.1f m", $0) } ?? "–")
+                if let delta = f.road.rangeSensitivity {
+                    Text(String(format: "当前检测框底边上下移动 2 个分析像素，单帧估距最多变化 %.1f m。仅反映像素敏感度，实际误差可能更大。", delta))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 LabeledContent("接近速度", value: f.approach.map { String(format: "%+.1f km/h", $0.closing * 3.6) } ?? "–")
                 LabeledContent("预计碰撞时间", value: f.approach?.ttc.map { String(format: "%.1f s", $0) } ?? "–")
                 Text("正值表示接近。按相对速度不变估算，仅显示 12 秒内的结果。横线代表无可用估计，不能据此判断安全。")
@@ -309,6 +316,14 @@ private struct ReviewPicture: View {
                                 line.move(to: CGPoint(x: 0, y: y*h))
                                 line.addLine(to: CGPoint(x: w, y: y*h))
                             }.stroke(Color.orange, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+                        }
+                        if !frame.road.fragments.isEmpty {
+                            Path { path in
+                                for fragment in frame.road.fragments {
+                                    path.move(to: CGPoint(x: fragment.start.x*w, y: fragment.start.y*h))
+                                    path.addLine(to: CGPoint(x: fragment.end.x*w, y: fragment.end.y*h))
+                                }
+                            }.stroke(Color.mint, lineWidth: 3)
                         }
                         if !frame.road.markings.isEmpty {
                             Path { path in

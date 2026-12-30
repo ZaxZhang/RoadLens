@@ -747,5 +747,25 @@ expect(sampleLead(2.2, aBox.offsetBy(dx: 0.04,dy: 0), others: [aBox.offsetBy(dx:
 let brokenTrend = RoadState(lanes: mergeLanes, vehicle: trendWatchBox(), distance: 21, boxes: [trendWatchBox()])
 func trendWatchBox() -> CGRect { CGRect(x: 0.4, y: 0.5, width: 0.2, height: 0.197) }
 expect(trendWatch.observe(brokenTrend, speed: 72, at: 2) == nil, "drop held closing warning immediately when range trend breaks")
+var stripeTest = StripeSearch()
+func scanPaint(_ image: [UInt8], state: RoadState, at time: Double) -> [StripeFragment] {
+    image.withUnsafeBufferPointer {
+        let pixels = Pixels(data: $0.baseAddress!, stride: 2560, width: 640, height: 352)
+        return stripeTest.observe(pixels, state: state, mount: Mount(calibrated: true, reviewBottom: 0.76), time: time)
+    }
+}
+var shortPaint = [UInt8](repeating: 45, count: clear.count)
+shortPaint.replaceSubrange(212*2560..<228*2560, with: clear[212*2560..<228*2560])
+expect(scanPaint(shortPaint, state: RoadState(), at: 0).isEmpty, "short marks require recent full geometry")
+_ = scanPaint(clear, state: RoadState(lanes: lines), at: 0.1)
+let pieces = scanPaint(shortPaint, state: RoadState(), at: 0.15)
+expect(pieces.count == 2 && pieces.allSatisfy { $0.start.y >= 212.0/352 && $0.end.y <= 227.0/352 }, "short marks stop at measured endpoints")
+expect(scanPaint(shortPaint, state: RoadState(boxes: [CGRect(x: 0,y: 0,width: 1,height: 1)]), at: 0.2).isEmpty, "short marks respect vehicle masks")
+expect(scanPaint([UInt8](repeating: 45, count: clear.count), state: RoadState(), at: 0.25).isEmpty, "never draw old lines on blank footage")
+expect(scanPaint(shortPaint, state: RoadState(), at: 0.36).isEmpty, "partial detections cannot extend the search window")
+let deltaNear = mount.rangeSensitivity(bottom: 0.65) ?? 99
+let deltaFar = mount.rangeSensitivity(bottom: 0.50) ?? 0
+expect(deltaFar > deltaNear && deltaNear > 0, "ground projection more sensitive at long range")
+expect(mount.rangeSensitivity(bottom: 0.461) == nil && Mount().rangeSensitivity(bottom: 0.65) == nil, "reject singular or uncalibrated perturbations")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

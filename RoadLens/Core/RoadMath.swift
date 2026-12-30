@@ -65,6 +65,21 @@ struct Mount: Equatable {
         return lanes.offset - lateral / laneWidth
     }
 
+    // Sensitivity to vertical localization in the 352-row network input.
+    // This is a perturbation check, not a statistical error bound.
+    func rangeSensitivity(bottom: Double) -> Double? {
+        let rowShift = 2.0 / 352
+        guard calibrated, (35...100).contains(fieldOfView), (0.8...2.4).contains(height),
+              bottom > horizon + rowShift, bottom < 0.98 else { return nil }
+        let fy = 0.5 / tan(fieldOfView * .pi / 360) * 16 / 9
+        let pitch = (0.5 - horizon) / fy
+        func projected(_ y: Double) -> Double {
+            height * (fy - (y - 0.5) * pitch) / (y - horizon)
+        }
+        let base = projected(bottom)
+        return max(abs(projected(bottom - rowShift) - base), abs(projected(bottom + rowShift) - base))
+    }
+
     func range(to rect: CGRect, lanes: Lanes) -> Double? {
         let bottom = rect.maxY
         guard calibrated, (35...100).contains(fieldOfView),
@@ -97,6 +112,7 @@ struct RoadState {
     var lamp: Lamp?
     var arrow: Arrow?
     var edge: RoadAlert?
+    var rangeSensitivity: Double?
     var leadSamples = 0
     var reviewFallback = false
     var hasModel = true
@@ -107,6 +123,7 @@ struct RoadState {
     var poseMismatch = false
     var travelMetres = 0.0
     var nightCandidates = [CGRect]()
+    var fragments = [StripeFragment]()
     var markings = [Boundary]()
     var visibleBottom = 0.94
     var boxes = [CGRect]()

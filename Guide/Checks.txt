@@ -266,7 +266,14 @@ PASS implausibly fast distance change restarts confirmation
 PASS duplicate detections cannot establish a unique lead
 PASS ambiguous split starts fresh history
 PASS drop held closing warning immediately when range trend breaks
-268/268 checks passed
+PASS short marks require recent full geometry
+PASS short marks stop at measured endpoints
+PASS short marks respect vehicle masks
+PASS never draw old lines on blank footage
+PASS partial detections cannot extend the search window
+PASS ground projection more sensitive at long range
+PASS reject singular or uncalibrated perturbations
+275/275 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

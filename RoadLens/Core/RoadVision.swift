@@ -227,6 +227,7 @@ private struct Stable<T: Equatable> {
 
 struct RoadTracker {
     private var previousLights: CGRect?
+    private var stripeSearch = StripeSearch()
     private var replayHorizon = ReviewHorizon()
     private var calibration = LaneCalibration()
     private var motion = VisualMotion()
@@ -283,6 +284,7 @@ struct RoadTracker {
             result.markings = [lanes.left, lanes.right]
         }
         result.lanes = lanes
+        result.fragments = stripeSearch.observe(pixels, state: result, mount: mount, time: now)
         if !mount.calibrated {
             result.suggestion = calibration.observe(lanes, mount: mount, at: now)
             return result
@@ -311,7 +313,10 @@ struct RoadTracker {
         result.arrow = arrow.update(paint, frames: 2)
         result.distance = lead.observe(boxes: cars, target: target, gap: gap, time: now)
         result.leadSamples = lead.count
-        if result.distance != nil { result.vehicle = target }
+        if result.distance != nil, let target {
+            result.vehicle = target
+            if mount.reviewBottom != nil { result.rangeSensitivity = mount.rangeSensitivity(bottom: target.maxY) }
+        }
         return result
     }
 }
@@ -452,5 +457,68 @@ extension Pixels {
             }
         }
         return best
+    }
+}
+
+/// Display-only observations. A prior pair defines small search corridors,
+/// never the endpoints or existence of a new segment.
+struct StripeFragment {
+    let start: CGPoint
+    let end: CGPoint
+}
+
+struct StripeSearch {
+    private var reference: Lanes?
+    private var timestamp = -Double.infinity
+
+    mutating func observe(_ frame: Pixels, state: RoadState, mount: Mount, time: Double) -> [StripeFragment] {
+        guard time.isFinite, mount.reviewBottom != nil, mount.calibrated, state.hasModel,
+              !state.poseMismatch else { self = StripeSearch(); return [] }
+        if let lanes = state.lanes {
+            reference = mount.matchesRoad(lanes) ? lanes : nil
+            timestamp = time
+            return []
+        }
+        guard let reference, time > timestamp, time - timestamp <= 0.25 else {
+            self = StripeSearch(); return []
+        }
+        return [reference.left, reference.right].compactMap { line in
+            guard !state.markings.contains(where: { $0.slope * line.slope > 0 }) else { return nil }
+            return frame.fragment(near: line, horizon: mount.horizon, bottom: state.visibleBottom, cars: state.boxes)
+        }
+    }
+}
+
+extension Pixels {
+    func fragment(near line: Boundary, horizon: Double, bottom: Double, cars: [CGRect]) -> StripeFragment? {
+        let w = Double(width), h = Double(height)
+        let top = Int(ceil((horizon + 0.04) * h))
+        let stop = Int(min(0.94, bottom) * h)
+        guard top >= 0, top < stop else { return nil }
+        var run = [CGPoint](), best = [CGPoint]()
+        for row in top..<stop {
+            let y = Double(row) / h
+            let x = Int(line.x(y) * w)
+            let r = max(4, Int((y - horizon) * w * 0.085))
+            var winner: Int?, score = 20
+            for px in (x-7)...(x+7) where px >= r && px+r < width {
+                let (red,green,blue) = rgb(px,row)
+                guard min(red,green) > 55, abs(red-green) < 40, blue > 45 || red > blue+35 else { continue }
+                let contrast = light(px,row) - max(light(px-r,row),light(px+r,row))
+                guard contrast > score,
+                      !cars.contains(where: { $0.insetBy(dx: -0.004,dy: -0.004).contains(CGPoint(x: Double(px)/w,y:y)) }) else { continue }
+                score = contrast; winner = px
+            }
+            guard let winner else { run.removeAll(keepingCapacity: true); continue }
+            let point = CGPoint(x: Double(winner)/w, y: y)
+            if let last = run.last, abs(point.x-last.x)*w > 5 { run.removeAll(keepingCapacity: true) }
+            run.append(point)
+            if run.count > best.count { best = run }
+        }
+        guard best.count >= 9, let a = best.first, let b = best.last else { return nil }
+        let slope = (b.x-a.x)/(b.y-a.y)
+        guard slope*line.slope > 0, abs(slope-line.slope) < 0.30,
+              best.allSatisfy({ abs($0.x - a.x - slope*($0.y-a.y))*w < 4 }) else { return nil }
+        return StripeFragment(start: a, end: b)
     }
 }
