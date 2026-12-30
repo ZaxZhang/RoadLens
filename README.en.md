@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.0-alpha.1/RoadLens-1.7.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.1-alpha.1/RoadLens-1.7.1-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -57,6 +57,10 @@ Tap the diagonal arrows to expand or restore the map. The home music card opens 
 ## Analysis modes and camera position
 
 Choose Auto, Performance, Balanced or Economy from the home menu. Settings can show live analysis throughput, average latency and iOS thermal state. These readings exclude demo scenes and recording FPS. Enter the measured lateral lens displacement per vehicle to adjust lane-edge cues and the 3D projection. Positive values mean right when facing forward.
+
+## Offline replay
+
+Pause and align the yellow lower limit with the top of the hood. Wide box rejection can also hide close vehicles. Orange single-sided candidates cannot enable ranging. Cyan fits can be wrong. Verify lane width, horizontal field of view, camera height and horizon before using experimental estimates on unedited 16:9 footage. Ego speed and relative closing speed are separate. A dash means unavailable.
 
 ## Risk levels and timeline
 

@@ -1,5 +1,12 @@
 # 版本记录 · Changelog
 
+## [1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) · 2026-12-30 15:20（北京时间）
+
+**摘要**　过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。
+
+- 修正高帧率回放测速的采样间隔。单侧标线不参与估距。
+- [构建 22](https://github.com/ZaxZhang/RoadLens/actions/runs/52701167596)通过 239 项核心检查。未实车验证，近车可能漏检。
+
 ## [1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) · 2026-12-30 14:13（北京时间）
 
 **摘要**　新增三级风险提醒、持续快速接近时的 TTC 估算、语音优先级和风险时间轴。

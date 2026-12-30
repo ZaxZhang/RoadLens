@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.7.0-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.0-alpha.1/RoadLens-1.7.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.7.1-alpha.1 未签名 IPA（约 10 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.7.1-alpha.1/RoadLens-1.7.1-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 15:20 | [v1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) | 视频回放识别修正 |
+| 2026-12-30 15:20 | [v1.7.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.1-alpha.1) | 过滤疑似引擎盖宽框，增加回放道路下沿、单侧标线候选、标定建议和本车视觉估速。 |
 | 2026-12-30 14:13 | [v1.7.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.0-alpha.1) | 新增三级风险提醒、持续快速接近时的 TTC 估算、语音优先级和风险时间轴。 |
 | 2026-12-30 12:37 | [v1.6.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.6.0-alpha.1) | 新增缓弯、相邻标线和虚实线实验显示，以及 3D 弯道演示。 |
 | 2026-12-30 12:26 | [v1.5.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.5.0-alpha.1) | 新增可选的行人、自行车和摩托车标记，以及疑似横穿提醒和 3D 演示。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 离线视频的车头遮挡与视觉估速
+
+暂停回放，在「标注」模式调节「道路下沿」，将黄线移至引擎盖上沿。宽框过滤可能误删近车。橙线表示单侧候选，不能用于估距。青线表示双侧拟合，仍可能认错。
+
+16:9 横屏原速视频可在平直、有双侧标线的路段连续分析。标定建议依赖设置中的车道宽度与视频水平视场角。核对镜头高度、地平线和视场角后再启用估距和估速。参数未知时保持关闭。本车视觉估速与前车接近速度是两个不同的量，横线表示无法估计。
 
 ## 查看风险等级与时间轴
 
