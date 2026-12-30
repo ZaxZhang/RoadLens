@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) · 2026-12-30 17:18（北京时间）
+
+**摘要**　前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。
+
+- [构建 26](https://github.com/ZaxZhang/RoadLens/actions/runs/52718440651)通过 268 项核心检查。重新确认可能延迟提醒，未实车验证。
+
 ## [1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) · 2026-12-30 17:05（北京时间）
 
 **摘要**　回放默认切换到 YOLOX M，实时保留 Tiny，增加过期和异常视觉数据清理。

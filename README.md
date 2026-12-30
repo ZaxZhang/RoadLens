@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.8.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.0-alpha.1/RoadLens-1.8.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.8.1-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.8.1-alpha.1/RoadLens-1.8.1-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-30 17:18 | [v1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) | 前车切换与提醒撤销 |
+| 2026-12-30 17:18 | [v1.8.1-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.1-alpha.1) | 前车切换时重建测距记录，回放显示确认进度，接近趋势失效时撤销旧提醒。 |
 | 2026-12-30 17:05 | [v1.8.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.8.0-alpha.1) | 回放默认切换到 YOLOX M，实时保留 Tiny，增加过期和异常视觉数据清理。 |
 | 2026-12-30 16:52 | [v1.7.3-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.3-alpha.1) | 回放增加多帧地平线建议和可选的侧方成排亮点标注。 |
 | 2026-12-30 16:27 | [v1.7.2-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.7.2-alpha.1) | 增加回放弱光车辆复检、弱对比标线网络、机位一致性检查和有效片段位移。 |
@@ -57,6 +57,12 @@
 **事件回看**　离线连续分析后暂停，点事件卡片即可回看前约一秒。支持疑似行人、车辆切入、红圈限速数字、红灯等候选。紫框表示疑似行人。只处理已分析的画面，不会新增实车预警。
 
 **相机自检**　[下载 14 秒合成样片 ZIP](https://raw.githubusercontent.com/ZaxZhang/RoadLens/main/Guide/RoadLens-Check.zip)，解压后导入「离线视频分析」并连续分析。查看暗场、过曝、疑似遮挡和模糊事件。实拍时还可在「设置 → 相机自检」控制支架姿态检测。[操作说明与样片时间表](Guide/GettingStarted.md#相机自检)
+
+## 前车切换后为什么车距会消失
+
+实时与视频回放都需要同一追踪编号连续三次有效测距。编号改变、丢失目标、观测间隔过长或距离突变都会重新计数。回放会显示 1/3 或 2/3。快速接近趋势失效时撤销对应提示。
+
+重新确认会推迟部分提示。跟踪编号依靠检测框重叠分配，无法保证遮挡后仍是同一辆车。没有车距或提示时，请自行观察道路。
 
 ## 增强回放与实时限制
 

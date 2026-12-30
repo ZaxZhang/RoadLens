@@ -59,6 +59,10 @@ flowchart LR
 
 镜头右偏记为正。车身相对车道的偏移比例等于相机偏移比例减去镜头横移量与车道宽度之比。投影时为车道与车辆横坐标加上镜头横移量，纵向车距不变。
 
+## 前车估距记录
+
+LeadWindow 在取三帧中位数之前使用 CarTracker 对当前车辆框做关联。编号改变、候选重复、缺失、时间倒退或间隔达到 550 ms 时重建记录。距离跳变同时受时间间隔和上次估距约束。这些阈值仅作异常筛查，不能证明目标身份。TrafficWatch 在接近趋势不再成立时撤销快速接近提示，切入提示仍有独立保留时间。
+
 ## 回放模型和实时保护
 
 用 [YOLOX M 0.1.1rc0](https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.pth) 保存为 m.pth，在 YOLOX-0.3.0 同级运行 `Scripts/export.py --review`。模型输入输出布局与 Tiny 相同。两个模型均由苹果构建检查编译并执行一次预测。
