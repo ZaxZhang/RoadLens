@@ -3,6 +3,8 @@ PASS invalid speed
 PASS unavailable accuracy
 PASS poor accuracy
 PASS expired GPS
+PASS GPS expires before stale speed can remain visible
+PASS GPS at expiry boundary remains usable
 PASS invalid float
 PASS reference distance at 72 km/h
 PASS no reference at standstill
@@ -290,7 +292,7 @@ PASS no overlapping, dim, delayed or stale coverage
 PASS summary does not double-count held readings
 PASS history and CSV retain vision times
 PASS absent coverage is unknown on old trips
-292/292 checks passed
+294/294 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

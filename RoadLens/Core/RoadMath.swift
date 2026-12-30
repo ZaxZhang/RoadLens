@@ -158,7 +158,7 @@ struct Settings: Codable, Equatable {
 enum Driving {
     static func speed(mps: Double, accuracy: Double, age: Double) -> Double? {
         guard (0...100).contains(mps), (0...3).contains(accuracy),
-              (-1...3).contains(age) else { return nil }
+              (-1...1.6).contains(age) else { return nil }
         return mps < 0.7 ? 0 : mps * 3.6
     }
     static func reference(kmh: Double?, seconds: Double) -> Int? {
