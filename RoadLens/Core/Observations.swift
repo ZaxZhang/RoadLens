@@ -264,3 +264,22 @@ enum PaintEvidence: String {
         else { self = .unavailable }
     }
 }
+
+struct ReviewCoverage {
+    private var last: Double?
+    private(set) var total = 0
+    private(set) var pairs = 0
+    private(set) var dim = 0
+    private(set) var ranged = 0
+
+    mutating func observe(_ road: RoadState, time: Double, measured: Bool) {
+        guard time.isFinite, time >= 0, time != last else { return }
+        if let last, time < last { self = Self() }
+        last = time
+        total += 1
+        if PaintEvidence(road) == .pair { pairs += 1 }
+        if road.condition == .dim { dim += 1 }
+        if measured, !road.poseMismatch, !road.condition.blocksVision,
+           let d = road.distance, d.isFinite, d > 0 { ranged += 1 }
+    }
+}

@@ -46,6 +46,7 @@ private struct ReviewPlayer: View {
     @Environment(\.scenePhase) private var phase
     @State private var session = VideoReview()
     @State private var frame: ReviewFrame?
+    @State private var coverage = ReviewCoverage()
     @State private var length = 0.0
     @State private var cursor = 0.0
     @State private var start: Double? = 0
@@ -318,9 +319,20 @@ private struct ReviewPlayer: View {
         }
     }
 
+    private var coverageSummary: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            LabeledContent("本段已分析", value: "\(coverage.total) 帧")
+            ProgressView(value: Double(coverage.pairs), total: Double(max(1,coverage.total)))
+                .accessibilityLabel("双侧拟合占比")
+            Text("双侧拟合 \(coverage.pairs) 帧 · 低光 \(coverage.dim) 帧 · 估距 \(coverage.ranged) 帧")
+            Text("各项可重叠。跳转或循环重置，帧数不代表准确率。").foregroundStyle(.secondary)
+        }.font(.caption)
+    }
+
     private func readings(_ f: ReviewFrame) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             LabeledContent("标线依据", value: PaintEvidence(f.road).rawValue)
+            if coverage.total > 0 { coverageSummary }
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
             if viewMode == 3 && !f.road.fragments.isEmpty {
                 Text("薄荷绿短线为当前帧的局部标线候选，不用于测距或预警。").font(.caption)
@@ -423,6 +435,7 @@ private struct ReviewPlayer: View {
         lastHint = nil
         start = segment.active ? seconds : min(seconds, max(0, length - 0.1))
         cursor = start ?? 0
+        coverage = ReviewCoverage()
         log.discontinuity(); frame = nil; playing = play; busy = true; request += 1
     }
 
@@ -458,6 +471,7 @@ private struct ReviewPlayer: View {
                     length = try await session.open(url, from: first)
                     try Task.checkCancellation()
                     lastHint = nil
+                    coverage = ReviewCoverage()
                     log.discontinuity()
                 }
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
@@ -465,6 +479,7 @@ private struct ReviewPlayer: View {
                 guard let next else { ended = true; eventReview = nil; segment = ReviewLoop(); break }
                 lastHint = next.road.condition == .normal ? next.road.horizonHint : nil
                 frame = next; cursor = next.time
+                coverage.observe(next.road, time: next.time, measured: next.measured)
                 if let event = eventReview {
                     if event.reached(next.time) { playing = false; break }
                 } else if !segment.active {

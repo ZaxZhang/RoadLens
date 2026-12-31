@@ -1265,5 +1265,20 @@ do {
     road.paintConflict = true
     expect(PaintEvidence(road) == .conflict,"geometry rejection takes priority")
 }
+do {
+    var summary = ReviewCoverage(), road = RoadState()
+    road.traces = curvedPaint
+    road.distance = 12
+    summary.observe(road,time:1,measured:true)
+    summary.observe(road,time:1,measured:true)
+    summary.observe(road,time:.nan,measured:true)
+    expect(summary.total == 1 && summary.pairs == 1 && summary.ranged == 1,"coverage ignores duplicate or invalid timestamps")
+    road.condition = .dim
+    road.traces = []
+    summary.observe(road,time:1.1,measured:false)
+    expect(summary.total == 2 && summary.dim == 1 && summary.ranged == 1,"dim frame counted separately from calibrated range")
+    summary.observe(road,time:0,measured:false)
+    expect(summary.total == 1 && summary.pairs == 0 && summary.ranged == 0,"replay rewind clears coverage")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
