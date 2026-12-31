@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-31 11:17 | [v1.19.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.19.0-alpha.1) | 接近速度复核 |
 | 2026-12-31 11:15 | [v1.18.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.18.0-alpha.1) | 相机标定稳定性 |
 | 2026-12-31 11:14 | [v1.17.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.17.0-alpha.1) | 弯道标线显示 |
 | 2026-12-31 11:13 | [v1.16.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.16.0-alpha.1) | 横移提示连续性 |
 | 2026-12-31 11:12 | [v1.15.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.15.0-alpha.1) | 车辆跟踪防错配 |
-| 2026-12-31 10:17 | [v1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) | 回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
