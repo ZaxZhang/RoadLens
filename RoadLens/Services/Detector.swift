@@ -92,7 +92,7 @@ final class Detector {
                 if mount.reviewBottom == nil, road.visibleBottom < 0.94 {
                     masks.append(CGRect(x: 0, y: road.visibleBottom, width: 1, height: 1 - road.visibleBottom))
                 }
-                let lines = (-1...2).compactMap { frame.paintTrace($0, lanes: lanes, masks: masks) }
+                let lines = frame.liveTraces(lanes: lanes, masks: masks, bottom: road.visibleBottom)
                 road.traces = paintMonitor.update(lines)
             } else { paintMonitor = PaintMonitor() }
             return road

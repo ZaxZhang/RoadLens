@@ -374,6 +374,21 @@ extension Pixels {
         }
     }
 
+    // Only the opt-in paint display uses this second pass. Neither the fitted
+    // points nor their curvature enter ranging, speed or lane departure logic.
+    func liveTraces(lanes: Lanes, masks: [CGRect], bottom: Double) -> [PaintTrace] {
+        var traces = (-1...2).compactMap { paintTrace($0, lanes: lanes, masks: masks) }
+        for side in 0...1 where !traces.contains(where: { $0.index == side }) {
+            guard let line = paintTrace(side, lanes: lanes, masks: masks, reviewBottom: bottom),
+                  let first = line.points.first, let last = line.points.last,
+                  last.y-first.y >= 0.13, abs(line.bend) <= 0.09 else { continue }
+            let seed = side == 0 ? lanes.left : lanes.right
+            guard line.points.allSatisfy({ abs($0.x-seed.x($0.y)) < 0.055 }) else { continue }
+            traces.append(line)
+        }
+        return traces
+    }
+
     func reviewTraces(_ road: RoadState, masks: [CGRect]) -> [PaintTrace] {
         if let lanes = road.lanes {
             return [0,1].compactMap {

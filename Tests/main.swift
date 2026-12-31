@@ -1080,5 +1080,24 @@ do {
     expect(laneGapTrial([4],allow:false).isEmpty, "bad image quality invalidates lateral evidence immediately")
     expect(laneGapTrial([8],allow:true) == [], "missing geometry cannot issue a movement event")
 }
+do {
+    var image = [UInt8](repeating:45,count:640*352*4)
+    for row in 178...263 {
+        let y = Double(row)/352
+        let shift = 0.05 * pow((y-0.63)/0.26,2)
+        for side in [lines.left,lines.right] {
+            let center = Int((side.x(y)+shift)*640)
+            for x in center-2...center+2 { for c in 0...2 { image[4*(row*640+x)+c] = 240 } }
+        }
+    }
+    image.withUnsafeBufferPointer {
+        let frame = Pixels(data:$0.baseAddress!,stride:2560,width:640,height:352)
+        let hits = frame.liveTraces(lanes:lines,masks:[],bottom:0.76)
+        expect(frame.paintTrace(0,lanes:lines,masks:[]) == nil && hits.count == 2, "dense live display recovers short visible curved paint")
+        var monitor = PaintMonitor()
+        expect(monitor.update(hits).isEmpty && monitor.update(hits).count == 2, "live fallback still needs consecutive support")
+        expect(frame.liveTraces(lanes:lines,masks:[CGRect(x:0,y:0,width:1,height:1)],bottom:0.76).isEmpty, "masked live paint cannot produce a fallback")
+    }
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

@@ -41,7 +41,7 @@ struct Preferences: View {
             }
             Section {
                 Toggle("缓弯与相邻标线（实验）", isOn: $drive.detailedPaint)
-                Text("实拍时尝试显示可见标线。淡色表示虚实待定，证据不足时恢复基础直线。仅供观察，不能据此变道。").font(.caption).foregroundStyle(.secondary)
+                Text("实拍时在普通拟合缺线的一侧加密取点，连续两帧确认后显示曲线。相邻标线用淡色显示。证据不足时恢复基础直线。仅供观察，不能据此变道。").font(.caption).foregroundStyle(.secondary)
                 Toggle("演示使用 3D 道路", isOn: $demo3D)
                 Toggle("监测使用 3D 道路（实验）", isOn: $monitor3D)
             } header: { Text("道路视图") }

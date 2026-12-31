@@ -134,6 +134,14 @@ struct CockpitOverlay: View {
             let gradient = Gradient(colors: [ice.opacity(0.04), ice.opacity(0.23), Color.blue.opacity(0.06)])
             layer.fill(path, with: .linearGradient(gradient, startPoint: point(first), endPoint: point(ribbon.fill[24])))
         }
+        for trace in road.traces where trace.outer {
+            let points = trace.points.filter { $0.y <= road.visibleBottom }
+            guard points.count > 1 else { continue }
+            var path = Path()
+            path.addLines(points.map(point))
+            layer.stroke(path, with: .color(.white.opacity(0.6)), style: StrokeStyle(
+                lineWidth: 1.5, lineCap: .round, dash: trace.style == .broken ? [7,5] : []))
+        }
         for (side,points) in [ribbon.left,ribbon.right].enumerated() where points.count > 1 {
             let warning = road.edge == (side == 0 ? RoadAlert.left : RoadAlert.right)
             let tint = warning ? amber : (road.lanes == nil ? Color.white : ice)
