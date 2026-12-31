@@ -1218,5 +1218,18 @@ do {
     expect(!heldEntry(-0.01),"exit cancels entry during hold")
     expect(!heldEntry(0.22,mismatch:true),"invalid pose clears held entry")
 }
+do {
+    func noisyStop(_ lastDrop: Double) -> Approach? {
+        var history = RangeHistory(), trend: Approach?
+        for i in 0...31 {
+            let t = Double(i)/20
+            let d = 18 - 2.1*min(t,1.2) - (i == 31 ? lastDrop : 0)
+            trend = history.observe(id:8,distance:d,at:t,stationary:false)
+        }
+        return trend
+    }
+    expect(noisyStop(0.18) == nil,"one short range outlier cannot revive old TTC")
+    expect(recentTrend(2.4)?.ttc != nil,"multiple samples confirm sustained approach")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

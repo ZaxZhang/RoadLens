@@ -76,8 +76,15 @@ struct RangeHistory {
         let moved = stationary && v < -0.7 && stoppedAt.map { d > $0 + 1.5 } == true
         if moved { stoppedAt = nil }
         // Suppress stale closing estimates when the latest range trend has flattened or reversed.
-        if v > 1.5, let recent = samples.last(where: { t - $0.t >= 0.30 }),
-           t - recent.t <= 0.55, recent.d - d <= 0.05 { return nil }
+        if v > 1.5, let index = samples.lastIndex(where: { t - $0.t >= 0.30 }),
+           t - samples[index].t <= 0.55 {
+            if samples[index].d - d <= 0.05 { return nil }
+            if samples.count - index >= 6 {
+                let early = samples[index...].prefix(3).map { $0.d }.sorted()[1]
+                let late = samples.suffix(3).map { $0.d }.sorted()[1]
+                guard early - late > 0.05 else { return nil }
+            }
+        }
         let seconds = v > 1.5 ? d/v : .infinity
         return Approach(closing: v, ttc: seconds <= 12 ? seconds : nil, moved: moved)
     }
