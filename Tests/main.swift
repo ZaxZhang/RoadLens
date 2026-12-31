@@ -1117,5 +1117,17 @@ do {
     expect(close(result?.horizon,0.471), "stable pitch can recover a camera fit")
     expect(fit.observe(lines,mount:mount,at:.nan) == nil && fit.observe(lines,mount:mount,at:2.4) == nil, "invalid time resets calibration")
 }
+func recentTrend(_ slope: Double) -> Approach? {
+    var history = RangeHistory(), result: Approach?
+    for i in 0...31 {
+        let t = Double(i)/20
+        let d = 18 - 2.1 * min(t,1.2) - slope * max(0,t-1.2)
+        result = history.observe(id: 1, distance: d, at: t, stationary: false)
+    }
+    return result
+}
+expect(recentTrend(2.1)?.ttc != nil, "steady approach retains TTC")
+expect(recentTrend(0) == nil, "flat recent range suppresses stale closing speed")
+expect(recentTrend(-0.3) == nil, "receding recent range suppresses stale TTC")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
