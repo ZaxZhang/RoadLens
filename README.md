@@ -35,11 +35,11 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2026-12-31 11:13 | [v1.16.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.16.0-alpha.1) | 横移提示连续性 |
 | 2026-12-31 11:12 | [v1.15.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.15.0-alpha.1) | 车辆跟踪防错配 |
 | 2026-12-31 10:17 | [v1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) | 回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。 |
 | 2026-12-31 09:40 | [v1.13.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1) | 离线回放支持 A–B 循环分析，暂停后按住看同帧原画，松手恢复。 |
 | 2026-12-31 01:16 | [v1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) | 点击回放事件，从前 2 秒重建追踪并自动停在记录帧，提示是否再次识别。 |
-| 2026-12-31 00:46 | [v1.11.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) | 实时与回放改用车底短弧和半透明车道，回放新增全屏，检测框移至「复核」。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
