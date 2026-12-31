@@ -94,6 +94,7 @@ final class Detector {
                 }
                 let lines = frame.liveTraces(lanes: lanes, masks: masks, bottom: road.visibleBottom)
                 road.traces = paintMonitor.update(lines)
+                road.singlePaint = paintMonitor.single
             } else { paintMonitor = PaintMonitor() }
             return road
         }) else { return nil }

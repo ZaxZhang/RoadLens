@@ -390,7 +390,12 @@ PASS live visual left shift
 PASS live visual right shift
 PASS live lane gap clears shift evidence
 PASS invalid or low speed hides shift
-392/392 checks passed
+PASS isolated paint needs two frames
+PASS single paint remains outside paired road geometry
+PASS single paint clips at hood without invented opposite line or fill
+PASS matching endpoint cannot hide a diverging line
+PASS single paint disappears on loss
+397/397 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

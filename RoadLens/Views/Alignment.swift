@@ -148,7 +148,7 @@ struct CockpitOverlay: View {
             var path = Path()
             path.addLines(points.map(point))
             let style = StrokeStyle(lineWidth: warning ? 3.5 : 2, lineCap: .round, lineJoin: .round,
-                                    dash: road.lanes == nil ? [5,6] : [])
+                                    dash: road.lanes == nil || road.singlePaint != nil ? [5,6] : [])
             var shadow = style
             shadow.lineWidth += 1.5
             layer.stroke(path, with: .color(.black.opacity(0.35)), style: shadow)

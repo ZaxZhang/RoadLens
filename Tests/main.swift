@@ -1142,5 +1142,30 @@ expect(lateralTrial(false) == "疑似前车左移", "live visual left shift")
 expect(lateralTrial(true) == "疑似前车右移", "live visual right shift")
 expect(lateralTrial(true,4) == nil, "live lane gap clears shift evidence")
 expect(lateralTrial(false,speed:nil) == nil && lateralTrial(false,speed:14) == nil, "invalid or low speed hides shift")
+do {
+    var monitor = PaintMonitor()
+    func stripe(_ shift: Double) -> PaintTrace {
+        let points = (0...20).map { i -> CGPoint in
+            let t = Double(i)/20
+            return CGPoint(x:0.42-0.16*t+0.025*t*t+shift*(1-t),y:0.50+0.20*t)
+        }
+        return PaintTrace(index:0,style:.uncertain,points:points,bend:0.025)
+    }
+    _ = monitor.update([stripe(0)])
+    expect(monitor.single == nil, "isolated paint needs two frames")
+    let pair = monitor.update([stripe(0.005)])
+    expect(pair.isEmpty && monitor.single?.index == 0, "single paint remains outside paired road geometry")
+    var road = RoadState()
+    road.lanes = lines
+    road.singlePaint = monitor.single
+    road.visibleBottom = 0.65
+    let ribbon = RoadRibbon(road)
+    expect(!ribbon.left.isEmpty && ribbon.left.allSatisfy { $0.y <= 0.65 } && ribbon.right.isEmpty && ribbon.fill.isEmpty, "single paint clips at hood without invented opposite line or fill")
+    _ = monitor.update([stripe(0.05)])
+    expect(monitor.single == nil, "matching endpoint cannot hide a diverging line")
+    _ = monitor.update([stripe(0.05)])
+    _ = monitor.update([])
+    expect(monitor.single == nil, "single paint disappears on loss")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

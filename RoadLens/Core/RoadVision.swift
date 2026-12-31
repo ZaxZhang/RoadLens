@@ -565,13 +565,39 @@ extension Pixels {
 }
 
 struct PaintMonitor {
+    // Camera overlay only. Never project a single trace into the road model.
+    private(set) var single: PaintTrace?
     private var prior = [Int: PaintTrace]()
     mutating func update(_ traces: [PaintTrace]) -> [PaintTrace] {
+        single = nil
         defer { prior = Dictionary(uniqueKeysWithValues: traces.map { ($0.index,$0) }) }
         let stable = traces.filter { line in
             guard let old = prior[line.index], old.style == line.style,
                   let a = old.points.last, let b = line.points.last else { return false }
             return abs(old.bend-line.bend) < 0.05 && abs(a.x-b.x) < 0.045 && abs(a.y-b.y) < 0.04
+        }
+        let inner = stable.filter { !$0.outer }
+        if inner.count == 1, let line = inner.first, let old = prior[line.index],
+           let start = line.points.first, let end = line.points.last,
+           end.y-start.y >= 0.13, abs(line.bend) <= 0.09,
+           traces.filter({ !$0.outer }).allSatisfy({ abs($0.bend-line.bend) < 0.06 }) {
+            // Compare the two fits over shared image rows, not only at their tips.
+            let shared = line.points.filter { point in
+                guard let first = old.points.first, let last = old.points.last else { return false }
+                return point.y >= first.y && point.y <= last.y
+            }
+            if let first = shared.first, let last = shared.last, last.y-first.y >= 0.11,
+               shared.allSatisfy({ p in
+                   guard let i = old.points.firstIndex(where: { $0.y >= p.y }) else { return false }
+                   let b = old.points[i]
+                   if i == 0 { return abs(p.x-b.x) < 0.022 }
+                   let a = old.points[i-1]
+                   guard b.y > a.y else { return false }
+                   let x = a.x + (b.x-a.x)*(p.y-a.y)/(b.y-a.y)
+                   return abs(p.x-x) < 0.022
+               }) {
+                single = line
+            }
         }
         guard let l = stable.first(where: { $0.index == 0 }),
               let r = stable.first(where: { $0.index == 1 }),

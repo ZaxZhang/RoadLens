@@ -106,6 +106,7 @@ enum RoadAlert: String, Equatable {
 }
 
 struct RoadState {
+    var singlePaint: PaintTrace? = nil
     var condition: ViewCondition = .normal
     var space: RoadSpace? = nil
     var lanes: Lanes?
@@ -268,6 +269,14 @@ struct RoadRibbon {
     let fill: [CGPoint]
 
     init(_ state: RoadState) {
+        if let line = state.singlePaint, state.traces.isEmpty, state.lanes != nil,
+           state.condition == .normal, !state.poseMismatch {
+            let points = line.points.filter { $0.y <= state.visibleBottom }
+            left = line.index == 0 ? points : []
+            right = line.index == 1 ? points : []
+            fill = []
+            return
+        }
         func side(_ index: Int) -> [CGPoint] {
             if let trace = state.traces.first(where: { $0.index == index }) {
                 return trace.points.filter { $0.y <= state.visibleBottom }
