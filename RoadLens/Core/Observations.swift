@@ -50,6 +50,9 @@ struct EntryWatch {
                 func inward(_ v: Double) -> Double { side > 0 ? v : 1-v }
                 if window.prefix(2).allSatisfy({ inward($0.lane) < -0.06 }),
                    window.suffix(2).allSatisfy({ (0.08...0.65).contains(inward($0.lane)) }),
+                   !zip(window,window.dropFirst()).contains(where: { a,b in
+                       (a.lane-b.lane)*side > 0.09 || (a.x-b.x)*side > width*0.09
+                   }),
                    (car.rect.midX - start.x) * side > width * 0.1 {
                     result[car.id] = side > 0 ? "疑似左侧切入" : "疑似右侧切入"
                     window.removeAll()

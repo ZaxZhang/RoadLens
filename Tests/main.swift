@@ -1191,5 +1191,17 @@ do {
     expect(Decoder.additionalVehicles([strong],original:[small],bottom:0.94,mount:mount).isEmpty,"night proposal cannot replace original")
     expect(!Decoder.overlapsVehicle(large,small.offsetBy(dx:0.18,dy:0)),"adjacent partial overlap remains separate")
 }
+do {
+    func mergeWobble(_ path: [Double]) -> Bool {
+        var watch = EntryWatch()
+        for (i,p) in path.enumerated() {
+            let b = CGRect(x:0.28+p*0.30,y:0.60,width:0.14,height:0.16)
+            if !watch.update([TrackedCar(id:1,rect:b)],lanes:mergeLanes,time:Double(i)/10).isEmpty { return true }
+        }
+        return false
+    }
+    expect(!mergeWobble([-0.22,-0.14,0.02,-0.10,0.09,0.19]),"reversing track does not announce cut-in")
+    expect(mergeWobble([-0.22,-0.14,0.02,-0.01,0.09,0.19]),"minor jitter retains cut-in")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
