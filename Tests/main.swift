@@ -1065,5 +1065,20 @@ do {
     expect(recovery(-0.005,0.012) != 1, "opposite horizontal motion cannot take over ID")
     expect(recovery(0.012,-0.005) != 1, "opposite vertical motion cannot take over ID")
 }
+do {
+    func laneGapTrial(_ absent: Set<Int>, allow: Bool) -> [Int] {
+        var watch = ReplayLateralWatch(), cues = [Int]()
+        for (i,x) in [0.50,0.48,0.42,0.37,0.31,0.26,0.20,0.14,0.10,0.21,0.34].enumerated() {
+            let b = CGRect(x:lines.left.x(0.64)+x*lines.width(0.64)-0.04,y:0.55,width:0.08,height:0.09)
+            let car = TrackedCar(id:1,rect:b)
+            if watch.update([car],lanes:absent.contains(i) ? nil : lines,time:Double(i)/20,allowLineGap:allow)[1] != nil { cues.append(i) }
+        }
+        return cues
+    }
+    expect(laneGapTrial([4],allow:true) == [8,9], "one lost lane frame can recover without prolonging a returned car cue")
+    expect(laneGapTrial([4,5],allow:true).isEmpty, "two missing lane frames discard lateral evidence")
+    expect(laneGapTrial([4],allow:false).isEmpty, "bad image quality invalidates lateral evidence immediately")
+    expect(laneGapTrial([8],allow:true) == [], "missing geometry cannot issue a movement event")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

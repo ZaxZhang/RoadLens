@@ -372,7 +372,11 @@ PASS motion history resumes after unique observed car returns
 PASS consistent motion can resume an observed ID
 PASS opposite horizontal motion cannot take over ID
 PASS opposite vertical motion cannot take over ID
-374/374 checks passed
+PASS one lost lane frame can recover without prolonging a returned car cue
+PASS two missing lane frames discard lateral evidence
+PASS bad image quality invalidates lateral evidence immediately
+PASS missing geometry cannot issue a movement event
+378/378 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

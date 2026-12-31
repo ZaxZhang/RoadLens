@@ -115,11 +115,24 @@ struct ReplayLateralWatch {
         let x: Double
     }
     private var history = [Int: [Sample]]()
-    private var held = [Int: (until: Double, title: String)]()
+    private var held = [Int: (until: Double, title: String, sign: Double)]()
+    private var lostLines = false
     private var last = -Double.infinity
 
-    mutating func update(_ cars: [TrackedCar], lanes: Lanes?, time: Double, missing: Set<Int> = []) -> [Int: String] {
-        guard time.isFinite, let lanes else { self = Self(); return [:] }
+    mutating func update(_ cars: [TrackedCar], lanes: Lanes?, time: Double, missing: Set<Int> = [], allowLineGap: Bool = false) -> [Int: String] {
+        guard time.isFinite else { self = Self(); return [:] }
+        guard let lanes else {
+            // Retain only observations of cars still detected in this frame.
+            // Never use old lane geometry to calculate a new lateral position.
+            if allowLineGap && !lostLines && time > last && time-last < 0.15 {
+                history = history.filter { id, _ in cars.contains { $0.id == id } }
+                held.removeAll()
+                lostLines = true
+            } else { self = Self() }
+            return [:]
+        }
+        if lostLines && time-last > 0.15 { self = Self() }
+        lostLines = false
         if time <= last || time-last > 0.3 { self = Self() }
         last = time
         // Preserve evidence only for IDs the replay tracker can still associate.
@@ -143,7 +156,15 @@ struct ReplayLateralWatch {
             path.removeAll { time - $0.time > 1.5 }
             path.append(Sample(time: time, position: position, x: box.midX))
             next[car.id] = path
-            if let event = held[car.id] { result[car.id] = event.title; continue }
+            if let event = held[car.id] {
+                if (position-0.5)*event.sign > 0.22 {
+                    result[car.id] = event.title
+                    continue
+                }
+                held[car.id] = nil
+                next[car.id] = [Sample(time: time, position: position, x: box.midX)]
+                continue
+            }
             guard path.count >= 5, let start = path.first, time-start.time >= 0.3,
                   path.prefix(2).allSatisfy({ (0.28...0.72).contains($0.position) }) else { continue }
             let sign = position < 0.5 ? -1.0 : 1.0
@@ -152,7 +173,7 @@ struct ReplayLateralWatch {
                   path.suffix(2).allSatisfy({ ($0.position-0.5)*sign > 0.34 }),
                   !zip(path,path.dropFirst()).contains(where: { ($1.position-$0.position)*sign < -0.09 }) else { continue }
             let title = sign < 0 ? "疑似前车左移" : "疑似前车右移"
-            held[car.id] = (time + 0.85, title)
+            held[car.id] = (time + 0.85, title, sign)
             result[car.id] = title
             next[car.id] = []
         }

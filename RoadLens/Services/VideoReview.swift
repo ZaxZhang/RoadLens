@@ -92,7 +92,9 @@ actor VideoReview {
                 reading = StreetReading()
             } else { reading = street.scan(image, time: time) }
             var entries = entry.update(cars, lanes: road.lanes, time: time)
-            let movement = lateral.update(cars, lanes: road.condition == .normal ? road.lanes : nil, time: time, missing: tracks.missing)
+            let usable = road.condition == .normal && road.hasModel && !road.poseMismatch
+            let movement = lateral.update(cars, lanes: usable ? road.lanes : nil, time: time,
+                                          missing: tracks.missing, allowLineGap: usable)
             entries.merge(movement) { existing, _ in existing }
             return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
                                approach: result, measured: camera.calibrated, street: reading, entries: entries)
