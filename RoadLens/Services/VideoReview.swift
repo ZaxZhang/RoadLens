@@ -33,7 +33,7 @@ actor VideoReview {
     private var street = StreetVision()
     private var lateral = ReplayLateralWatch()
     private var entry = EntryWatch()
-    private var tracks = CarTracker()
+    private var tracks = ReplayCarTracker()
     private var ranges = RangeHistory()
     private var travel = ReviewTravel()
     private var scoped: URL?
@@ -59,7 +59,7 @@ actor VideoReview {
         guard source.startReading() else { throw source.error ?? CocoaError(.fileReadCorruptFile) }
         reader = source; output = video; transform = rotation
         street = StreetVision(); entry = EntryWatch(); lateral = ReplayLateralWatch()
-        travel = ReviewTravel(); detector.reset(); tracks = CarTracker(); ranges = RangeHistory()
+        travel = ReviewTravel(); detector.reset(); tracks = ReplayCarTracker(); ranges = RangeHistory()
         return length
     }
 
@@ -83,7 +83,7 @@ actor VideoReview {
                   let image = context.createCGImage(frame, from: frame.extent) else { throw CocoaError(.fileReadCorruptFile) }
             travel.update(speed: road.visualSpeed, time: time)
             road.travelMetres = travel.metres
-            let cars = tracks.update(detector.boxes, at: time)
+            let cars = tracks.update(detector.boxes, at: time, usable: road.condition == .normal && road.hasModel)
             let lead = cars.first { $0.rect == road.vehicle }?.id
             let result = ranges.observe(id: lead, distance: road.distance, at: time, stationary: stationary)
             let reading: StreetReading
@@ -92,7 +92,7 @@ actor VideoReview {
                 reading = StreetReading()
             } else { reading = street.scan(image, time: time) }
             var entries = entry.update(cars, lanes: road.lanes, time: time)
-            let movement = lateral.update(cars, lanes: road.condition == .normal ? road.lanes : nil, time: time)
+            let movement = lateral.update(cars, lanes: road.condition == .normal ? road.lanes : nil, time: time, missing: tracks.missing)
             entries.merge(movement) { existing, _ in existing }
             return ReviewFrame(image: image, time: time, road: road, cars: cars, lead: lead,
                                approach: result, measured: camera.calibrated, street: reading, entries: entries)

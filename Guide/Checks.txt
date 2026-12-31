@@ -359,7 +359,17 @@ PASS loop ends at the B presentation timestamp
 PASS scrubbing inside loop preserves it
 PASS scrubbing outside exits loop
 PASS new A clears stale B
-361/361 checks passed
+PASS replay links a single missed frame
+PASS replay links two missed frames
+PASS third missing frame expires replay link
+PASS elapsed time also limits replay links
+PASS bad frame cancels replay bridge
+PASS ambiguous nearby cars cannot inherit a missing ID
+PASS unrelated vehicle starts another track
+PASS live IDs never bridge detection gaps
+PASS absent car has no synthetic box or cue
+PASS motion history resumes after unique observed car returns
+371/371 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

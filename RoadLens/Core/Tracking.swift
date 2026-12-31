@@ -319,3 +319,72 @@ struct ReviewContinuity {
         return extra
     }
 }
+
+/// A short replay-only bridge. Predictions are for association, never for drawing.
+struct ReplayCarTracker {
+    private struct Track {
+        let id: Int
+        let time: Double
+        let box: CGRect
+        var velocity: CGPoint?
+        var missed = 0
+
+        func prediction(at now: Double) -> CGRect? {
+            let dt = now-time
+            guard dt > 0, dt <= 0.15, let velocity else { return nil }
+            let dx = velocity.x * dt, dy = velocity.y * dt
+            guard abs(dx) < box.width*0.6, abs(dy) < box.height*0.4 else { return nil }
+            return box.offsetBy(dx:dx,dy:dy)
+        }
+    }
+    private var base = CarTracker()
+    private var tracks = [Int:Track]()
+    private var last = -Double.infinity
+    private(set) var missing = Set<Int>()
+
+    mutating func update(_ boxes: [CGRect], at time: Double, usable: Bool) -> [TrackedCar] {
+        missing.removeAll()
+        if !usable || !time.isFinite || time <= last || time-last > 0.15 {
+            tracks.removeAll()
+        }
+        last = time
+        let cars = base.update(boxes,at:time)
+        guard usable && time.isFinite else { return cars }
+        var next = [Int:Track]()
+        var matches = [Int:[Int]]()
+        for (key, var prior) in tracks where !cars.contains(where: { $0.id == key }) {
+            guard let prediction = prior.prediction(at:time) else { continue }
+            let nearby = cars.filter { Decoder.iou(prediction,$0.rect) > 0.20 }
+            if nearby.isEmpty && prior.missed < 2 {
+                prior.missed += 1
+                next[key] = prior
+                missing.insert(prior.id)
+            } else if prior.missed > 0, nearby.count == 1, let candidate = nearby.first,
+                      tracks[candidate.id] == nil,
+                      Decoder.iou(prediction,candidate.rect) >= 0.60,
+                      (0.8...1.25).contains(candidate.rect.width/prior.box.width),
+                      (0.8...1.25).contains(candidate.rect.height/prior.box.height),
+                      !tracks.contains(where: { other, track in
+                          other != key && Decoder.iou(track.box,candidate.rect) > 0.20
+                      }) {
+                matches[candidate.id,default:[]].append(prior.id)
+            }
+        }
+        var result = [TrackedCar]()
+        for car in cars {
+            let old = tracks[car.id]
+            let links = matches[car.id] ?? []
+            let id = old?.id ?? (links.count == 1 ? links[0] : car.id)
+            var track = Track(id:id,time:time,box:car.rect)
+            if let old, old.missed == 0, Decoder.iou(old.box,car.rect) >= 0.55 {
+                let dt = time-old.time
+                track.velocity = CGPoint(x:(car.rect.midX-old.box.midX)/dt,
+                                         y:(car.rect.midY-old.box.midY)/dt)
+            }
+            next[car.id] = track
+            result.append(TrackedCar(id:id,rect:car.rect))
+        }
+        tracks = next
+        return result
+    }
+}

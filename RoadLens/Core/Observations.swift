@@ -118,11 +118,15 @@ struct ReplayLateralWatch {
     private var held = [Int: (until: Double, title: String)]()
     private var last = -Double.infinity
 
-    mutating func update(_ cars: [TrackedCar], lanes: Lanes?, time: Double) -> [Int: String] {
+    mutating func update(_ cars: [TrackedCar], lanes: Lanes?, time: Double, missing: Set<Int> = []) -> [Int: String] {
         guard time.isFinite, let lanes else { self = Self(); return [:] }
         if time <= last || time-last > 0.3 { self = Self() }
         last = time
-        var next = [Int: [Sample]]()
+        // Preserve evidence only for IDs the replay tracker can still associate.
+        // No box, event or synthetic sample is emitted for a missing observation.
+        var next = history.filter { id, path in
+            missing.contains(id) && time - (path.last?.time ?? -.infinity) <= 0.15
+        }
         var result = [Int: String]()
         held = held.filter { id, event in event.until >= time && cars.contains { $0.id == id } }
         for car in cars {

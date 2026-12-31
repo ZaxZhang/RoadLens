@@ -1013,5 +1013,44 @@ do {
     loop.setStart(0.1)
     expect(loop.first == 0.1 && loop.last == nil, "new A clears stale B")
 }
+do {
+    let box = CGRect(x:0.42,y:0.51,width:0.10,height:0.10)
+    func bridge(_ gaps: Int, returnAt: Double, candidates: [CGRect], valid: Bool = true) -> [TrackedCar] {
+        var tracks = ReplayCarTracker()
+        _ = tracks.update([box],at:0,usable:true)
+        _ = tracks.update([box],at:0.03,usable:true)
+        for i in 1...gaps {
+            let hidden = tracks.update([],at:Double(i+1)*0.03,usable:valid)
+            precondition(hidden.isEmpty)
+        }
+        return tracks.update(candidates,at:returnAt,usable:true)
+    }
+    expect(bridge(1, returnAt:0.09,candidates:[box]).first?.id == 1, "replay links a single missed frame")
+    expect(bridge(2, returnAt:0.12,candidates:[box]).first?.id == 1, "replay links two missed frames")
+    expect(bridge(3, returnAt:0.15,candidates:[box]).first?.id != 1, "third missing frame expires replay link")
+    expect(bridge(1, returnAt:0.20,candidates:[box]).first?.id != 1, "elapsed time also limits replay links")
+    expect(bridge(1, returnAt:0.09,candidates:[box],valid:false).first?.id != 1, "bad frame cancels replay bridge")
+    expect(bridge(1, returnAt:0.09,candidates:[box,box]).allSatisfy { $0.id != 1 }, "ambiguous nearby cars cannot inherit a missing ID")
+    expect(bridge(1, returnAt:0.09,candidates:[box.offsetBy(dx:0.12,dy:0)]).first?.id != 1, "unrelated vehicle starts another track")
+    var live = CarTracker()
+    _ = live.update([box],at:0)
+    _ = live.update([box],at:0.03)
+    _ = live.update([],at:0.06)
+    expect(live.update([box],at:0.09).first?.id != 1, "live IDs never bridge detection gaps")
+    var replay = ReplayCarTracker()
+    var watch = ReplayLateralWatch()
+    var cue = false
+    for i in 0...12 {
+        let time = Double(i)/30
+        let width = lines.width(0.64)
+        let x = lines.left.x(0.64) + width*(0.5-0.04*Double(i))
+        let current = CGRect(x:x-0.04,y:0.55,width:0.08,height:0.09)
+        let cars = replay.update((7...8).contains(i) ? [] : [current],at:time,usable:true)
+        let events = watch.update(cars,lanes:lines,time:time,missing:replay.missing)
+        if i == 8 { expect(cars.isEmpty && events.isEmpty && replay.missing == [1], "absent car has no synthetic box or cue") }
+        if events[1] == "疑似前车左移" { cue = true }
+    }
+    expect(cue, "motion history resumes after unique observed car returns")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
