@@ -221,3 +221,22 @@ struct ReviewLoop {
         if !time.isFinite || time < first || time > last { self = Self() }
     }
 }
+
+/// Visual only. Live observations never bridge lost detections or lane gaps.
+struct LiveLateralWatch {
+    private var tracker = CarTracker()
+    private var watch = ReplayLateralWatch()
+
+    mutating func update(_ road: RoadState, speed: Double?, time: Double) -> [(CGRect, String)] {
+        guard road.condition == .normal, road.hasModel, !road.poseMismatch,
+              let lanes = road.lanes, let speed, speed.isFinite, speed >= 15, time.isFinite else {
+            self = Self()
+            return []
+        }
+        let cars = tracker.update(road.boxes, at: time)
+        let cues = watch.update(cars, lanes: lanes, time: time)
+        guard cues.count == 1, let car = cars.first(where: { cues[$0.id] != nil }),
+              let title = cues[car.id] else { return [] }
+        return [(car.rect, title)]
+    }
+}

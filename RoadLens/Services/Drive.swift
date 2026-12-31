@@ -144,6 +144,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private var visualSpeech = false
     private var leadSpeech: String?
     private func clearVisualHistory() {
+        lateralWatch = LiveLateralWatch(); lateralMarkers = []
         trafficWatch = TrafficWatch(); trafficCue = nil
         queueWatch = QueueWatch(); queueUntil = 0
         stats = FrameStats()
@@ -173,6 +174,14 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     @Published var trafficEnabled = UserDefaults.standard.bool(forKey: "trafficEnabled") {
         didSet { UserDefaults.standard.set(trafficEnabled, forKey: "trafficEnabled") }
     }
+    @Published var lateralEnabled = UserDefaults.standard.bool(forKey: "lateralEnabled") {
+        didSet {
+            UserDefaults.standard.set(lateralEnabled, forKey: "lateralEnabled")
+            lateralWatch = LiveLateralWatch(); lateralMarkers = []
+        }
+    }
+    private var lateralWatch = LiveLateralWatch()
+    private var lateralMarkers = [(CGRect, String)]()
     private var trafficWatch = TrafficWatch()
     private var trafficCue: TrafficCue?
     @Published var detailedPaint = UserDefaults.standard.bool(forKey: "detailedPaint") {
@@ -237,12 +246,17 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         return trafficCue?.title
     }
     var currentTrafficMarker: [(CGRect, String)] {
-        guard let title = trafficTitle, let cue = trafficCue else { return [] }
-        return [(cue.box, title)]
+        if let title = trafficTitle, let cue = trafficCue { return [(cue.box, title)] }
+        guard mode == .live, lateralEnabled, !stale, now - lastFrame < 0.5,
+              abs(location?.timestamp.timeIntervalSinceNow ?? 99) <= 1.6, (speed ?? 0) >= 15 else { return [] }
+        return lateralMarkers
     }
     private func checkTraffic(at time: Double) {
-        guard trafficEnabled else { return }
         let valid = now - time < 0.5 && abs(location?.timestamp.timeIntervalSinceNow ?? 99) <= 1.6
+        if lateralEnabled {
+            lateralMarkers = lateralWatch.update(road, speed: valid ? speed : nil, time: time)
+        }
+        guard trafficEnabled else { return }
         trafficCue = trafficWatch.observe(road, speed: valid ? speed : nil, at: time)
         if let box = trafficCue?.box { road.space?.highlight(box) }
     }
@@ -458,6 +472,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     func finish(showSummary: Bool = false) {
         if motion.isAccelerometerActive { motion.stopAccelerometerUpdates() }
         if motion.isDeviceMotionActive { motion.stopDeviceMotionUpdates() }
+        lateralWatch = LiveLateralWatch(); lateralMarkers = []
         trafficWatch = TrafficWatch(); trafficCue = nil; eventGate = RiskGate(); speechGate = RiskGate()
         lastBlocked = -.infinity
         stats = FrameStats()

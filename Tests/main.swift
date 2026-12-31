@@ -1129,5 +1129,18 @@ func recentTrend(_ slope: Double) -> Approach? {
 expect(recentTrend(2.1)?.ttc != nil, "steady approach retains TTC")
 expect(recentTrend(0) == nil, "flat recent range suppresses stale closing speed")
 expect(recentTrend(-0.3) == nil, "receding recent range suppresses stale TTC")
+func lateralTrial(_ right: Bool, _ gap: Int? = nil, speed: Double? = 30) -> String? {
+    var watch = LiveLateralWatch(), road = RoadState(), title: String?
+    for (i,x) in [0.50,0.48,0.42,0.37,0.31,0.26,0.20,0.14,0.10].enumerated() {
+        road.lanes = i == gap ? nil : lines
+        road.boxes = [CGRect(x: lines.left.x(0.64)+(right ? 1-x : x)*lines.width(0.64)-0.04,y:0.55,width:0.08,height:0.09)]
+        title = watch.update(road,speed:speed,time:Double(i)/15).first?.1
+    }
+    return title
+}
+expect(lateralTrial(false) == "疑似前车左移", "live visual left shift")
+expect(lateralTrial(true) == "疑似前车右移", "live visual right shift")
+expect(lateralTrial(true,4) == nil, "live lane gap clears shift evidence")
+expect(lateralTrial(false,speed:nil) == nil && lateralTrial(false,speed:14) == nil, "invalid or low speed hides shift")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
