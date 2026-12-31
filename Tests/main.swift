@@ -1182,5 +1182,14 @@ do {
     expect(band(7) == nil, "narrow shadow is not a hood seam")
     expect(band(80) != nil, "deep dark hood remains supported")
 }
+do {
+    let large = CGRect(x:0.3,y:0.4,width:0.3,height:0.25)
+    let small = CGRect(x:0.4,y:0.5,width:0.08,height:0.06)
+    let weak = Detection(rect:small,kind:.car,score:0.65)
+    let strong = Detection(rect:large,kind:.truck,score:0.85)
+    expect(Decoder.additionalVehicles([weak,strong],original:[],bottom:0.94,mount:mount) == [large],"night nesting keeps stronger proposal")
+    expect(Decoder.additionalVehicles([strong],original:[small],bottom:0.94,mount:mount).isEmpty,"night proposal cannot replace original")
+    expect(!Decoder.overlapsVehicle(large,small.offsetBy(dx:0.18,dy:0)),"adjacent partial overlap remains separate")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

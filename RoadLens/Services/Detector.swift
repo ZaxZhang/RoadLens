@@ -111,7 +111,7 @@ final class Detector {
             let extra = continuity.update(result.inspection.filter { !HoodEvidence.rejects($0, edge: hoodEdge) }, mount: mount, bottom: state.visibleBottom, time: now)
             let existing = state.boxes + state.nightCandidates
             state.continuityBoxes = extra.filter { candidate in
-                !existing.contains { Decoder.iou(candidate, $0) > 0.30 }
+                !existing.contains { Decoder.overlapsVehicle(candidate,$0) }
             }.map { $0.intersection(CGRect(x: 0, y: 0, width: 1, height: state.visibleBottom)) }
         } else { continuity = ReviewContinuity() }
         state.reviewFallback = fallback

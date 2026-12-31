@@ -185,12 +185,19 @@ enum Driving {
 
 // Input is the raw [1,4620,11] output of the bundled YOLOX Tiny model.
 enum Decoder {
+    static func overlapsVehicle(_ a: CGRect, _ b: CGRect) -> Bool {
+        if iou(a,b) > 0.30 { return true }
+        let overlap = a.intersection(b)
+        let smaller = min(a.width*a.height,b.width*b.height)
+        return smaller > 0 && !overlap.isNull && overlap.width*overlap.height >= 0.90*smaller
+    }
+
     static func additionalVehicles(_ boosted: [Detection], original: [CGRect], bottom: Double, mount: Mount) -> [CGRect] {
         var extra = [CGRect]()
-        for d in boosted where d.kind != .signal && d.score >= 0.60 {
+        for d in boosted.sorted(by: { $0.score > $1.score }) where d.kind != .signal && d.score >= 0.60 {
             let box = d.rect
             guard box.midY < bottom, box.maxY > 0.35, !mount.probableHood(box),
-                  !(original + extra).contains(where: { iou(box, $0) > 0.30 }) else { continue }
+                  box.width > 0, box.height > 0, !(original + extra).contains(where: { overlapsVehicle(box,$0) }) else { continue }
             extra.append(box)
         }
         return extra
