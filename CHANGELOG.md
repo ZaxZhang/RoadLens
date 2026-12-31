@@ -1,5 +1,68 @@
 # 版本记录 · Changelog
 
+## [1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) · 2027-01-01 03:22（北京时间）
+
+**摘要**　离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。
+
+- 仅统计连续分析的帧，跳转或重新开始后重置。覆盖帧数不代表识别准确率。
+- [构建 56](https://github.com/ZaxZhang/RoadLens/actions/runs/53022754075)通过 424 项核心检查。未实车验证。
+
+## [1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) · 2027-01-01 03:21（北京时间）
+
+**摘要**　离线复核区分基础直线、单侧拟合、双侧拟合和几何冲突。
+
+- 只描述当前帧的标线证据，不表示已确认安全路线。
+- [构建 55](https://github.com/ZaxZhang/RoadLens/actions/runs/53022669755)通过 421 项核心检查。未实车验证。
+
+## [1.28.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.28.0-alpha.1) · 2027-01-01 03:17（北京时间）
+
+**摘要**　曲线显示前检查共同区间的宽度、交叉和收窄情况。
+
+- 几何冲突时不显示该对曲线。基础车道线仍可能显示为直线。
+- [构建 54](https://github.com/ZaxZhang/RoadLens/actions/runs/53022609200)通过 416 项核心检查。未实车验证。
+
+## [1.27.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.27.0-alpha.1) · 2027-01-01 03:16（北京时间）
+
+**摘要**　单侧曲线复核改用顺序扫描，减少重复寻找同一高度的采样点。
+
+- 保留原有连续帧、重叠长度和横向偏差要求，拒绝采样顺序异常的曲线。
+- [构建 53](https://github.com/ZaxZhang/RoadLens/actions/runs/53022545400)通过 412 项核心检查。未实车验证。
+
+## [1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) · 2027-01-01 03:15（北京时间）
+
+**摘要**　用近期多个距离样本复核接近速度，减少单帧距离波动导致的旧碰撞时间残留。
+
+- 近期窗口内有足够样本时比较前后两组中位数。测距噪声大时会暂时隐藏结果。
+- [构建 52](https://github.com/ZaxZhang/RoadLens/actions/runs/53022476822)通过 409 项核心检查。未实车验证。
+
+## [1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) · 2027-01-01 03:14（北京时间）
+
+**摘要**　车辆中心退出本车道或相机姿态不符时，清除实时切入标记。
+
+- 连续跟踪期间复核车道位置。提示消失不代表可以变道。
+- [构建 51](https://github.com/ZaxZhang/RoadLens/actions/runs/53022415035)通过 407 项核心检查。未实车验证。
+
+## [1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) · 2027-01-01 03:13（北京时间）
+
+**摘要**　切入提示增加轨迹反向检查，减少来回摆动触发的误报。
+
+- 同时检查车辆相对车道位置及画面位置。急弯和相机抖动仍可能干扰判断。
+- [构建 50](https://github.com/ZaxZhang/RoadLens/actions/runs/53022356900)通过 404 项核心检查。未实车验证。
+
+## [1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) · 2027-01-01 03:13（北京时间）
+
+**摘要**　夜间回放过滤增强画面里嵌套在同一车辆内的重复候选。
+
+- 优先保留原图中的车辆和得分更高的增强候选。严重遮挡时仍可能漏掉远车。
+- [构建 49](https://github.com/ZaxZhang/RoadLens/actions/runs/53022300369)通过 402 项核心检查。未实车验证。
+
+## [1.22.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.22.0-alpha.1) · 2027-01-01 03:11（北京时间）
+
+**摘要**　识别机盖前复核暗区深度，避免窄阴影被当作机盖。
+
+- 要求边缘下方不同深度都有亮度落差。反光强烈时仍可能无法定位机盖。
+- [构建 48](https://github.com/ZaxZhang/RoadLens/actions/runs/53022241521)通过 399 项核心检查。未实车验证。
+
 ## [1.21.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.21.0-alpha.1) · 2026-12-31 12:38（北京时间）
 
 **摘要**　实时画面在单侧标线连续稳定时显示该侧虚线，另一侧留空，暂停车道填色。

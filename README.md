@@ -22,9 +22,11 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.21.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.21.0-alpha.1/RoadLens-1.21.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.21.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.30.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.30.0-alpha.1/RoadLens-1.30.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
-**本版识别设置**　想查看前车左右横移，请在设置中打开「前车横移标记（仅画面，实验）」。有效定位且时速至少 15 公里时才尝试显示。要查看弯道标线，请在「道路视图」打开「缓弯与相邻标线（实验）」。仅一侧通过连续校验时，画面只描出该侧虚线，暂停填色。虚线表示证据有限，不能据此判断能否变道。[查看 v1.14 至 v1.21 各版说明](CHANGELOG.md)
+**本版识别设置**　想查看前车左右横移，请在设置中打开「前车横移标记（仅画面，实验）」。有效定位且时速至少 15 公里时才尝试显示。要查看弯道标线，请在「道路视图」打开「缓弯与相邻标线（实验）」。仅一侧通过连续校验时，画面只描出该侧虚线，暂停填色。虚线表示证据有限，不能据此判断能否变道。[查看 v1.22 至 v1.30 各版说明](CHANGELOG.md)
+
+**回放对比**　打开「离线视频分析 → 分析详情」查看标线依据和本段统计。选择同一视频、相同起止点和标定参数再比较。跳转及 A–B 循环会重置统计。
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -37,13 +39,15 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 回放标线说明 |
-| 2027-01-01 03:17 | [v1.28.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.28.0-alpha.1) | 双侧曲线几何校验 |
-| 2027-01-01 03:16 | [v1.27.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.27.0-alpha.1) | 曲线连续性优化 |
-| 2027-01-01 03:15 | [v1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) | 接近趋势再确认 |
-| 2027-01-01 03:14 | [v1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) | 切入提示及时撤销 |
-| 2027-01-01 03:13 | [v1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) | 切入方向复核 |
-| 2027-01-01 03:13 | [v1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) | 夜间车辆去重 |
+| 2027-01-01 03:22 | [v1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) | 离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。 |
+| 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 离线复核区分基础直线、单侧拟合、双侧拟合和几何冲突。 |
+| 2027-01-01 03:17 | [v1.28.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.28.0-alpha.1) | 曲线显示前检查共同区间的宽度、交叉和收窄情况。 |
+| 2027-01-01 03:16 | [v1.27.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.27.0-alpha.1) | 单侧曲线复核改用顺序扫描，减少重复寻找同一高度的采样点。 |
+| 2027-01-01 03:15 | [v1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) | 用近期多个距离样本复核接近速度，减少单帧距离波动导致的旧碰撞时间残留。 |
+| 2027-01-01 03:14 | [v1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) | 车辆中心退出本车道或相机姿态不符时，清除实时切入标记。 |
+| 2027-01-01 03:13 | [v1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) | 切入提示增加轨迹反向检查，减少来回摆动触发的误报。 |
+| 2027-01-01 03:13 | [v1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) | 夜间回放过滤增强画面里嵌套在同一车辆内的重复候选。 |
+| 2027-01-01 03:11 | [v1.22.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.22.0-alpha.1) | 识别机盖前复核暗区深度，避免窄阴影被当作机盖。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)

@@ -12,7 +12,9 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.21.0-alpha.1/RoadLens-1.21.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.21.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.30.0-alpha.1/RoadLens-1.30.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1)
+
+Open the analysis details during offline review to inspect the lane evidence and counts of processed, paired, dim and ranged frames. Seeking or looping resets these counts. Coverage does not measure accuracy.
 
 Optional live lateral markers require fresh location data, at least 15 km/h and continuous vehicle and lane observations. They do not trigger audio alerts. Curved paint is a separate display option. A single confirmed curve appears dashed without lane shading. This visual cue does not indicate permission to change lanes. Neither feature has been validated on the road.
 
