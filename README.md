@@ -37,13 +37,13 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 03:15 | [v1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) | 接近趋势再确认 |
 | 2027-01-01 03:14 | [v1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) | 切入提示及时撤销 |
 | 2027-01-01 03:13 | [v1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) | 切入方向复核 |
 | 2027-01-01 03:13 | [v1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) | 夜间车辆去重 |
 | 2027-01-01 03:11 | [v1.22.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.22.0-alpha.1) | 机盖边缘复核 |
 | 2026-12-31 12:38 | [v1.21.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.21.0-alpha.1) | 实时画面在单侧标线连续稳定时显示该侧虚线，另一侧留空，暂停车道填色。 |
 | 2026-12-31 11:18 | [v1.20.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.20.0-alpha.1) | 实时画面新增可选的前车左右横移标记，优先显示已有切入和接近提示。 |
-| 2026-12-31 11:17 | [v1.19.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.19.0-alpha.1) | 前车距离近期停止缩短时，暂时隐藏旧趋势推算的接近速度和碰撞时间。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
