@@ -784,6 +784,9 @@ struct HoodEvidence {
                 let above = frame.light(x, y-4) + frame.light(x, y-2)
                 let below = frame.light(x, y+2) + frame.light(x, y+4)
                 guard above - below >= 28, below < 144 else { continue }
+                // A thin shadow or a crosswalk edge should not suppress a vehicle.
+                let deep = frame.light(x,y+12) + frame.light(x,y+20)
+                guard above - deep >= 18, deep < 168 else { continue }
                 if x < 320 { left += 1 } else { right += 1 }
             }
             if left >= 3, right >= 3, left + right >= 8, left + right > best {

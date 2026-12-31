@@ -1167,5 +1167,20 @@ do {
     _ = monitor.update([])
     expect(monitor.single == nil, "single paint disappears on loss")
 }
+do {
+    func band(_ depth: Int) -> Double? {
+        var bytes = [UInt8](repeating: 85, count: 640*352*4)
+        bytes.replaceSubrange(270*2560..<(270+depth)*2560, with: repeatElement(UInt8(35), count: depth*2560))
+        var evidence = HoodEvidence()
+        return bytes.withUnsafeBufferPointer {
+            let frame = Pixels(data: $0.baseAddress!,stride:2560,width:640,height:352)
+            _ = evidence.observe(frame, at:0)
+            _ = evidence.observe(frame, at:0.1)
+            return evidence.observe(frame, at:0.2)
+        }
+    }
+    expect(band(7) == nil, "narrow shadow is not a hood seam")
+    expect(band(80) != nil, "deep dark hood remains supported")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
