@@ -1099,5 +1099,23 @@ do {
         expect(frame.liveTraces(lanes:lines,masks:[CGRect(x:0,y:0,width:1,height:1)],bottom:0.76).isEmpty, "masked live paint cannot produce a fallback")
     }
 }
+do {
+    var voter = ReviewHorizon()
+    var fit = LaneCalibration()
+    var result: MountSuggestion?
+    func laneAt(_ h: Double) -> Lanes {
+        Lanes(left:Boundary(slope:-0.7,intercept:0.5+0.7*h), right:Boundary(slope:0.7,intercept:0.5-0.7*h))
+    }
+    for i in 0..<12 {
+        let time = Double(i)/10
+        let vote = voter.observe([laneAt(0.46),laneAt(0.52)],time:time)
+        if i == 11 { expect(vote == nil, "equally supported horizon clusters cannot be resolved by seed order") }
+        result = fit.observe(laneAt(0.46+Double(i)*0.001),mount:mount,at:time)
+    }
+    expect(result == nil,"slow pitch drift prevents calibration even within total spread")
+    for i in 12..<24 { result = fit.observe(laneAt(0.471),mount:mount,at:Double(i)/10) }
+    expect(close(result?.horizon,0.471), "stable pitch can recover a camera fit")
+    expect(fit.observe(lines,mount:mount,at:.nan) == nil && fit.observe(lines,mount:mount,at:2.4) == nil, "invalid time resets calibration")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

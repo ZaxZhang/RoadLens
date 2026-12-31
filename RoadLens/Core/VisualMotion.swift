@@ -14,6 +14,7 @@ struct LaneCalibration {
     private var previous = -Double.infinity
 
     mutating func observe(_ lines: Lanes?, mount: Mount, at time: Double) -> MountSuggestion? {
+        guard time.isFinite else { self = Self(); return nil }
         if time <= previous || time - previous > 0.65 { history.removeAll() }
         previous = time
         guard let lines, (35...100).contains(mount.fieldOfView), (2.8...4.2).contains(mount.laneWidth),
@@ -31,7 +32,13 @@ struct LaneCalibration {
         guard history.count == 12 else { return nil }
         let heights = history.map(\.height).sorted(), horizons = history.map(\.horizon).sorted()
         guard heights[11] - heights[0] < 0.09, horizons[11] - horizons[0] < 0.014 else { return nil }
-        return MountSuggestion(height: heights[6], horizon: horizons[6])
+        // A slow change in camera pitch can fit inside the overall spread.
+        // Compare robust early/late medians before offering a stationary fit.
+        let early = history.prefix(5), late = history.suffix(5)
+        let pitchDrift = late.map(\.horizon).sorted()[2] - early.map(\.horizon).sorted()[2]
+        let heightDrift = late.map(\.height).sorted()[2] - early.map(\.height).sorted()[2]
+        guard abs(pitchDrift) < 0.006, abs(heightDrift) < 0.05 else { return nil }
+        return MountSuggestion(height: (heights[5]+heights[6])/2, horizon: (horizons[5]+horizons[6])/2)
     }
 }
 
@@ -154,6 +161,7 @@ struct ReviewHorizon {
     private var previous = -Double.infinity
 
     mutating func observe(_ pairs: [Lanes], time: Double) -> Double? {
+        guard time.isFinite else { self = Self(); return nil }
         if time <= previous || time - previous > 0.65 { frames.removeAll() }
         previous = time
         let ys = pairs.filter {
@@ -172,6 +180,12 @@ struct ReviewHorizon {
         }
         guard best.count >= 10, best.count * 2 > frames.count else { return nil }
         let y = best.sorted()[best.count / 2]
+        // Multiple independent sets of lanes (e.g. a fork) can each win
+        // one vote per frame. Do not select a horizon by seed order.
+        for other in frames.joined() where abs(other-y) > 0.025 {
+            let support = frames.filter { row in row.contains { abs($0-other) <= 0.010 } }.count
+            if support >= best.count-1 { return nil }
+        }
         return ys.contains { abs($0 - y) <= 0.015 } ? y : nil
     }
 }

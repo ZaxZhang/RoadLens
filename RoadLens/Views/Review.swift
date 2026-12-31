@@ -385,7 +385,7 @@ private struct ReviewPlayer: View {
                     .onChange(of: bottom) { _, _ in viewMode = 3; log = ReviewLog(); seek(cursor) }
                 Text("复核模式下，将黄线调到引擎盖上沿。下方不参与标线和测速采样。").font(.caption)
                 if let frame, abs(Double(frame.image.width) / Double(frame.image.height) - 16.0/9) < 0.025,
-                   let fit = frame.road.suggestion {
+                   frame.road.condition == .normal, let fit = frame.road.suggestion {
                     Button(String(format: "采用建议 %.2f m · 地平线 %.1f%%", fit.height, fit.horizon * 100)) {
                         height = fit.height
                         horizon = fit.horizon
@@ -393,7 +393,7 @@ private struct ReviewPlayer: View {
                     }
                 }
                 if let y = lastHint {
-                    Button(String(format: "采用最近的多帧地平线 %.1f%%", y * 100)) {
+                    Button(String(format: "采用当前多帧地平线 %.1f%%", y * 100)) {
                         horizon = y
                         seek(cursor)
                     }
@@ -462,8 +462,7 @@ private struct ReviewPlayer: View {
                 let next = try await session.next(mount: mount, stationary: stationary && calibrated)
                 try Task.checkCancellation()
                 guard let next else { ended = true; eventReview = nil; segment = ReviewLoop(); break }
-                if let y = next.road.horizonHint { lastHint = y }
-                if next.road.condition.blocksVision { lastHint = nil }
+                lastHint = next.road.condition == .normal ? next.road.horizonHint : nil
                 frame = next; cursor = next.time
                 if let event = eventReview {
                     if event.reached(next.time) { playing = false; break }
