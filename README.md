@@ -22,7 +22,9 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.14.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.14.0-alpha.1/RoadLens-1.14.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.20.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.20.0-alpha.1/RoadLens-1.20.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.20.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+
+**本版识别设置**　想查看前车左右横移，请在设置中打开「前车横移标记（仅画面，实验）」。有效定位且时速至少 15 公里时才尝试显示。要查看弯道标线，请在「道路视图」打开「缓弯与相邻标线（实验）」。[查看 v1.14 至 v1.20 各版说明](CHANGELOG.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,11 +37,13 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-31 11:17 | [v1.19.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.19.0-alpha.1) | 接近速度复核 |
-| 2026-12-31 11:15 | [v1.18.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.18.0-alpha.1) | 相机标定稳定性 |
-| 2026-12-31 11:14 | [v1.17.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.17.0-alpha.1) | 弯道标线显示 |
-| 2026-12-31 11:13 | [v1.16.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.16.0-alpha.1) | 横移提示连续性 |
-| 2026-12-31 11:12 | [v1.15.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.15.0-alpha.1) | 车辆跟踪防错配 |
+| 2026-12-31 11:18 | [v1.20.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.20.0-alpha.1) | 实时画面新增可选的前车左右横移标记，优先显示已有切入和接近提示。 |
+| 2026-12-31 11:17 | [v1.19.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.19.0-alpha.1) | 前车距离近期停止缩短时，暂时隐藏旧趋势推算的接近速度和碰撞时间。 |
+| 2026-12-31 11:15 | [v1.18.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.18.0-alpha.1) | 地平线候选相互冲突或安装参数持续漂移时，暂停给出标定建议。 |
+| 2026-12-31 11:14 | [v1.17.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.17.0-alpha.1) | 实时缓弯显示增加密集采样补查，恢复相邻标线的淡色显示。 |
+| 2026-12-31 11:13 | [v1.16.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.16.0-alpha.1) | 回放遇到单帧标线丢失时短暂保留横移历史，前车回正后清除提示。 |
+| 2026-12-31 11:12 | [v1.15.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.15.0-alpha.1) | 回放恢复车辆编号前，检查运动方向和附近车辆的预测位置，减少串车。 |
+| 2026-12-31 10:17 | [v1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) | 回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)

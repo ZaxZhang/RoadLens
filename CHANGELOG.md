@@ -1,5 +1,53 @@
 # 版本记录 · Changelog
 
+## [1.20.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.20.0-alpha.1) · 2026-12-31 11:18（北京时间）
+
+**摘要**　实时画面新增可选的前车左右横移标记，优先显示已有切入和接近提示。
+
+- 设置中打开「前车横移标记（仅画面，实验）」。默认关闭，需有效定位、时速至少 15 公里、车道和车辆连续可见。仅作画面标记，不触发语音。回放在同一段 87 帧样片中模拟 11 个起点，各删除 1 或 2 帧目标框，22 次均恢复编号及左移提示。删除 3 帧时均未恢复。该结果不代表道路准确率。
+
+- [构建 46](https://github.com/ZaxZhang/RoadLens/actions/runs/52891610883)通过 392 项核心检查。未实车验证。
+
+## [1.19.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.19.0-alpha.1) · 2026-12-31 11:17（北京时间）
+
+**摘要**　前车距离近期停止缩短时，暂时隐藏旧趋势推算的接近速度和碰撞时间。
+
+- 长窗口估计接近速度超过 1.5 米每秒时，用最近 0.30 至 0.55 秒内的距离变化复核。测距噪声仍可能导致显示中断。
+
+- [构建 45](https://github.com/ZaxZhang/RoadLens/actions/runs/52891497328)通过 388 项核心检查。未实车验证。
+
+## [1.18.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.18.0-alpha.1) · 2026-12-31 11:15（北京时间）
+
+**摘要**　地平线候选相互冲突或安装参数持续漂移时，暂停给出标定建议。
+
+- 检查连续 12 帧的变化，回放失去有效证据时清除旧建议。仍需核对镜头高度和视场角。
+
+- [构建 44](https://github.com/ZaxZhang/RoadLens/actions/runs/52891245794)通过 385 项核心检查。未实车验证。
+
+## [1.17.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.17.0-alpha.1) · 2026-12-31 11:14（北京时间）
+
+**摘要**　实时缓弯显示增加密集采样补查，恢复相邻标线的淡色显示。
+
+- 可在设置中打开「缓弯与相邻标线（实验）」。补查结果经过遮罩和连续帧校验，仅用于显示，不改变估距。
+- 在一段 3 秒弯道视频的 45 帧图像上复用缓存的模型输出，38 帧具有车道初值且画质正常。通过双侧连续显示校验的帧数从 0 增至 2，仍频繁断线。未标注真实边界，无法据此计算准确率。
+- [构建 43](https://github.com/ZaxZhang/RoadLens/actions/runs/52891121247)通过 381 项核心检查。未实车验证。
+
+## [1.16.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.16.0-alpha.1) · 2026-12-31 11:13（北京时间）
+
+**摘要**　回放遇到单帧标线丢失时短暂保留横移历史，前车回正后清除提示。
+
+- 仅在画质正常、车辆持续可见且间隔不超过 150 毫秒时保留历史。车道缺失期间不产生新提示。
+
+- [构建 42](https://github.com/ZaxZhang/RoadLens/actions/runs/52891001806)通过 378 项核心检查。未实车验证。
+
+## [1.15.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.15.0-alpha.1) · 2026-12-31 11:12（北京时间）
+
+**摘要**　回放恢复车辆编号前，检查运动方向和附近车辆的预测位置，减少串车。
+
+- 目标运动反向或多个预测位置相近时放弃恢复。短时漏检期间不画预测框，也不拿预测位置估距。
+
+- [构建 41](https://github.com/ZaxZhang/RoadLens/actions/runs/52890900410)通过 374 项核心检查。未实车验证。
+
 ## [1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) · 2026-12-31 10:17（北京时间）
 
 **摘要**　回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。
