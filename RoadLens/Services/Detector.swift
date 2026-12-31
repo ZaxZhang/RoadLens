@@ -85,6 +85,12 @@ final class Detector {
             if mount.reviewBottom != nil, objects != nil, condition == .normal {
                 let masks = road.boxes + users.map(\.rect)
                 road.traces = frame.reviewTraces(road, masks: masks)
+                if let left = road.traces.first(where: { $0.index == 0 }),
+                   let right = road.traces.first(where: { $0.index == 1 }),
+                   !PaintTrace.compatible(left,right) {
+                    road.paintConflict = true
+                    road.traces.removeAll()
+                }
             } else if mount.detailedPaint, let lanes = road.lanes, objects != nil, condition == .normal {
                 if now <= paintTime || now - paintTime > 0.5 { paintMonitor = PaintMonitor() }
                 paintTime = now

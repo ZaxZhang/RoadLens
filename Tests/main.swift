@@ -1240,5 +1240,18 @@ do {
     expect(!segment([0.45,0.6,0.59]).agrees(with:old),"nonmonotone paint rejected")
     expect(!segment([0.70,0.75,0.8]).agrees(with:old),"short common span rejected")
 }
+do {
+    let a = PaintTrace(index:0,style:.solid,points:[CGPoint(x:0.44,y:0.5),CGPoint(x:0.3,y:0.8)],bend:0)
+    func candidate(_ x: Double) -> PaintTrace {
+        PaintTrace(index:1,style:.solid,points:[CGPoint(x:0.56,y:0.5),CGPoint(x:x,y:0.62),CGPoint(x:0.7,y:0.8)],bend:0)
+    }
+    expect(PaintTrace.compatible(a,candidate(0.60)),"widening pair accepted")
+    expect(!PaintTrace.compatible(a,candidate(0.34)),"crossing at unmatched knot rejected")
+    expect(!PaintTrace.compatible(a,candidate(0.46)),"abrupt narrowing rejected")
+    var road = RoadState()
+    road.lanes = lines
+    road.paintConflict = true
+    expect(RoadRibbon(road).fill.isEmpty,"no ribbon across conflicting replay curves")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

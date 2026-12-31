@@ -620,7 +620,7 @@ struct PaintMonitor {
         }
         guard let l = stable.first(where: { $0.index == 0 }),
               let r = stable.first(where: { $0.index == 1 }),
-              abs(l.bend-r.bend) < 0.06 else { return [] }
+              abs(l.bend-r.bend) < 0.06, PaintTrace.compatible(l,r) else { return [] }
         return stable
     }
 }
@@ -834,5 +834,25 @@ struct HoodEvidence {
             b.width >= 0.72 && b.width > 1.65 * b.height &&
             (b.minX <= 0.02 || b.maxX >= 0.98) &&
             abs(b.midX - 0.5) < 0.18 && abs(b.midY - edge) < 0.055
+    }
+}
+
+extension PaintTrace {
+    // Width is piecewise linear. Inspect every knot on both sides so that a
+    // crossing between sparse display samples cannot be missed.
+    static func compatible(_ left: PaintTrace, _ right: PaintTrace) -> Bool {
+        guard left.index == 0, right.index == 1, left.ordered, right.ordered,
+              let a = left.points.first, let b = right.points.first,
+              let c = left.points.last, let d = right.points.last else { return false }
+        let start = max(a.y,b.y), end = min(c.y,d.y)
+        guard end-start >= 0.05 else { return false }
+        var i = 0, j = 0, widest: CGFloat = 0
+        let rows = (left.points + right.points).map { $0.y }.sorted()
+        for y in rows where y >= start && y <= end {
+            guard let l = left.sampleX(at:y,cursor:&i), let r = right.sampleX(at:y,cursor:&j),
+                  r-l > 0.015, r-l >= widest-0.025 else { return false }
+            widest = max(widest,r-l)
+        }
+        return true
     }
 }
