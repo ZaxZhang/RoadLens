@@ -414,7 +414,12 @@ PASS widening pair accepted
 PASS crossing at unmatched knot rejected
 PASS abrupt narrowing rejected
 PASS no ribbon across conflicting replay curves
-416/416 checks passed
+PASS empty frame is not fitted
+PASS straight baseline distinguished from fit
+PASS one inner trace marked separately
+PASS paired fit evidence
+PASS geometry rejection takes priority
+421/421 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

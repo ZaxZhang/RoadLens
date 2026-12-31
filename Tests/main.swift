@@ -1253,5 +1253,17 @@ do {
     road.paintConflict = true
     expect(RoadRibbon(road).fill.isEmpty,"no ribbon across conflicting replay curves")
 }
+do {
+    var road = RoadState()
+    expect(PaintEvidence(road) == .unavailable,"empty frame is not fitted")
+    road.lanes = lines
+    expect(PaintEvidence(road) == .baseline,"straight baseline distinguished from fit")
+    road.traces = Array(curvedPaint.prefix(1))
+    expect(PaintEvidence(road) == .one,"one inner trace marked separately")
+    road.traces = curvedPaint
+    expect(PaintEvidence(road) == .pair,"paired fit evidence")
+    road.paintConflict = true
+    expect(PaintEvidence(road) == .conflict,"geometry rejection takes priority")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

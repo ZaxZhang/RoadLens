@@ -243,3 +243,24 @@ struct LiveLateralWatch {
         return [(car.rect, title)]
     }
 }
+
+enum PaintEvidence: String {
+    case unavailable = "缺少稳定标线"
+    case partial = "单侧基础标线"
+    case baseline = "双侧基础直线"
+    case one = "单侧拟合"
+    case pair = "双侧拟合"
+    case conflict = "左右几何冲突，已隐藏拟合线"
+    case blocked = "画面受限，暂停分析"
+
+    init(_ road: RoadState) {
+        if road.condition.blocksVision { self = .blocked }
+        else if road.paintConflict { self = .conflict }
+        else if road.traces.contains(where: { $0.index == 0 }) &&
+                road.traces.contains(where: { $0.index == 1 }) { self = .pair }
+        else if road.traces.contains(where: { !$0.outer }) { self = .one }
+        else if road.lanes != nil { self = .baseline }
+        else if !road.markings.isEmpty { self = .partial }
+        else { self = .unavailable }
+    }
+}

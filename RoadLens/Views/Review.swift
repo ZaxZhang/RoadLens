@@ -320,6 +320,7 @@ private struct ReviewPlayer: View {
 
     private func readings(_ f: ReviewFrame) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            LabeledContent("标线依据", value: PaintEvidence(f.road).rawValue)
             Text("信号灯  \(f.road.lamp?.rawValue ?? "–")   ·   地面箭头  \(f.road.arrow?.rawValue ?? "–")")
             if viewMode == 3 && !f.road.fragments.isEmpty {
                 Text("薄荷绿短线为当前帧的局部标线候选，不用于测距或预警。").font(.caption)
