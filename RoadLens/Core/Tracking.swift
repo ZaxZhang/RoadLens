@@ -144,7 +144,7 @@ struct TrafficWatch {
     mutating func observe(_ road: RoadState, speed: Double?, at time: Double) -> TrafficCue? {
         guard let speed, (15...200).contains(speed), time.isFinite, time > last,
               time - last <= 0.45 || last == -.infinity,
-              road.hasModel, road.condition == .normal, let lanes = road.lanes,
+              road.hasModel, !road.poseMismatch, road.condition == .normal, let lanes = road.lanes,
               !road.boxes.isEmpty else {
             self = TrafficWatch()
             return nil
@@ -171,6 +171,15 @@ struct TrafficWatch {
               cue.title != "前车距离快速缩短" || (cue.id == lead?.id && pending?.id == cue.id) else {
             held = nil
             return nil
+        }
+        if cue.title != "前车距离快速缩短" {
+            let y = car.rect.maxY, width = lanes.width(y)
+            let x = car.rect.midX
+            guard y > lanes.vanishingY + 0.07, y < 0.97, width > 0.07,
+                  x >= lanes.left.x(y), x <= lanes.right.x(y) else {
+                held = nil
+                return nil
+            }
         }
         let closing = cue.title == "前车距离快速缩短" && pending?.id == cue.id
         let sustained = closing && criticalSince.map { time - $0 >= 0.25 } == true

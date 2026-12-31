@@ -1203,5 +1203,20 @@ do {
     expect(!mergeWobble([-0.22,-0.14,0.02,-0.10,0.09,0.19]),"reversing track does not announce cut-in")
     expect(mergeWobble([-0.22,-0.14,0.02,-0.01,0.09,0.19]),"minor jitter retains cut-in")
 }
+do {
+    func heldEntry(_ end: Double, mismatch: Bool = false) -> Bool {
+        var watch = TrafficWatch(), cue: TrafficCue?
+        for (i,p) in [-0.22,-0.14,-0.06,0.02,0.11,0.19,end].enumerated() {
+            let b = CGRect(x:0.28+p*0.30,y:0.60,width:0.14,height:0.16)
+            var road = RoadState(lanes:mergeLanes,boxes:[b])
+            road.poseMismatch = mismatch && i == 6
+            cue = watch.observe(road,speed:45,at:Double(i)/10)
+        }
+        return cue != nil
+    }
+    expect(heldEntry(0.22),"held entry still inside lane")
+    expect(!heldEntry(-0.01),"exit cancels entry during hold")
+    expect(!heldEntry(0.22,mismatch:true),"invalid pose clears held entry")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
