@@ -407,7 +407,10 @@ PASS exit cancels entry during hold
 PASS invalid pose clears held entry
 PASS one short range outlier cannot revive old TTC
 PASS multiple samples confirm sustained approach
-409/409 checks passed
+PASS matching unequal sample grids
+PASS nonmonotone paint rejected
+PASS short common span rejected
+412/412 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

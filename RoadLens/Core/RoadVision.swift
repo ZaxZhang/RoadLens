@@ -564,6 +564,38 @@ extension Pixels {
     }
 }
 
+extension PaintTrace {
+    var ordered: Bool {
+        points.count >= 2 && points.allSatisfy { $0.x.isFinite && $0.y.isFinite } &&
+            zip(points,points.dropFirst()).allSatisfy { $0.y < $1.y }
+    }
+
+    // Image rows are visited in increasing order. Advance each cursor only once.
+    func sampleX(at y: CGFloat, cursor: inout Int) -> CGFloat? {
+        while cursor < points.count && points[cursor].y < y { cursor += 1 }
+        guard cursor < points.count else { return nil }
+        let b = points[cursor]
+        if b.y == y { return b.x }
+        guard cursor > 0 else { return nil }
+        let a = points[cursor-1]
+        guard a.y < y && b.y > a.y else { return nil }
+        return a.x + (b.x-a.x)*(y-a.y)/(b.y-a.y)
+    }
+
+    func agrees(with old: PaintTrace) -> Bool {
+        guard ordered, old.ordered else { return false }
+        var start: CGFloat?, end: CGFloat?, cursor = 0
+        for p in points {
+            guard let x = old.sampleX(at:p.y,cursor:&cursor) else { continue }
+            guard abs(p.x-x) < 0.022 else { return false }
+            if start == nil { start = p.y }
+            end = p.y
+        }
+        guard let start, let end else { return false }
+        return end-start >= 0.11
+    }
+}
+
 struct PaintMonitor {
     // Camera overlay only. Never project a single trace into the road model.
     private(set) var single: PaintTrace?
@@ -582,20 +614,7 @@ struct PaintMonitor {
            end.y-start.y >= 0.13, abs(line.bend) <= 0.09,
            traces.filter({ !$0.outer }).allSatisfy({ abs($0.bend-line.bend) < 0.06 }) {
             // Compare the two fits over shared image rows, not only at their tips.
-            let shared = line.points.filter { point in
-                guard let first = old.points.first, let last = old.points.last else { return false }
-                return point.y >= first.y && point.y <= last.y
-            }
-            if let first = shared.first, let last = shared.last, last.y-first.y >= 0.11,
-               shared.allSatisfy({ p in
-                   guard let i = old.points.firstIndex(where: { $0.y >= p.y }) else { return false }
-                   let b = old.points[i]
-                   if i == 0 { return abs(p.x-b.x) < 0.022 }
-                   let a = old.points[i-1]
-                   guard b.y > a.y else { return false }
-                   let x = a.x + (b.x-a.x)*(p.y-a.y)/(b.y-a.y)
-                   return abs(p.x-x) < 0.022
-               }) {
+            if line.agrees(with: old) {
                 single = line
             }
         }

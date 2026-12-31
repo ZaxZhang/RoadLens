@@ -1231,5 +1231,14 @@ do {
     expect(noisyStop(0.18) == nil,"one short range outlier cannot revive old TTC")
     expect(recentTrend(2.4)?.ttc != nil,"multiple samples confirm sustained approach")
 }
+do {
+    func segment(_ rows: [Double]) -> PaintTrace {
+        PaintTrace(index:0,style:.uncertain,points:rows.map { CGPoint(x:1-$0,y:$0) },bend:0)
+    }
+    let old = segment([0.45,0.55,0.65,0.75])
+    expect(segment([0.43,0.48,0.61,0.73,0.80]).agrees(with:old),"matching unequal sample grids")
+    expect(!segment([0.45,0.6,0.59]).agrees(with:old),"nonmonotone paint rejected")
+    expect(!segment([0.70,0.75,0.8]).agrees(with:old),"short common span rejected")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
