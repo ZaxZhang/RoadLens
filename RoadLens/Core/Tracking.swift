@@ -329,6 +329,14 @@ struct ReplayCarTracker {
         var velocity: CGPoint?
         var missed = 0
 
+        // A box that overlaps the forecast can still be moving the other way.
+        func consistent(_ candidate: CGRect, forecast: CGRect) -> Bool {
+            let dx = forecast.midX - box.midX, dy = forecast.midY - box.midY
+            if abs(dx) > box.width * 0.09 && (candidate.midX - box.midX)*dx < 0 { return false }
+            if abs(dy) > box.height * 0.09 && (candidate.midY - box.midY)*dy < 0 { return false }
+            return true
+        }
+
         func prediction(at now: Double) -> CGRect? {
             let dt = now-time
             guard dt > 0, dt <= 0.15, let velocity else { return nil }
@@ -360,12 +368,14 @@ struct ReplayCarTracker {
                 next[key] = prior
                 missing.insert(prior.id)
             } else if prior.missed > 0, nearby.count == 1, let candidate = nearby.first,
-                      tracks[candidate.id] == nil,
+                      tracks[candidate.id] == nil, prior.consistent(candidate.rect, forecast: prediction),
                       Decoder.iou(prediction,candidate.rect) >= 0.60,
                       (0.8...1.25).contains(candidate.rect.width/prior.box.width),
                       (0.8...1.25).contains(candidate.rect.height/prior.box.height),
                       !tracks.contains(where: { other, track in
-                          other != key && Decoder.iou(track.box,candidate.rect) > 0.20
+                          guard other != key else { return false }
+                          let expected = track.prediction(at:time) ?? track.box
+                          return max(Decoder.iou(track.box,candidate.rect),Decoder.iou(expected,candidate.rect)) > 0.20
                       }) {
                 matches[candidate.id,default:[]].append(prior.id)
             }

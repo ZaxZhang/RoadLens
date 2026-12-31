@@ -1052,5 +1052,18 @@ do {
     }
     expect(cue, "motion history resumes after unique observed car returns")
 }
+do {
+    func recovery(_ dx: Double, _ dy: Double) -> Int? {
+        var track = ReplayCarTracker()
+        let b = CGRect(x:0.41,y:0.44,width:0.1,height:0.1)
+        _ = track.update([b.offsetBy(dx:-0.006,dy:-0.006)],at:0,usable:true)
+        _ = track.update([b],at:0.04,usable:true)
+        _ = track.update([],at:0.08,usable:true)
+        return track.update([b.offsetBy(dx:dx,dy:dy)],at:0.12,usable:true).first?.id
+    }
+    expect(recovery(0.012,0.012) == 1, "consistent motion can resume an observed ID")
+    expect(recovery(-0.005,0.012) != 1, "opposite horizontal motion cannot take over ID")
+    expect(recovery(0.012,-0.005) != 1, "opposite vertical motion cannot take over ID")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
