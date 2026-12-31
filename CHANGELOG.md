@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) · 2026-12-31 10:17（北京时间）
+
+**摘要**　回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。
+
+- [构建 40](https://github.com/ZaxZhang/RoadLens/actions/runs/52884515191)通过 371 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.13.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1) · 2026-12-31 09:40（北京时间）
 
 **摘要**　离线回放支持 A–B 循环分析，暂停后按住看同帧原画，松手恢复。

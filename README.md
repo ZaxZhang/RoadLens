@@ -22,7 +22,7 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.13.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.13.0-alpha.1/RoadLens-1.13.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.14.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.14.0-alpha.1/RoadLens-1.14.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -35,7 +35,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2026-12-31 10:17 | [v1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) | 回放车辆短时跟踪恢复 |
+| 2026-12-31 10:17 | [v1.14.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.14.0-alpha.1) | 回放在短暂漏检后尝试恢复车辆编号和横移历史，漏检时不画预测框。 |
 | 2026-12-31 09:40 | [v1.13.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1) | 离线回放支持 A–B 循环分析，暂停后按住看同帧原画，松手恢复。 |
 | 2026-12-31 01:16 | [v1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) | 点击回放事件，从前 2 秒重建追踪并自动停在记录帧，提示是否再次识别。 |
 | 2026-12-31 00:46 | [v1.11.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.11.0-alpha.1) | 实时与回放改用车底短弧和半透明车道，回放新增全屏，检测框移至「复核」。 |
@@ -57,6 +57,10 @@
 [查看竖屏截图](Guide/Recognition.png)
 
 「座舱」只在车辆下方画短弧。白色表示普通目标，青色突出已确认的前车，橙色提示需要关注的目标。车道色带仅表示估计范围，不能说明前方道路畅通。切到「复核」可查看原始检测框与编号。
+
+## 回放中的短暂漏检
+
+连续分析时，如果车辆漏检一到两帧，重新出现时距上次检测不超过 150 毫秒，回放会根据先前运动、位置和框大小尝试恢复编号与横移历史。漏检期间不画预测框，不发出该车的横移提示。多个候选难以区分时放弃关联，遮挡后仍有错配可能。切到「复核」可查看编号。实时巡航不使用这项关联。
 
 ## 片段循环与原画对照
 
