@@ -12,7 +12,7 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.12.0-alpha.1/RoadLens-1.12.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.13.0-alpha.1/RoadLens-1.13.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1)
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
@@ -41,6 +41,10 @@ Try **… → 体验演示** for simulated traffic. Use the full-screen control 
 ## Offline video review
 
 Select **… → 离线视频分析** to review a local recording or import a video from Files. Step through decoded frames, seek or run continuous inference. Track IDs are temporary. Experimental closing speed and TTC require calibrated 16:9 footage. These estimates are confined to offline review and never trigger live alerts.
+
+### A–B review
+
+Pause and hold the picture to compare the original frame with its overlay. Set A, move forward, pause at B and choose loop. Each pass rebuilds tracking. Exit the loop to resume normal event logging.
 
 ### Offline event review
 

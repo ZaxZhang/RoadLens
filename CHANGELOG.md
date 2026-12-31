@@ -1,5 +1,11 @@
 # 版本记录 · Changelog
 
+## [1.13.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.13.0-alpha.1) · 2026-12-31 09:40（北京时间）
+
+**摘要**　离线回放支持 A–B 循环分析，暂停后按住看同帧原画，松手恢复。
+
+- [构建 39](https://github.com/ZaxZhang/RoadLens/actions/runs/52800944135)通过 361 项核心检查。夜间仍有连续漏检，未实车验证。
+
 ## [1.12.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.12.0-alpha.1) · 2026-12-31 01:16（北京时间）
 
 **摘要**　点击回放事件，从前 2 秒重建追踪并自动停在记录帧，提示是否再次识别。
