@@ -12,9 +12,9 @@
 
 ## Download
 
-**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.20.0-alpha.1/RoadLens-1.20.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.20.0-alpha.1)
+**[Unsigned iPhone IPA](https://github.com/ZaxZhang/RoadLens/releases/download/v1.21.0-alpha.1/RoadLens-1.21.0-alpha.1-unsigned.ipa)** · [Release notes and checksum](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.21.0-alpha.1)
 
-Optional live lateral markers require fresh location data, at least 15 km/h and continuous vehicle and lane observations. They do not trigger audio alerts. Curved paint is a separate display option. Neither feature has been validated on the road.
+Optional live lateral markers require fresh location data, at least 15 km/h and continuous vehicle and lane observations. They do not trigger audio alerts. Curved paint is a separate display option. A single confirmed curve appears dashed without lane shading. This visual cue does not indicate permission to change lanes. Neither feature has been validated on the road.
 
 The arm64 build targets iOS 17 or later. Sign it with your own developer identity before installation. The dashboard adapts to available screen space, including devices with a Dynamic Island and smaller iPhones. Camera operation, GPS, thermal behavior and iOS 27 installation still need physical device testing.
 
