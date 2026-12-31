@@ -37,13 +37,13 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 回放标线说明 |
 | 2027-01-01 03:17 | [v1.28.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.28.0-alpha.1) | 双侧曲线几何校验 |
 | 2027-01-01 03:16 | [v1.27.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.27.0-alpha.1) | 曲线连续性优化 |
 | 2027-01-01 03:15 | [v1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) | 接近趋势再确认 |
 | 2027-01-01 03:14 | [v1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) | 切入提示及时撤销 |
 | 2027-01-01 03:13 | [v1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) | 切入方向复核 |
 | 2027-01-01 03:13 | [v1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) | 夜间车辆去重 |
-| 2027-01-01 03:11 | [v1.22.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.22.0-alpha.1) | 机盖边缘复核 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
