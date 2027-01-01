@@ -39,6 +39,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 18:51 | [v1.42.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.42.0-alpha.1) | 车道附近像素采样 |
 | 2027-01-01 18:49 | [v1.41.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.41.0-alpha.1) | 局部标线模型训练 |
 | 2027-01-01 18:48 | [v1.40.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.40.0-alpha.1) | 标注回归工具 |
 | 2027-01-01 18:48 | [v1.39.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.39.0-alpha.1) | 离线复核报告 |
@@ -47,7 +48,6 @@
 | 2027-01-01 18:42 | [v1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) | 排队提醒连续性 |
 | 2027-01-01 18:41 | [v1.35.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.35.0-alpha.1) | 定位乱序保护 |
 | 2027-01-01 18:41 | [v1.34.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.34.0-alpha.1) | 视觉提醒统一复核 |
-| 2027-01-01 18:41 | [v1.33.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.33.0-alpha.1) | 传感器异常恢复 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
