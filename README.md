@@ -39,6 +39,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 18:56 | [v1.45.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.45.0-alpha.1) | 回放模型对照 |
 | 2027-01-01 18:56 | [v1.44.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.44.0-alpha.1) | 跨帧标线复核 |
 | 2027-01-01 18:52 | [v1.43.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.43.0-alpha.1) | 局部标线曲线拟合 |
 | 2027-01-01 18:51 | [v1.42.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.42.0-alpha.1) | 车道附近像素采样 |
@@ -47,7 +48,6 @@
 | 2027-01-01 18:48 | [v1.39.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.39.0-alpha.1) | 离线复核报告 |
 | 2027-01-01 18:47 | [v1.38.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.38.0-alpha.1) | 回放中断统计 |
 | 2027-01-01 18:47 | [v1.37.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.37.0-alpha.1) | 同一前车提醒合并 |
-| 2027-01-01 18:42 | [v1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) | 排队提醒连续性 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
