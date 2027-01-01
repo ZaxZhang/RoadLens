@@ -20,13 +20,14 @@ extension Pixels {
     func condition() -> ViewCondition {
         guard width >= 32, height >= 32 else { return .covered }
         var count = 0, sum = 0, squared = 0, edges = 0, clipped = 0, dark = 0
-        var center = 0, white = 0
+        var center = 0, white = 0, black = 0
         for y in Swift.stride(from: height*3/10, to: height*9/10, by: 4) {
             for x in Swift.stride(from: width/6, to: width*5/6, by: 4) {
                 let l = light(x,y)
                 if x >= width*3/8, x < width*5/8, y >= height*2/5, y < height*7/10 {
                     center += 1
                     if l > 246 { white += 1 }
+                    if l < 9 { black += 1 }
                 }
                 sum += l; squared += l*l; count += 1
                 if l > 246 { clipped += 1 }
@@ -39,6 +40,7 @@ extension Pixels {
         let average = Double(sum) / Double(count)
         let variance = Double(squared) / Double(count) - average*average
         if dark*100 > count*82 || average < 12 { return .dark }
+        if center >= 16, black*100 > center*96 { return .covered }
         if center >= 16, white*10 > center*9 { return .glare }
         if clipped*100 > count*45 || average > 237 { return .glare }
         if variance < 32 { return .covered }

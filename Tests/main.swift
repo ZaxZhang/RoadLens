@@ -1282,5 +1282,7 @@ do {
 }
 expect(inspectImage { x,y in (60..<100).contains(x) && (38..<67).contains(y) ? 255 : (x%10 < 5 ? 90 : 170) } == .glare,"central washout despite textured surroundings")
 expect(inspectImage { x,_ in x < 45 ? 255 : (x%10 < 5 ? 90 : 170) } == .normal,"side reflection alone leaves central vision available")
+expect(inspectImage { x,y in (60..<100).contains(x) && (38..<67).contains(y) ? 2 : (x%10 < 5 ? 90 : 170) } == .covered,"central blackout despite peripheral texture")
+expect(inspectImage { x,_ in x%10 < 5 ? 7 : 55 } == .dim,"dark stripes alone do not indicate lens cover")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
