@@ -118,6 +118,14 @@ struct RiskNotice: Equatable {
         return notices
     }
 
+    static func prioritized(_ notices: [RiskNotice]) -> [RiskNotice] {
+        let rapid = notices.first { $0.title == "前车距离快速缩短" }
+        return notices.filter { notice in
+            guard let rapid, notice.title == RoadAlert.near.rawValue else { return true }
+            return notice.level.rawValue > rapid.level.rawValue
+        }.sorted { $0.level.rawValue > $1.level.rawValue }
+    }
+
     private static func headway(_ kmh: Double?, _ metres: Double?) -> Double? {
         guard let kmh, (15...360).contains(kmh), let metres, (3...80).contains(metres) else { return nil }
         return metres * 3.6 / kmh

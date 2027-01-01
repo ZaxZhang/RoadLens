@@ -1310,5 +1310,7 @@ expect(Driving.newerFix(10,than:90,now:10),"GPS recovers after clock correction"
 expect(!Driving.newerFix(20,than:nil,now:10) && Driving.newerFix(10,than:nil,now:10),"ignore future GPS without blocking first fix")
 expect(queueTrial("drift").isEmpty,"side shift invalidates queue history despite overlap")
 expect(!QueueWatch.eligible(RoadState(vehicle:rect)),"queue hold requires measured range")
+expect(RiskNotice.prioritized(riskTest(1.2)).map { $0.title } == ["前车距离快速缩短","疑似行人横穿"],"one forward warning and separate crossing survive")
+expect(RiskNotice.prioritized([riskTest(2.5)[2]]).first?.title == RoadAlert.near.rawValue,"isolated near warning retained")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

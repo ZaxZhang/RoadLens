@@ -218,7 +218,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             items += RiskNotice.ranked(alert: item, traffic: nil, crossing: nil,
                                        kmh: speed, distance: road.distance, ttc: nil, sustained: false)
         }
-        return items.sorted { $0.level.rawValue > $1.level.rawValue }
+        return RiskNotice.prioritized(items)
     }
     var primaryRisk: RiskNotice? { rankedRisks.first }
     var riskQuality: String? {

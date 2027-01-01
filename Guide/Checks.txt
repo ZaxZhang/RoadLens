@@ -439,7 +439,9 @@ PASS GPS recovers after clock correction
 PASS ignore future GPS without blocking first fix
 PASS side shift invalidates queue history despite overlap
 PASS queue hold requires measured range
-441/441 checks passed
+PASS one forward warning and separate crossing survive
+PASS isolated near warning retained
+443/443 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345
