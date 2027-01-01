@@ -20,7 +20,7 @@ def recent_table(releases, changes, repo):
     if not published:
         raise ValueError("No published versions found. Leaving README unchanged.")
     rows = ["| 发布时间（北京时间） | 版本 | 主要变化 |", "| --- | --- | --- |"]
-    for item in sorted(published, key=lambda r: r["published_at"], reverse=True)[:9]:
+    for item in sorted(published, key=lambda r: r["published_at"], reverse=True)[:15]:
         tag = item["tag_name"]
         time = datetime.fromisoformat(item["published_at"].replace("Z", "+00:00"))
         time = time.astimezone(BEIJING).strftime("%Y-%m-%d %H:%M")

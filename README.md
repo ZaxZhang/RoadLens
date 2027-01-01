@@ -22,11 +22,13 @@
 
 ## 下载 iPhone 预览版
 
-**[下载 1.30.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.30.0-alpha.1/RoadLens-1.30.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
+**[下载 1.45.0-alpha.1 未签名 IPA（约 58 MB）](https://github.com/ZaxZhang/RoadLens/releases/download/v1.45.0-alpha.1/RoadLens-1.45.0-alpha.1-unsigned.ipa)** · [版本说明与校验值](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.45.0-alpha.1) · [苹果账号自签、安装和支架校准](Guide/SE3.md)
 
-**本版识别设置**　想查看前车左右横移，请在设置中打开「前车横移标记（仅画面，实验）」。有效定位且时速至少 15 公里时才尝试显示。要查看弯道标线，请在「道路视图」打开「缓弯与相邻标线（实验）」。仅一侧通过连续校验时，画面只描出该侧虚线，暂停填色。虚线表示证据有限，不能据此判断能否变道。[查看 v1.22 至 v1.30 各版说明](CHANGELOG.md)
+**本版识别设置**　想查看前车左右横移，请在设置中打开「前车横移标记（仅画面，实验）」。有效定位且时速至少 15 公里时才尝试显示。要查看弯道标线，请在「道路视图」打开「缓弯与相邻标线（实验）」。仅一侧通过连续校验时，画面只描出该侧虚线，暂停填色。虚线表示证据有限，不能据此判断能否变道。[查看 v1.31 至 v1.45 各版说明](CHANGELOG.md)
 
 **回放对比**　打开「离线视频分析 → 分析详情」查看标线依据和本段统计。选择同一视频、相同起止点和标定参数再比较。跳转及 A–B 循环会重置统计。
+
+**局部标线复核**　在「离线视频分析 → 识别与标定」打开「局部标线模型（实验）」，观察紫色虚线。模型仅用合成图块训练，依赖基础车道初值。默认关闭，仅在复核画面显示。[查看测试方法与局限](Guide/LaneReview.md)
 
 最低系统 **iOS 17**，适用于 ARM64 iPhone。安装前请用自己的开发者身份签名。升级时先导出重要录像，尽量沿用原来的账号、团队和 App 标识符。
 
@@ -39,15 +41,21 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
-| 2027-01-01 18:56 | [v1.45.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.45.0-alpha.1) | 回放模型对照 |
-| 2027-01-01 18:56 | [v1.44.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.44.0-alpha.1) | 跨帧标线复核 |
-| 2027-01-01 18:52 | [v1.43.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.43.0-alpha.1) | 局部标线曲线拟合 |
-| 2027-01-01 18:51 | [v1.42.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.42.0-alpha.1) | 车道附近像素采样 |
-| 2027-01-01 18:49 | [v1.41.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.41.0-alpha.1) | 局部标线模型训练 |
-| 2027-01-01 18:48 | [v1.40.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.40.0-alpha.1) | 标注回归工具 |
-| 2027-01-01 18:48 | [v1.39.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.39.0-alpha.1) | 离线复核报告 |
-| 2027-01-01 18:47 | [v1.38.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.38.0-alpha.1) | 回放中断统计 |
-| 2027-01-01 18:47 | [v1.37.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.37.0-alpha.1) | 同一前车提醒合并 |
+| 2027-01-01 18:56 | [v1.45.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.45.0-alpha.1) | 在离线视频的识别与标定中新增局部标线模型开关，默认关闭。 |
+| 2027-01-01 18:56 | [v1.44.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.44.0-alpha.1) | 模型曲线需连续两帧吻合并通过左右几何校验。 |
+| 2027-01-01 18:52 | [v1.43.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.43.0-alpha.1) | 对局部标线候选做二次拟合，检查覆盖范围、离群点和缺口。 |
+| 2027-01-01 18:51 | [v1.42.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.42.0-alpha.1) | 沿车道方向提取局部图块，在车辆、行人及机盖区域之外寻找亮纹。 |
+| 2027-01-01 18:49 | [v1.41.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.41.0-alpha.1) | 增加可复现的二维标线图块训练脚本与 Swift 推理。 |
+| 2027-01-01 18:48 | [v1.40.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.40.0-alpha.1) | 新增离线事件对照脚本，比较人工标注与预测时间。 |
+| 2027-01-01 18:48 | [v1.39.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.39.0-alpha.1) | 支持手动分享当前片段的汇总数据。 |
+| 2027-01-01 18:47 | [v1.38.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.38.0-alpha.1) | 统计视觉暂停帧数和最长连续暂停帧数。 |
+| 2027-01-01 18:47 | [v1.37.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.37.0-alpha.1) | 同一时刻同时触发跟车过近和快速接近时只保留较高级别的提醒。 |
+| 2027-01-01 18:42 | [v1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) | 前车横向漂移或测距失效时撤销排队起步提示。 |
+| 2027-01-01 18:41 | [v1.35.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.35.0-alpha.1) | 实时监测忽略重复或倒序的定位采样。 |
+| 2027-01-01 18:41 | [v1.34.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.34.0-alpha.1) | 画面受限、模型不可用或姿态异常时，拦截残留的视觉提醒。 |
+| 2027-01-01 18:41 | [v1.33.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.33.0-alpha.1) | 无效时间或异常姿态读数不再参与连续稳定判定。 |
+| 2027-01-01 18:40 | [v1.32.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.32.0-alpha.1) | 区分中央近黑遮挡与正常暗光纹理。 |
+| 2027-01-01 18:38 | [v1.31.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.31.0-alpha.1) | 道路中央持续大面积过曝时暂停视觉分析。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)

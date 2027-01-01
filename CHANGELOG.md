@@ -1,5 +1,110 @@
 # 版本记录 · Changelog
 
+## [1.45.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.45.0-alpha.1) · 2027-01-01 18:56（北京时间）
+
+**摘要**　在离线视频的识别与标定中新增局部标线模型开关，默认关闭。
+
+- 复核画面用紫色虚线标出实验曲线，可按住对比原画。需要基础车道初值。独立于估距、实时提醒及原有统计，不代表道路验证。
+- [构建 71](https://github.com/ZaxZhang/RoadLens/actions/runs/53126746513)通过 463 项核心检查。未实车验证。
+
+## [1.44.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.44.0-alpha.1) · 2027-01-01 18:56（北京时间）
+
+**摘要**　模型曲线需连续两帧吻合并通过左右几何校验。
+
+- 画面质量异常、时间跳变或相邻帧不一致时不保留候选。仅供后续回放复核。
+- [构建 70](https://github.com/ZaxZhang/RoadLens/actions/runs/53126697812)通过 459 项核心检查。未实车验证。
+
+## [1.43.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.43.0-alpha.1) · 2027-01-01 18:52（北京时间）
+
+**摘要**　对局部标线候选做二次拟合，检查覆盖范围、离群点和缺口。
+
+- 只在有证据的区间拟合，不外推遮挡路段。未接入实时提醒。
+- [构建 69](https://github.com/ZaxZhang/RoadLens/actions/runs/53126656232)通过 455 项核心检查。未实车验证。
+
+## [1.42.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.42.0-alpha.1) · 2027-01-01 18:51（北京时间）
+
+**摘要**　沿车道方向提取局部图块，在车辆、行人及机盖区域之外寻找亮纹。
+
+- 加入图像边界和遮罩检查，多个竞争峰值时保留空白。仅算法测试。
+- [构建 68](https://github.com/ZaxZhang/RoadLens/actions/runs/53126562982)通过 452 项核心检查。未实车验证。
+
+## [1.41.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.41.0-alpha.1) · 2027-01-01 18:49（北京时间）
+
+**摘要**　增加可复现的二维标线图块训练脚本与 Swift 推理。
+
+- 训练只使用合成图块，独立随机种子的 10000 个合成样本中命中 4831、漏检 199、误报 7、正确拒绝 4963。尚未接入画面。
+- [构建 67](https://github.com/ZaxZhang/RoadLens/actions/runs/53126522766)通过 450 项核心检查。未实车验证。
+
+## [1.40.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.40.0-alpha.1) · 2027-01-01 18:48（北京时间）
+
+**摘要**　新增离线事件对照脚本，比较人工标注与预测时间。
+
+- 按片段和类别一对一匹配，重复提示计入误报。合成测试不等于道路验证。
+- [构建 66](https://github.com/ZaxZhang/RoadLens/actions/runs/53126478613)通过 447 项核心检查。未实车验证。
+
+## [1.39.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.39.0-alpha.1) · 2027-01-01 18:48（北京时间）
+
+**摘要**　支持手动分享当前片段的汇总数据。
+
+- 仅包含统计数字和分析时间范围，不包含视频、位置、文件名或画面。
+- [构建 65](https://github.com/ZaxZhang/RoadLens/actions/runs/53126434500)通过 447 项核心检查。未实车验证。
+
+## [1.38.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.38.0-alpha.1) · 2027-01-01 18:47（北京时间）
+
+**摘要**　统计视觉暂停帧数和最长连续暂停帧数。
+
+- 按分析帧计算，时间跳变时断开连续计数。
+- [构建 64](https://github.com/ZaxZhang/RoadLens/actions/runs/53126386493)通过 445 项核心检查。未实车验证。
+
+## [1.37.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.37.0-alpha.1) · 2027-01-01 18:47（北京时间）
+
+**摘要**　同一时刻同时触发跟车过近和快速接近时只保留较高级别的提醒。
+
+- 减少同一目标语音与事件重复，保留其他类别的独立提示。
+- [构建 63](https://github.com/ZaxZhang/RoadLens/actions/runs/53126343837)通过 443 项核心检查。未实车验证。
+
+## [1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) · 2027-01-01 18:42（北京时间）
+
+**摘要**　前车横向漂移或测距失效时撤销排队起步提示。
+
+- 逐帧检查前车中心、姿态及距离，关闭开关同时重置历史。
+- [构建 62](https://github.com/ZaxZhang/RoadLens/actions/runs/53126296709)通过 441 项核心检查。未实车验证。
+
+## [1.35.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.35.0-alpha.1) · 2027-01-01 18:41（北京时间）
+
+**摘要**　实时监测忽略重复或倒序的定位采样。
+
+- 避免旧定位覆盖更新的车速或重复写入行程。超过有效期的定位仍会失效。
+- [构建 61](https://github.com/ZaxZhang/RoadLens/actions/runs/53126253025)通过 439 项核心检查。未实车验证。
+
+## [1.34.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.34.0-alpha.1) · 2027-01-01 18:41（北京时间）
+
+**摘要**　画面受限、模型不可用或姿态异常时，拦截残留的视觉提醒。
+
+- 有效 GPS 超速提醒单独保留，未确认的负距离和无效速度不能触发提醒。
+- [构建 60](https://github.com/ZaxZhang/RoadLens/actions/runs/53126209393)通过 436 项核心检查。未实车验证。
+
+## [1.33.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.33.0-alpha.1) · 2027-01-01 18:41（北京时间）
+
+**摘要**　无效时间或异常姿态读数不再参与连续稳定判定。
+
+- 缺少传感器时仍允许原有地平线复核。异常数值会打断恢复过程。
+- [构建 59](https://github.com/ZaxZhang/RoadLens/actions/runs/53126168539)通过 432 项核心检查。未实车验证。
+
+## [1.32.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.32.0-alpha.1) · 2027-01-01 18:40（北京时间）
+
+**摘要**　区分中央近黑遮挡与正常暗光纹理。
+
+- 中央区域几乎全黑时暂停识别，避免两侧亮景掩盖镜头遮挡。
+- [构建 58](https://github.com/ZaxZhang/RoadLens/actions/runs/53126126195)通过 428 项核心检查。未实车验证。
+
+## [1.31.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.31.0-alpha.1) · 2027-01-01 18:38（北京时间）
+
+**摘要**　道路中央持续大面积过曝时暂停视觉分析。
+
+- 中央采样区超过九成像素饱和时立即拦截，沿用原有恢复等待。边缘小块亮光不单独触发。
+- [构建 57](https://github.com/ZaxZhang/RoadLens/actions/runs/53126084568)通过 426 项核心检查。未实车验证。
+
 ## [1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) · 2027-01-01 03:22（北京时间）
 
 **摘要**　离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。
