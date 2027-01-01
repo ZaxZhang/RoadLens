@@ -1291,5 +1291,19 @@ do {
     expect(mountWatch.observe(level,horizonError:nil,time:2) == nil,"valid attitude recovers after settling")
     expect(mountWatch.observe(level,horizonError:.nan,time:3) == .recovering,"invalid horizon cannot confirm stability")
 }
+do {
+    var state = RoadState(distance:4,lamp:.red,edge:.left)
+    var config = Settings()
+    config.speedLimit = 80
+    state.condition = .dim
+    expect(Driving.alerts(state,kmh:90,settings:config) == [.speed],"dim image preserves only GPS limit")
+    state.condition = .normal
+    state.poseMismatch = true
+    expect(Driving.alerts(state,kmh:60,settings:config).isEmpty,"bad pose suppresses leftover alerts")
+    state.poseMismatch = false
+    state.hasModel = false
+    expect(Driving.alerts(state,kmh:60,settings:config).isEmpty,"missing detector blocks stale targets")
+    expect(Driving.alerts(state,kmh:.infinity,settings:config).isEmpty,"nonfinite speed suppressed")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

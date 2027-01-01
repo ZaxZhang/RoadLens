@@ -209,7 +209,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
                                headway: road.distance.map { $0 / 20 })]
         }
         let ordinary = Driving.alerts(road, kmh: speed, settings: settings)
-        let fresh = mode == .demo || (!stale && now - lastFrame <= 0.55 && !road.condition.blocksVision)
+        let fresh = mode == .demo || (!stale && LiveVision.current(lastFrame, at: now) && road.hasModel && !road.poseMismatch && road.condition == .normal)
         let traffic = fresh ? trafficTitle : nil
         var items = RiskNotice.ranked(alert: nil, traffic: traffic, crossing: fresh ? crossingTitle : nil,
                                       kmh: speed, distance: road.distance, ttc: trafficCue?.ttc,
@@ -227,7 +227,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
         if road.condition.blocksVision { return road.condition.rawValue + " · 视觉暂停" }
         if !road.hasModel { return "模型不可用 · 目标检测暂停" }
         if road.condition == .dim { return "暗光 · 视觉估算及提醒暂停" }
-        guard trafficEnabled || detectUsers else { return nil }
+        if road.poseMismatch { return "姿态不符 · 视觉提醒暂停" }
+        guard trafficEnabled || lateralEnabled || detectUsers else { return nil }
         if speed == nil || abs(location?.timestamp.timeIntervalSinceNow ?? 99) > 1.6 { return "定位受限 · 动态提醒暂停" }
         if road.lanes == nil { return "未识别双线 · 动态提醒暂停" }
         return nil
