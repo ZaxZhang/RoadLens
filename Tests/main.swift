@@ -1333,5 +1333,18 @@ do {
     expect(LanePatch.logit([Float](repeating:100,count:45)) < 3,"uniform patch rejected")
     expect(LanePatch.logit([]) == -.infinity,"incomplete patch rejected")
 }
+do {
+    var pixels = [UInt8](repeating:60,count:640*352*4)
+    for y in 0..<352 {
+        for x in 317...323 { for c in 0...2 { pixels[(y*640+x)*4+c] = 160 } }
+    }
+    pixels.withUnsafeBufferPointer {
+        let p = Pixels(data:$0.baseAddress!,stride:2560,width:640,height:352)
+        let seed = Boundary(slope:0,intercept:0.5)
+        let hits = p.patchHits(seed:seed,horizon:0.46,bottom:0.77,masks:[])
+        expect(hits.count > 20 && hits.allSatisfy { $0.y < 0.77 && abs($0.x-0.5)<0.01 },"patch sampler tracks stripe above hood")
+        expect(p.patchHits(seed:seed,horizon:0.46,bottom:0.77,masks:[CGRect(x:0.48,y:0,width:0.1,height:1)]).isEmpty,"patch masks exclude foreground")
+    }
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

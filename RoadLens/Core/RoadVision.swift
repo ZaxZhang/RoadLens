@@ -874,3 +874,37 @@ enum LanePatch {
         return score
     }
 }
+
+extension Pixels {
+    func patchHits(seed: Boundary, horizon: Double, bottom: Double, masks: [CGRect]) -> [CGPoint] {
+        guard width == 640, height == 352, seed.slope.isFinite, abs(seed.slope) <= 2,
+              (0.2...0.7).contains(horizon), (0.45...1).contains(bottom) else { return [] }
+        var hits = [CGPoint]()
+        var samples = [Float](repeating:0,count:45)
+        let start = Int((horizon+0.04)*352)
+        let stop = Int(min(bottom,horizon+0.38)*352)-5
+        for y in Swift.stride(from:start,to:stop,by:3) {
+            let v = Double(y)/352, predicted = seed.x(v)
+            guard (0.04...0.96).contains(predicted) else { continue }
+            let center = Int((predicted*640).rounded())
+            let corridor = CGRect(x:Double(center-44)/640,y:Double(y-5)/352,width:88.0/640,height:10.0/352)
+            guard !masks.contains(where:{ $0.intersects(corridor) }) else { continue }
+            var candidates = [(Int,Float)]()
+            for x in (center-18)...(center+18) where x >= 24 && x < 616 {
+                let l = light(x,y)
+                guard l > 60, l-min(light(x-7,y),light(x+7,y)) > 14,
+                      l >= light(x-1,y), l >= light(x+1,y) else { continue }
+                for j in -2...2 {
+                    let u = x + Int((seed.slope*Double(j*2)*640/352).rounded())
+                    for i in -4...4 { samples[(j+2)*9+i+4] = Float(light(u+2*i,y+2*j)) }
+                }
+                let score = LanePatch.logit(samples)
+                if score > 3 { candidates.append((x,score)) }
+            }
+            guard let best = candidates.max(by:{ $0.1 < $1.1 }),
+                  !candidates.contains(where:{ abs($0.0-best.0)>7 && $0.1 >= best.1-2 }) else { continue }
+            hits.append(CGPoint(x:Double(best.0)/640,y:v))
+        }
+        return hits
+    }
+}
