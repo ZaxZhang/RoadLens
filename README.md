@@ -39,6 +39,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 18:40 | [v1.32.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.32.0-alpha.1) | 局部遮挡检测 |
 | 2027-01-01 18:38 | [v1.31.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.31.0-alpha.1) | 中央强光检测 |
 | 2027-01-01 03:22 | [v1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) | 离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。 |
 | 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 离线复核区分基础直线、单侧拟合、双侧拟合和几何冲突。 |
@@ -47,7 +48,6 @@
 | 2027-01-01 03:15 | [v1.26.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.26.0-alpha.1) | 用近期多个距离样本复核接近速度，减少单帧距离波动导致的旧碰撞时间残留。 |
 | 2027-01-01 03:14 | [v1.25.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.25.0-alpha.1) | 车辆中心退出本车道或相机姿态不符时，清除实时切入标记。 |
 | 2027-01-01 03:13 | [v1.24.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.24.0-alpha.1) | 切入提示增加轨迹反向检查，减少来回摆动触发的误报。 |
-| 2027-01-01 03:13 | [v1.23.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.23.0-alpha.1) | 夜间回放过滤增强画面里嵌套在同一车辆内的重复候选。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
