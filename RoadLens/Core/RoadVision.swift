@@ -856,3 +856,21 @@ extension PaintTrace {
         return true
     }
 }
+
+// Replay experiment. Five rows along a seed tangent, nine columns across it.
+enum LanePatch {
+    static func logit(_ values: [Float]) -> Float {
+        guard values.count == 45 else { return -.infinity }
+        typealias W = LanePatchWeights
+        let mean = values.reduce(0,+)/45
+        var score = W.bias2[0]
+        for j in 0..<12 {
+            var sum = W.bias0[j]
+            for k in 0..<45 {
+                sum += W.weight0[45*j+k] * max(-2,min(2,(values[k]-mean)/48))
+            }
+            score += W.weight2[j]*max(0,sum)
+        }
+        return score
+    }
+}

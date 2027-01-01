@@ -1327,5 +1327,11 @@ do {
     expect(report?["start_ms"] == 3500 && report?["paused"] == 1,"report contains relative start and pause count")
     expect(report?.count == 9 && report?["end_ms"] == 3500,"report has numeric aggregates only")
 }
+do {
+    let stripe: [Float] = (0..<45).map { (3...5).contains($0%9) ? 128 : 80 }
+    expect(abs(LanePatch.logit(stripe)-10.759218) < 0.001,"Swift lane patch matches Torch reference")
+    expect(LanePatch.logit([Float](repeating:100,count:45)) < 3,"uniform patch rejected")
+    expect(LanePatch.logit([]) == -.infinity,"incomplete patch rejected")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
