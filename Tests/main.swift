@@ -1312,5 +1312,13 @@ expect(queueTrial("drift").isEmpty,"side shift invalidates queue history despite
 expect(!QueueWatch.eligible(RoadState(vehicle:rect)),"queue hold requires measured range")
 expect(RiskNotice.prioritized(riskTest(1.2)).map { $0.title } == ["前车距离快速缩短","疑似行人横穿"],"one forward warning and separate crossing survive")
 expect(RiskNotice.prioritized([riskTest(2.5)[2]]).first?.title == RoadAlert.near.rawValue,"isolated near warning retained")
+do {
+    var stats = ReviewCoverage()
+    for t in [0.0,0.1,1.1,1.2,1.3] { stats.observe(RoadState(condition:.glare),time:t,measured:false) }
+    expect(stats.blocked == 5 && stats.longest == 3,"pause streak cannot cross missing time")
+    stats.observe(RoadState(),time:1.4,measured:false)
+    stats.observe(RoadState(condition:.covered),time:1.5,measured:false)
+    expect(stats.longest == 3 && stats.blocked == 6,"good frame resets current pause")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

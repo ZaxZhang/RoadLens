@@ -325,6 +325,7 @@ private struct ReviewPlayer: View {
             ProgressView(value: Double(coverage.pairs), total: Double(max(1,coverage.total)))
                 .accessibilityLabel("双侧拟合占比")
             Text("双侧拟合 \(coverage.pairs) 帧 · 低光 \(coverage.dim) 帧 · 估距 \(coverage.ranged) 帧")
+            Text("视觉暂停 \(coverage.blocked) 帧 · 最长连续 \(coverage.longest) 帧")
             Text("各项可重叠。跳转或循环重置，帧数不代表准确率。").foregroundStyle(.secondary)
         }.font(.caption)
     }

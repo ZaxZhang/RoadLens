@@ -271,10 +271,17 @@ struct ReviewCoverage {
     private(set) var pairs = 0
     private(set) var dim = 0
     private(set) var ranged = 0
+    private(set) var blocked = 0
+    private(set) var longest = 0
+    private var streak = 0
 
     mutating func observe(_ road: RoadState, time: Double, measured: Bool) {
         guard time.isFinite, time >= 0, time != last else { return }
         if let last, time < last { self = Self() }
+        if let last, time-last > 0.55 { streak = 0 }
+        if road.condition.blocksVision {
+            blocked += 1; streak += 1; longest = max(longest,streak)
+        } else { streak = 0 }
         last = time
         total += 1
         if PaintEvidence(road) == .pair { pairs += 1 }
