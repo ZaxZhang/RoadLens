@@ -167,7 +167,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     var reference: Int? { Driving.reference(kmh: speed, seconds: settings.seconds) }
     var alert: RoadAlert? { Driving.alert(road, kmh: speed, settings: settings) }
     @Published var queueEnabled = UserDefaults.standard.bool(forKey: "queueEnabled") {
-        didSet { UserDefaults.standard.set(queueEnabled, forKey: "queueEnabled") }
+        didSet { queueWatch = QueueWatch(); queueUntil = 0; UserDefaults.standard.set(queueEnabled, forKey: "queueEnabled") }
     }
     private var queueWatch = QueueWatch()
     private var queueUntil = 0.0
@@ -269,7 +269,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
             return queuePhase < 3 ? "模拟排队 · 本车静止" : "前车疑似移动 · 请观察"
         }
         guard mode == .live, queueEnabled, now < queueUntil, stoppedForQueue,
-              !stale, road.vehicle != nil, road.condition == .normal, road.lamp == nil else { return nil }
+              !stale, LiveVision.current(lastFrame, at: now), QueueWatch.eligible(road) else { return nil }
         return "前车疑似移动 · 请观察"
     }
     private var stoppedForQueue: Bool {
@@ -280,7 +280,7 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     private func checkQueue(at time: Double) {
         guard queueEnabled else { return }
         let stopped = stoppedForQueue && now - time < 0.5
-        if !stopped || road.lamp != nil || road.vehicle == nil || road.condition != .normal { queueUntil = 0 }
+        if !stopped || !QueueWatch.eligible(road) { queueUntil = 0 }
         guard queueWatch.observe(road, stopped: stopped, at: time) else { return }
         queueUntil = now + 2.5
         addEvent("前车疑似移动")

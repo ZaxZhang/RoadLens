@@ -460,7 +460,7 @@ func queueTrial(_ variant: String) -> [Int] {
     for i in 0...80 {
         let change = min(3, max(0, Double(i - (variant == "early" ? 12 : 32)) * 0.3))
         let width = variant == "fixed" ? 0.3 : 2.4 / (8 + change)
-        let x = variant == "swap" && i >= 35 ? 0.7 : 0.5
+        let x = variant == "swap" && i >= 35 ? 0.7 : (variant == "drift" && i >= 35 ? 0.545 : 0.5)
         let box = CGRect(x: x - width/2, y: 0.45, width: width, height: width)
         var road = RoadState(vehicle: box, distance: 8 + change)
         if variant == "red" { road.lamp = .red }
@@ -1308,5 +1308,7 @@ do {
 expect(!Driving.newerFix(9,than:10,now:10) && !Driving.newerFix(10,than:10,now:10),"GPS duplicate and reorder rejected")
 expect(Driving.newerFix(10,than:90,now:10),"GPS recovers after clock correction")
 expect(!Driving.newerFix(20,than:nil,now:10) && Driving.newerFix(10,than:nil,now:10),"ignore future GPS without blocking first fix")
+expect(queueTrial("drift").isEmpty,"side shift invalidates queue history despite overlap")
+expect(!QueueWatch.eligible(RoadState(vehicle:rect)),"queue hold requires measured range")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
