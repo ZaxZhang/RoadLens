@@ -47,6 +47,11 @@ struct Mount: Equatable {
     var enhancedLive = false
     var modelName: String { (reviewBottom != nil ? detailedReview : calibrated && enhancedLive) ? "RoadReview" : "RoadObjects" }
     var showLightRows = false
+    var inspectPatches = false
+    func patchesAllowed(_ road: RoadState) -> Bool {
+        inspectPatches && reviewBottom != nil && road.hasModel && road.condition == .normal &&
+            !road.poseMismatch && !road.paintConflict && road.lanes != nil
+    }
     var reviewBottom: Double? = nil
 
     func probableHood(_ box: CGRect) -> Bool {
@@ -107,6 +112,7 @@ enum RoadAlert: String, Equatable {
 
 struct RoadState {
     var singlePaint: PaintTrace? = nil
+    var patchCurves = [PaintTrace]()
     var paintConflict = false
     var condition: ViewCondition = .normal
     var space: RoadSpace? = nil

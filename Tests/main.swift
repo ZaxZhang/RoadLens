@@ -1368,5 +1368,18 @@ do {
     expect(watch.update([],time:2).isEmpty && watch.update(pair,time:2.1).isEmpty,"patch loss resets support")
     expect(watch.update([pair[1]],time:2.2).count == 1,"only currently supported side survives")
 }
+do {
+    var experiment = Mount()
+    experiment.inspectPatches = true
+    var road = RoadState(lanes:lines)
+    expect(!experiment.patchesAllowed(road),"patch experiment never enters live capture")
+    experiment.reviewBottom = 0.8
+    expect(experiment.patchesAllowed(road),"opt-in offline patch experiment")
+    road.paintConflict = true
+    expect(!experiment.patchesAllowed(road),"patch experiment suppresses conflicting geometry")
+    road.paintConflict = false
+    road.condition = .dim
+    expect(!experiment.patchesAllowed(road),"dim frame suppresses experimental patch inference")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

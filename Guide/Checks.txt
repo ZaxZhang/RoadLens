@@ -457,7 +457,11 @@ PASS patch pair needs second observation
 PASS patch time gap and rewind discard history
 PASS patch loss resets support
 PASS only currently supported side survives
-459/459 checks passed
+PASS patch experiment never enters live capture
+PASS opt-in offline patch experiment
+PASS patch experiment suppresses conflicting geometry
+PASS dim frame suppresses experimental patch inference
+463/463 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

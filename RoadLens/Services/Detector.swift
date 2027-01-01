@@ -10,6 +10,7 @@ final class Detector {
     private var tracker = RoadTracker()
     private var quality = ImageGate()
     private var paintMonitor = PaintMonitor()
+    private var patchWatch = PatchWatch()
     private var paintTime = -Double.infinity
     private var crossing = CrossingWatch()
     private var model: MLModel?
@@ -37,6 +38,7 @@ final class Detector {
     private(set) var boxes = [CGRect]()
     private var hoodHistory = HoodEvidence()
     func resetTracking() {
+        patchWatch = PatchWatch()
         hoodHistory = HoodEvidence()
         continuity = ReviewContinuity()
         paintMonitor = PaintMonitor()
@@ -102,6 +104,15 @@ final class Detector {
                 road.traces = paintMonitor.update(lines)
                 road.singlePaint = paintMonitor.single
             } else { paintMonitor = PaintMonitor() }
+            if condition == .normal, objects != nil, mount.patchesAllowed(road), let lanes = road.lanes {
+                let masks = road.boxes + users.map(\.rect)
+                var found = [PaintTrace]()
+                for (index,seed) in [lanes.left,lanes.right].enumerated() {
+                    let hits = frame.patchHits(seed:seed,horizon:lanes.vanishingY,bottom:road.visibleBottom,masks:masks)
+                    if let curve = LanePatch.fit(hits,index:index,seed:seed) { found.append(curve) }
+                }
+                road.patchCurves = patchWatch.update(found,time:now)
+            } else { patchWatch = PatchWatch() }
             return road
         }) else { return nil }
         // The source was consumed by the tracker. Modify only our private

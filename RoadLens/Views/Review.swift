@@ -62,6 +62,7 @@ private struct ReviewPlayer: View {
     @State private var inspectContinuity = false
     @State private var detailedReview = true
     @State private var showLights = false
+    @State private var inspectPatches = false
     @State private var lastHint: Double?
     @State private var bottom = 0.94
     @State private var fov = 68.0
@@ -389,6 +390,11 @@ private struct ReviewPlayer: View {
                     .onChange(of: inspectContinuity) { _, enabled in if enabled { viewMode = 3 }; seek(cursor) }
                 Text("复核模式下，只在近期连续识别到大车、当前帧仍有相符候选时显示蓝色虚框。").font(.caption)
             }
+            Toggle("局部标线模型（实验）", isOn: $inspectPatches)
+                .onChange(of: inspectPatches) { _, enabled in if enabled { viewMode = 3 }; seek(cursor) }
+            if inspectPatches {
+                Text("复核模式的紫色虚线为模型候选，仅在双侧基础车道可用时尝试。仅供对照，不参与估距、预警或双侧拟合统计。").font(.caption)
+            }
             Toggle("标出侧方成排亮点", isOn: $showLights)
                 .onChange(of: showLights) { _, enabled in if enabled { viewMode = 3 }; seek(cursor) }
             if showLights {
@@ -468,7 +474,7 @@ private struct ReviewPlayer: View {
                 try Task.checkCancellation()
                 self.start = nil; ended = false
             }
-            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, inspectContinuity: inspectContinuity, detailedReview: detailedReview, showLightRows: showLights, reviewBottom: bottom)
+            let mount = Mount(height: height, horizon: horizon, fieldOfView: fov, calibrated: calibrated, laneWidth: drive.laneWidth, measureMotion: calibrated, inspectContinuity: inspectContinuity, detailedReview: detailedReview, showLightRows: showLights, inspectPatches: inspectPatches, reviewBottom: bottom)
             repeat {
                 if start == nil, frame != nil, segment.atEnd(cursor), let first = segment.first {
                     length = try await session.open(url, from: first)
@@ -523,6 +529,15 @@ private struct ReviewPicture: View {
                                 line.move(to: CGPoint(x: 0, y: y*h))
                                 line.addLine(to: CGPoint(x: w, y: y*h))
                             }.stroke(Color.orange, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
+                        }
+                        if !frame.road.patchCurves.isEmpty {
+                            Path { path in
+                                for curve in frame.road.patchCurves {
+                                    guard let first = curve.points.first else { continue }
+                                    path.move(to:CGPoint(x:first.x*w,y:first.y*h))
+                                    for p in curve.points.dropFirst() { path.addLine(to:CGPoint(x:p.x*w,y:p.y*h)) }
+                                }
+                            }.stroke(Color.purple, style:StrokeStyle(lineWidth:4,dash:[7,5]))
                         }
                         if !frame.road.fragments.isEmpty {
                             Path { path in
