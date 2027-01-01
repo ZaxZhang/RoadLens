@@ -39,6 +39,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 18:42 | [v1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) | 排队提醒连续性 |
 | 2027-01-01 18:41 | [v1.35.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.35.0-alpha.1) | 定位乱序保护 |
 | 2027-01-01 18:41 | [v1.34.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.34.0-alpha.1) | 视觉提醒统一复核 |
 | 2027-01-01 18:41 | [v1.33.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.33.0-alpha.1) | 传感器异常恢复 |
@@ -47,7 +48,6 @@
 | 2027-01-01 03:22 | [v1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) | 离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。 |
 | 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 离线复核区分基础直线、单侧拟合、双侧拟合和几何冲突。 |
 | 2027-01-01 03:17 | [v1.28.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.28.0-alpha.1) | 曲线显示前检查共同区间的宽度、交叉和收窄情况。 |
-| 2027-01-01 03:16 | [v1.27.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.27.0-alpha.1) | 单侧曲线复核改用顺序扫描，减少重复寻找同一高度的采样点。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
