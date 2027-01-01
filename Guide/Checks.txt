@@ -450,7 +450,10 @@ PASS uniform patch rejected
 PASS incomplete patch rejected
 PASS patch sampler tracks stripe above hood
 PASS patch masks exclude foreground
-452/452 checks passed
+PASS patch fit recovers known quadratic bend
+PASS patch fit rejects short evidence
+PASS patch fit refuses to bridge a large gap
+455/455 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

@@ -908,3 +908,34 @@ extension Pixels {
         return hits
     }
 }
+
+extension LanePatch {
+    static func fit(_ hits: [CGPoint], index: Int, seed: Boundary) -> PaintTrace? {
+        guard hits.count >= 12, let first = hits.first, let last = hits.last,
+              last.y-first.y >= 0.13, zip(hits,hits.dropFirst()).allSatisfy({ $1.y > $0.y }) else { return nil }
+        let span = Double(last.y-first.y)
+        func t(_ p: CGPoint) -> Double { (p.y-first.y)/span }
+        func offset(_ p: CGPoint) -> Double { p.x-seed.x(p.y) }
+        // Median offsets in three bands keep an isolated highlight from steering the curve.
+        var anchors = [(Double,Double)]()
+        for middle in [0.1,0.5,0.9] {
+            let group = hits.filter { abs(t($0)-middle) <= 0.12 }
+            guard group.count >= 3 else { return nil }
+            let i = group.count/2
+            let sample = group.sorted { offset($0) < offset($1) }[i]
+            anchors.append((t(sample),offset(sample)))
+        }
+        let (a,u) = anchors[0], (b,v) = anchors[1], (c,w) = anchors[2]
+        let slope = (v-u)/(b-a)
+        let bend = ((w-v)/(c-b)-slope)/(c-a)
+        guard abs(bend) < 0.10 else { return nil }
+        func dx(_ x: Double) -> Double { u+(x-a)*(slope+bend*(x-b)) }
+        let support = hits.filter { abs(offset($0)-dx(t($0))) <= 0.009 }
+        guard support.count >= 12, support.count*5 >= hits.count*4,
+              let lo = support.first, let hi = support.last, hi.y-lo.y >= 0.13,
+              !zip(support,support.dropFirst()).contains(where:{ $1.y-$0.y > 0.038 }) else { return nil }
+        let points = support.map { p in CGPoint(x:seed.x(p.y)+dx(t(p)), y:p.y) }
+        guard points.allSatisfy({ abs(offset($0)) < 0.032 }) else { return nil }
+        return PaintTrace(index:index,style:.uncertain,points:points,bend:bend)
+    }
+}

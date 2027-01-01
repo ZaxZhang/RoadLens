@@ -1346,5 +1346,19 @@ do {
         expect(p.patchHits(seed:seed,horizon:0.46,bottom:0.77,masks:[CGRect(x:0.48,y:0,width:0.1,height:1)]).isEmpty,"patch masks exclude foreground")
     }
 }
+func patchExample(_ side: Int, _ shift: Double = 0) -> [CGPoint] {
+    let seed = side == 0 ? lines.left : lines.right
+    return (0...24).map { i in
+        let t = Double(i)/24, y = 0.52+0.22*t
+        return CGPoint(x:seed.x(y)+0.06*t*(t-1)+shift,y:y)
+    }
+}
+do {
+    let hits = patchExample(0)
+    let fit = LanePatch.fit(hits,index:0,seed:lines.left)
+    expect(fit != nil && abs((fit?.bend ?? 0)-0.06) < 0.005,"patch fit recovers known quadratic bend")
+    expect(LanePatch.fit(Array(hits.prefix(10)),index:0,seed:lines.left) == nil,"patch fit rejects short evidence")
+    expect(LanePatch.fit(Array(hits.prefix(9)+hits.suffix(9)),index:0,seed:lines.left) == nil,"patch fit refuses to bridge a large gap")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
