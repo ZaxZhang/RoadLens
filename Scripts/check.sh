@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
+python3 -B Scripts/test_events.py
 # plist parsers may silently accept two objects with the same Xcode identifier.
 awk '
   /=[[:space:]]*\{[[:space:]]*isa[[:space:]]*=/ && length($1) == 24 {
