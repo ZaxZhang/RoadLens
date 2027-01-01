@@ -1360,5 +1360,13 @@ do {
     expect(LanePatch.fit(Array(hits.prefix(10)),index:0,seed:lines.left) == nil,"patch fit rejects short evidence")
     expect(LanePatch.fit(Array(hits.prefix(9)+hits.suffix(9)),index:0,seed:lines.left) == nil,"patch fit refuses to bridge a large gap")
 }
+do {
+    var watch = PatchWatch()
+    let pair = [LanePatch.fit(patchExample(0),index:0,seed:lines.left)!,LanePatch.fit(patchExample(1),index:1,seed:lines.right)!]
+    expect(watch.update(pair,time:1).isEmpty && watch.update(pair,time:1.1).count == 2,"patch pair needs second observation")
+    expect(watch.update(pair,time:2).isEmpty && watch.update(pair,time:1.9).isEmpty,"patch time gap and rewind discard history")
+    expect(watch.update([],time:2).isEmpty && watch.update(pair,time:2.1).isEmpty,"patch loss resets support")
+    expect(watch.update([pair[1]],time:2.2).count == 1,"only currently supported side survives")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

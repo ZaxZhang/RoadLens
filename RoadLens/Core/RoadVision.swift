@@ -939,3 +939,30 @@ extension LanePatch {
         return PaintTrace(index:index,style:.uncertain,points:points,bend:bend)
     }
 }
+
+struct PatchWatch {
+    private var previous = [PaintTrace]()
+    private var last = -Double.infinity
+
+    mutating func update(_ traces: [PaintTrace], time: Double) -> [PaintTrace] {
+        guard time.isFinite, !traces.isEmpty, traces.count <= 2,
+              traces.allSatisfy({ $0.ordered && ($0.index == 0 || $0.index == 1) }) else {
+            self = Self()
+            return []
+        }
+        if traces.count == 2 {
+            guard let l = traces.first(where:{ $0.index == 0 }),
+                  let r = traces.first(where:{ $0.index == 1 }),
+                  abs(l.bend-r.bend) < 0.06, PaintTrace.compatible(l,r) else {
+                self = Self()
+                return []
+            }
+        }
+        defer { previous = traces; last = time }
+        guard time > last, time-last <= 0.2 else { return [] }
+        return traces.filter { line in
+            guard let old = previous.first(where:{ $0.index == line.index }) else { return false }
+            return abs(old.bend-line.bend) < 0.05 && line.agrees(with:old)
+        }
+    }
+}
