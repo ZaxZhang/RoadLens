@@ -266,6 +266,15 @@ enum PaintEvidence: String {
 }
 
 struct ReviewCoverage {
+    private var start: Double?
+    var report: String {
+        func milliseconds(_ t: Double?) -> Int { Int(min(1e12,(t ?? 0)*1000).rounded()) }
+        let fields = ["schema":1,"start_ms":milliseconds(start),"end_ms":milliseconds(last),
+                      "frames":total,"paired":pairs,"dim":dim,"ranged":ranged,
+                      "paused":blocked,"longest_pause_frames":longest]
+        guard let bytes = try? JSONSerialization.data(withJSONObject:fields,options:[.sortedKeys]) else { return "{}" }
+        return String(decoding:bytes,as:UTF8.self)
+    }
     private var last: Double?
     private(set) var total = 0
     private(set) var pairs = 0
@@ -278,6 +287,7 @@ struct ReviewCoverage {
     mutating func observe(_ road: RoadState, time: Double, measured: Bool) {
         guard time.isFinite, time >= 0, time != last else { return }
         if let last, time < last { self = Self() }
+        if start == nil { start = time }
         if let last, time-last > 0.55 { streak = 0 }
         if road.condition.blocksVision {
             blocked += 1; streak += 1; longest = max(longest,streak)

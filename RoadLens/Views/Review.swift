@@ -327,6 +327,8 @@ private struct ReviewPlayer: View {
             Text("双侧拟合 \(coverage.pairs) 帧 · 低光 \(coverage.dim) 帧 · 估距 \(coverage.ranged) 帧")
             Text("视觉暂停 \(coverage.blocked) 帧 · 最长连续 \(coverage.longest) 帧")
             Text("各项可重叠。跳转或循环重置，帧数不代表准确率。").foregroundStyle(.secondary)
+            ShareLink(item: coverage.report) { Label("分享本段统计", systemImage: "square.and.arrow.up") }
+            Text("仅分享统计及视频内时间，不含位置和原片。").foregroundStyle(.secondary)
         }.font(.caption)
     }
 

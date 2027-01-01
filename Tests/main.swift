@@ -1320,5 +1320,12 @@ do {
     stats.observe(RoadState(condition:.covered),time:1.5,measured:false)
     expect(stats.longest == 3 && stats.blocked == 6,"good frame resets current pause")
 }
+do {
+    var stats = ReviewCoverage()
+    stats.observe(RoadState(condition:.dark),time:3.5,measured:false)
+    let report = try JSONSerialization.jsonObject(with: Data(stats.report.utf8)) as? [String:Int]
+    expect(report?["start_ms"] == 3500 && report?["paused"] == 1,"report contains relative start and pause count")
+    expect(report?.count == 9 && report?["end_ms"] == 3500,"report has numeric aggregates only")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
