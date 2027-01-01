@@ -1284,5 +1284,12 @@ expect(inspectImage { x,y in (60..<100).contains(x) && (38..<67).contains(y) ? 2
 expect(inspectImage { x,_ in x < 45 ? 255 : (x%10 < 5 ? 90 : 170) } == .normal,"side reflection alone leaves central vision available")
 expect(inspectImage { x,y in (60..<100).contains(x) && (38..<67).contains(y) ? 2 : (x%10 < 5 ? 90 : 170) } == .covered,"central blackout despite peripheral texture")
 expect(inspectImage { x,_ in x%10 < 5 ? 7 : 55 } == .dim,"dark stripes alone do not indicate lens cover")
+do {
+    var gate = ImageGate(), mountWatch = MountWatch(origin:level)
+    expect(gate.check(.normal,time:.nan) == .recovering && gate.check(.normal,time:1) == .recovering,"invalid frame clock breaks recovery")
+    expect(mountWatch.observe(attitude(0,.nan),horizonError:nil,time:1) == .recovering,"invalid motion reading cannot confirm stability")
+    expect(mountWatch.observe(level,horizonError:nil,time:2) == nil,"valid attitude recovers after settling")
+    expect(mountWatch.observe(level,horizonError:.nan,time:3) == .recovering,"invalid horizon cannot confirm stability")
+}
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

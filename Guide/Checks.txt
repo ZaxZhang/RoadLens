@@ -426,7 +426,11 @@ PASS central washout despite textured surroundings
 PASS side reflection alone leaves central vision available
 PASS central blackout despite peripheral texture
 PASS dark stripes alone do not indicate lens cover
-428/428 checks passed
+PASS invalid frame clock breaks recovery
+PASS invalid motion reading cannot confirm stability
+PASS valid attitude recovers after settling
+PASS invalid horizon cannot confirm stability
+432/432 checks passed
 Linux CPU graph sanity check, YOLOX dog.jpg and Ultralytics bus.jpg
 Output [1, 4620, 11]. First eight fields identical to v1.4 on both samples.
 Peak dog.jpg bicycle score 0.9455, car row 3750 score 0.85345

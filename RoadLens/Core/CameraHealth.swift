@@ -55,6 +55,10 @@ struct ImageGate {
     private var previous = -Double.infinity
 
     mutating func check(_ value: ViewCondition, time: Double) -> ViewCondition {
+        guard time.isFinite else {
+            self = ImageGate(); blocked = true
+            return .recovering
+        }
         if time <= previous || time - previous > 0.8 { clearSince = nil }
         previous = time
         if value.blocksVision {
@@ -71,6 +75,10 @@ struct ImageGate {
 struct AttitudeSample {
     let gravity: SIMD3<Double>
     let rotation: Double
+    var usable: Bool {
+        let g = gravity * gravity
+        return rotation.isFinite && (0.8...1.2).contains(g.x + g.y + g.z)
+    }
     func angle(from other: AttitudeSample) -> Double {
         let product = gravity * other.gravity
         let dot = product.x + product.y + product.z
@@ -91,6 +99,12 @@ struct MountWatch {
 
     mutating func observe(_ sample: AttitudeSample?, horizonError: Double?, time: Double) -> ViewCondition? {
         if locked { return .shifted }
+        guard time.isFinite, sample?.usable != false, origin?.usable != false, horizonError?.isFinite != false else {
+            suspectSince = nil
+            settleUntil = time.isFinite ? time + 0.65 : .infinity
+            return .recovering
+        }
+        if settleUntil == .infinity { settleUntil = time + 0.65 }
         if time <= previous || time - previous > 0.8 { suspectSince = nil }
         previous = time
         if let sample, sample.rotation > 0.55 {
