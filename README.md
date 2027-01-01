@@ -39,6 +39,7 @@
 <!-- release-history:start -->
 | 发布时间（北京时间） | 版本 | 主要变化 |
 | --- | --- | --- |
+| 2027-01-01 18:47 | [v1.38.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.38.0-alpha.1) | 回放中断统计 |
 | 2027-01-01 18:47 | [v1.37.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.37.0-alpha.1) | 同一前车提醒合并 |
 | 2027-01-01 18:42 | [v1.36.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.36.0-alpha.1) | 排队提醒连续性 |
 | 2027-01-01 18:41 | [v1.35.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.35.0-alpha.1) | 定位乱序保护 |
@@ -47,7 +48,6 @@
 | 2027-01-01 18:40 | [v1.32.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.32.0-alpha.1) | 局部遮挡检测 |
 | 2027-01-01 18:38 | [v1.31.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.31.0-alpha.1) | 中央强光检测 |
 | 2027-01-01 03:22 | [v1.30.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.30.0-alpha.1) | 离线复核新增本段分析帧数、双侧拟合帧数、低光帧数和有效估距帧数。 |
-| 2027-01-01 03:21 | [v1.29.0-alpha.1](https://github.com/ZaxZhang/RoadLens/releases/tag/v1.29.0-alpha.1) | 离线复核区分基础直线、单侧拟合、双侧拟合和几何冲突。 |
 <!-- release-history:end -->
 
 [完整更新日志](CHANGELOG.md) · [所有版本与下载](https://github.com/ZaxZhang/RoadLens/releases)
