@@ -1280,5 +1280,7 @@ do {
     summary.observe(road,time:0,measured:false)
     expect(summary.total == 1 && summary.pairs == 0 && summary.ranged == 0,"replay rewind clears coverage")
 }
+expect(inspectImage { x,y in (60..<100).contains(x) && (38..<67).contains(y) ? 255 : (x%10 < 5 ? 90 : 170) } == .glare,"central washout despite textured surroundings")
+expect(inspectImage { x,_ in x < 45 ? 255 : (x%10 < 5 ? 90 : 170) } == .normal,"side reflection alone leaves central vision available")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }
