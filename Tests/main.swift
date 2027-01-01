@@ -1305,5 +1305,8 @@ do {
     expect(Driving.alerts(state,kmh:60,settings:config).isEmpty,"missing detector blocks stale targets")
     expect(Driving.alerts(state,kmh:.infinity,settings:config).isEmpty,"nonfinite speed suppressed")
 }
+expect(!Driving.newerFix(9,than:10,now:10) && !Driving.newerFix(10,than:10,now:10),"GPS duplicate and reorder rejected")
+expect(Driving.newerFix(10,than:90,now:10),"GPS recovers after clock correction")
+expect(!Driving.newerFix(20,than:nil,now:10) && Driving.newerFix(10,than:nil,now:10),"ignore future GPS without blocking first fix")
 print("\(count - failures)/\(count) checks passed")
 if failures > 0 { exit(1) }

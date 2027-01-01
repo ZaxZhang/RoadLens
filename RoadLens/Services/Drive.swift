@@ -613,6 +613,8 @@ final class Drive: NSObject, ObservableObject, @preconcurrency CLLocationManager
     }
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard needsGPS, let loc = locations.last, loc.horizontalAccuracy >= 0 else { return }
+        if mode == .live, !Driving.newerFix(loc.timestamp.timeIntervalSinceReferenceDate,
+            than: location?.timestamp.timeIntervalSinceReferenceDate, now: Date.timeIntervalSinceReferenceDate) { return }
         if mode == .parked && abs(loc.timestamp.timeIntervalSinceNow) > 30 { return }
         location = loc
         guard mode == .live else { return }

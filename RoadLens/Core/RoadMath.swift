@@ -160,6 +160,11 @@ struct Settings: Codable, Equatable {
 }
 
 enum Driving {
+    static func newerFix(_ time: Double, than previous: Double?, now: Double) -> Bool {
+        guard time.isFinite, now.isFinite, time <= now + 1 else { return false }
+        guard let previous, previous.isFinite, previous <= now + 1 else { return true }
+        return time > previous
+    }
     static func speed(mps: Double, accuracy: Double, age: Double) -> Double? {
         guard (0...100).contains(mps), (0...3).contains(accuracy),
               (-1...1.6).contains(age) else { return nil }
